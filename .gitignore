@@ -1,0 +1,55 @@
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Chrome Profile (WhatsApp session data)
+chrome_profile/
+
+# Application State & Logs
+delivery_state.json
+*.log
+stdout.log
+stderr.log
+
+# Backups
+backups/
+*.tar.gz
+*.zip
+
+# OS Files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# Distribution
+dist/
+build/
+*.egg-info/
