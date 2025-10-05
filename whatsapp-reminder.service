@@ -1,0 +1,17 @@
+[Unit]
+Description=WhatsApp Weekly Reminder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/whatsapp_scheduler
+Environment="DISPLAY=:0"
+Environment="XAUTHORITY=/home/pi/.Xauthority"
+ExecStart=/home/pi/whatsapp_scheduler/run_reminder.sh
+StandardOutput=append:/home/pi/whatsapp_scheduler/systemd.log
+StandardError=append:/home/pi/whatsapp_scheduler/systemd-error.log
+
+[Install]
+WantedBy=multi-user.target
