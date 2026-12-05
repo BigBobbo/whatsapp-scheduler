@@ -9,6 +9,7 @@ Logins (password for both: see DEMO_PASSWORD):
 All names, addresses, phone numbers and bank details are fictional.
 """
 
+import importlib
 from datetime import date
 from decimal import Decimal
 
@@ -24,6 +25,8 @@ from tenancies.models import Tenancy, Tenant
 from tenancies.services import activate_tenancy, create_tenancy
 
 DEMO_ORG = "Lee & Corrib Student Lets (demo)"
+# Apps whose demo.seed(org) runs after the core demo data, in this order.
+DEMO_MODULES = ["messaging", "banking", "utilities", "deposits", "documents", "maintenance"]
 DEMO_PASSWORD = "lettings-demo-2026"
 
 
@@ -225,6 +228,17 @@ class Command(BaseCommand):
         tenant_user.save()
         aoife.user = tenant_user
         aoife.save(update_fields=["user"])
+
+        # Optional per-module demo data (each app may provide demo.seed(organisation)).
+        for app_label in DEMO_MODULES:
+            try:
+                module = importlib.import_module(f"{app_label}.demo")
+            except ModuleNotFoundError as exc:
+                if exc.name != f"{app_label}.demo":
+                    raise
+                continue
+            module.seed(org)
+            self.stdout.write(f"  + {app_label} demo data")
 
         self.stdout.write(self.style.SUCCESS("Demo data created."))
         self.stdout.write(f"  Landlord: landlord@example.com / {DEMO_PASSWORD}")
