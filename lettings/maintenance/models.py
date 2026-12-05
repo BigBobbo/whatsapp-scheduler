@@ -4,6 +4,7 @@ Who sees what is decided in ``services.py`` (``requests_for_member`` for tenants
 (``MaintenanceUpdate.is_internal``) are for the landlord only and never reach the tenant portal.
 """
 
+import builtins
 import os
 import uuid
 
@@ -104,16 +105,16 @@ class MaintenanceRequest(models.Model):
     def get_absolute_url(self):
         return reverse("maintenance:detail", args=[self.pk])
 
-    @property
+    @builtins.property  # the `property` field shadows the builtin here
     def is_active(self) -> bool:
         return self.status in ACTIVE_STATUSES
 
-    @property
+    @builtins.property
     def is_urgent(self) -> bool:
         """Urgent priority, or an emergency (no heat, water, power, a leak, gas or security)."""
         return self.priority == self.Priority.URGENT or bool(self.urgent_issue)
 
-    @property
+    @builtins.property
     def flag_reason(self) -> str:
         """Short reason shown next to the urgent flag, e.g. "No heating or hot water"."""
         if self.urgent_issue:
@@ -122,7 +123,7 @@ class MaintenanceRequest(models.Model):
             return "Security"
         return ""
 
-    @property
+    @builtins.property
     def reporter_name(self) -> str:
         if self.reported_by_tenant_id:
             return self.reported_by_tenant.full_name
@@ -130,16 +131,16 @@ class MaintenanceRequest(models.Model):
             return str(self.reported_by_user)
         return ""
 
-    @property
+    @builtins.property
     def location(self) -> str:
         return f"{self.property.name} · {self.room.name}" if self.room_id else self.property.name
 
-    @property
+    @builtins.property
     def status_badge(self) -> str:
         """Key for the ``{% badge %}`` tag (pair it with ``get_status_display``)."""
         return {"waiting": "held", "closed": "ended"}.get(self.status, self.status)
 
-    @property
+    @builtins.property
     def priority_badge(self) -> str:
         return {"urgent": "urgent", "high": "due", "normal": "held", "low": "draft"}[self.priority]
 

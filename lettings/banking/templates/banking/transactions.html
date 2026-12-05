@@ -1,0 +1,69 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / Credits</nav>{% endblock %}
+{% block page_title %}Bank credits{% endblock %}
+{% block page_actions %}<a class="btn primary" href="{% url 'banking:import' %}">Upload a statement</a>{% endblock %}
+{% block content %}
+<form method="get" class="card mb-2" role="search" aria-label="Filter credits">
+  <div class="filters">
+    <div class="field">
+      <label for="f-status">Status</label>
+      <select id="f-status" name="status">
+        <option value="">Any</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-account">Account</label>
+      <select id="f-account" name="account">
+        <option value="">All accounts</option>
+        {% for account in accounts %}<option value="{{ account.pk }}"{% if filters.account == account.pk|stringformat:"s" %} selected{% endif %}>{{ account.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-month">Month</label>
+      <input type="month" id="f-month" name="month" value="{{ filters.month }}">
+    </div>
+    <div class="field">
+      <label for="f-q">Description contains</label>
+      <input type="search" id="f-q" name="q" value="{{ filters.q }}" maxlength="100">
+    </div>
+    <div class="row"><button class="btn" type="submit">Filter</button>{% if querystring %}<a class="btn ghost" href="{% url 'banking:transactions' %}">Clear</a>{% endif %}</div>
+  </div>
+</form>
+
+<section class="card flush" aria-labelledby="list-heading">
+  <div class="card-head"><h2 id="list-heading">{{ page.paginator.count }} credit{{ page.paginator.count|pluralize }}</h2></div>
+  {% if page.object_list %}
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Tenant</th></tr></thead>
+        <tbody>
+          {% for txn in page.object_list %}
+            <tr>
+              <td data-label="Date" class="nowrap">{{ txn.booking_date|date:"j M Y" }}</td>
+              <td data-label="Description"><a class="row-link narrative" href="{% url 'banking:transaction' txn.pk %}">{{ txn.narrative }}</a>
+                <div class="muted small">{{ txn.account.name }}</div></td>
+              <td data-label="Amount" class="num">{{ txn.amount|eur }}{% if txn.currency != "EUR" %} {{ txn.currency }}{% endif %}</td>
+              <td data-label="Status">{% badge txn.status %}</td>
+              <td data-label="Tenant">{% if txn.matched_member %}{{ txn.matched_member.tenant.full_name }}{% if txn.split_house %} <span class="muted small">(whole house)</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn small" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn small" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty">
+      <h3>No credits {% if querystring %}match these filters{% else %}yet{% endif %}</h3>
+      <p>{% if querystring %}Try another month or status.{% else %}Upload a statement from your bank to see the money coming in.{% endif %}</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

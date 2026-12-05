@@ -40,6 +40,15 @@ Method = UtilityBill.SplitMethod
 Status = UtilityBill.Status
 
 
+def _copy_back(target, source):
+    """Services lock and update a fresh copy of a row; mirror the result onto the caller's instance
+    so it isn't left stale (and can't undo the change if the caller saves it later)."""
+    if target is not source:
+        for field in source._meta.concrete_fields:
+            setattr(target, field.attname, getattr(source, field.attname))
+    return target
+
+
 # --- Who lived there --------------------------------------------------------------------------
 
 
@@ -242,8 +251,9 @@ def recharge(bill: UtilityBill, shares=None, *, user=None) -> list[UtilityShare]
     are kept on the bill but don't create a charge. Safe to call twice: a bill that has already
     been recharged is returned unchanged, and an existing charge is never duplicated.
     """
-    bill = UtilityBill.objects.select_for_update().select_related("property").get(pk=bill.pk)
+    original, bill = bill, UtilityBill.objects.select_for_update().select_related("property").get(pk=bill.pk)
     if bill.status == Status.RECHARGED:
+        _copy_back(original, bill)
         return list(bill.shares.select_related("member__tenant", "member__room", "charge"))
     if bill.status == Status.CANCELLED:
         raise ValidationError("This bill is cancelled. Restore it before recharging.")
@@ -283,6 +293,7 @@ def recharge(bill: UtilityBill, shares=None, *, user=None) -> list[UtilityShare]
     bill.status = Status.RECHARGED
     bill.recharged_at = timezone.now()
     bill.save(update_fields=["status", "recharged_at", "updated_at"])
+    _copy_back(original, bill)
     return list(bill.shares.select_related("member__tenant", "member__room", "charge"))
 
 
@@ -293,7 +304,7 @@ def undo_recharge(bill: UtilityBill) -> UtilityBill:
     Refused once anyone has paid anything towards their share: by then it's real money, and the
     charge should be adjusted or waived in the ledger instead.
     """
-    bill = UtilityBill.objects.select_for_update().get(pk=bill.pk)
+    original, bill = bill, UtilityBill.objects.select_for_update().get(pk=bill.pk)
     if bill.status != Status.RECHARGED:
         raise ValidationError("This bill hasn't been recharged, so there's nothing to undo.")
     charges = list(with_paid(bill_charges(bill)).select_related("member__tenant"))
@@ -308,27 +319,27 @@ def undo_recharge(bill: UtilityBill) -> UtilityBill:
     bill.status = Status.DRAFT
     bill.recharged_at = None
     bill.save(update_fields=["status", "recharged_at", "updated_at"])
-    return bill
+    return _copy_back(original, bill)
 
 
 @transaction.atomic
 def cancel_bill(bill: UtilityBill) -> UtilityBill:
-    bill = UtilityBill.objects.select_for_update().get(pk=bill.pk)
+    original, bill = bill, UtilityBill.objects.select_for_update().get(pk=bill.pk)
     if bill.status == Status.RECHARGED:
         raise ValidationError("Undo the recharge before cancelling this bill.")
     bill.status = Status.CANCELLED
     bill.save(update_fields=["status", "updated_at"])
-    return bill
+    return _copy_back(original, bill)
 
 
 @transaction.atomic
 def restore_bill(bill: UtilityBill) -> UtilityBill:
-    bill = UtilityBill.objects.select_for_update().get(pk=bill.pk)
+    original, bill = bill, UtilityBill.objects.select_for_update().get(pk=bill.pk)
     if bill.status != Status.CANCELLED:
         raise ValidationError("Only cancelled bills can be restored.")
     bill.status = Status.DRAFT
     bill.save(update_fields=["status", "updated_at"])
-    return bill
+    return _copy_back(original, bill)
 
 
 def overlapping_bills(bill: UtilityBill):

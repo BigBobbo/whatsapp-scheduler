@@ -1,0 +1,27 @@
+<style>
+  [hidden] { display: none !important; }
+  .grid > .card + .card { margin-top: 0; }
+  .msg fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .msg legend { font-weight: 600; font-size: 0.92rem; padding: 0; margin-bottom: 6px; }
+  .msg .choices { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .msg .choices .check { align-items: center; }
+  .msg .choices ul, .msg .djform ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .msg .bubble { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: var(--radius); padding: 12px 14px; }
+  .msg .excerpt { display: block; color: var(--muted); max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg .list > li { flex-wrap: wrap; align-items: flex-start; }
+  .msg .list > li > div:first-child { flex: 1 1 260px; }
+  .msg .timeline { list-style: none; margin: 0; padding: 0; }
+  .msg .timeline li { position: relative; padding: 0 0 16px 24px; }
+  .msg .timeline li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--ok); }
+  .msg .timeline li::after { content: ""; position: absolute; left: 8px; top: 19px; bottom: 0; width: 1px; background: var(--line); }
+  .msg .timeline li:last-child::after { display: none; }
+  .msg .timeline li.pending::before { background: var(--warn); }
+  .msg .timeline li.bad::before { background: var(--bad); }
+  .msg .timeline li.muted::before { background: var(--muted); }
+  .msg .summary { font-weight: 600; }
+  .msg details summary { cursor: pointer; color: var(--brand); font-weight: 600; }
+  .msg .pagination { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 12px 20px; }
+  .msg .card.flush .tabs { padding: 0 20px; margin-bottom: 0; }
+  .msg .code-box { font-size: 0.95rem; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: anywhere; display: block; }
+  @media (max-width: 640px) { .msg .excerpt { max-width: 100%; white-space: normal; } }
+</style>

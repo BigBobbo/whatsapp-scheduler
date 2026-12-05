@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{% endblock %}</title>
+<style>
+  @page { size: a4 portrait; margin: 1.8cm 1.8cm 2cm 1.8cm;
+    @frame footer { -pdf-frame-content: footer; bottom: 0.8cm; margin-left: 1.8cm; margin-right: 1.8cm; height: 0.8cm; } }
+  {% if pdf_font_regular %}
+  @font-face { font-family: DemoSans; src: url("{{ pdf_font_regular }}"); }
+  @font-face { font-family: DemoSans; src: url("{{ pdf_font_bold }}"); font-weight: bold; }
+  {% endif %}
+  body { font-family: {% if pdf_font_regular %}DemoSans{% else %}Helvetica{% endif %}; font-size: 10pt; color: #15171b; line-height: 1.4; }
+  h1 { font-size: 19pt; color: #0b6e4f; margin: 0 0 4pt 0; }
+  h2 { font-size: 12pt; margin: 14pt 0 4pt 0; }
+  p { margin: 0 0 6pt 0; }
+  ul { margin: 0 0 6pt 0; }
+  td { padding: 3pt 6pt 3pt 0; vertical-align: top; }
+  td.k { color: #5c6370; width: 35%; }
+  .muted { color: #5c6370; }
+  .demo { border: 1pt solid #b42318; color: #b42318; padding: 5pt; margin-bottom: 10pt; font-size: 8.5pt; }
+  #footer { font-size: 7.5pt; color: #5c6370; }
+</style>
+</head>
+<body>
+<div id="footer">{% block footer %}{{ organisation.name }}{% endblock %} · Page <pdf:pagenumber> of <pdf:pagecount></div>
+<div class="demo">Demo document created by Lettings for testing. The people, addresses and figures are fictional.</div>
+{% block content %}{% endblock %}
+</body>
+</html>

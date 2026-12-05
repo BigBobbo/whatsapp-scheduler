@@ -182,6 +182,14 @@ def _locked(record: DepositRecord) -> DepositRecord:
     return DepositRecord.objects.select_for_update().select_related("member__tenancy").get(pk=record.pk)
 
 
+def _copy_back(target, source):
+    """Mirror a locked, updated copy onto the caller's instance so it isn't left stale."""
+    if target is not source:
+        for field in source._meta.concrete_fields:
+            setattr(target, field.attname, getattr(source, field.attname))
+    return target
+
+
 # --- Deductions -----------------------------------------------------------------------------------
 
 
@@ -295,7 +303,7 @@ def mark_returned(record: DepositRecord, amount, returned_on: date, method: str,
 
     Deductions linked to unpaid charges are paid to those charges in the ledger.
     """
-    record = _locked(record)
+    original, record = record, _locked(record)
     if record.returned_on:
         raise ValidationError("You've already recorded the return of this deposit.")
     if method not in DepositRecord.ReturnMethod.values:
@@ -328,7 +336,7 @@ def mark_returned(record: DepositRecord, amount, returned_on: date, method: str,
     record.return_method = method
     record.status = Status.PART_RETURNED if position.deductions > 0 else Status.RETURNED
     record.save(update_fields=["returned_on", "returned_amount", "return_method", "status", "updated_at"])
-    return record
+    return _copy_back(original, record)
 
 
 def _pay_charge_from_deposit(record, deduction, on, user):
@@ -355,19 +363,19 @@ def _pay_charge_from_deposit(record, deduction, on, user):
 @transaction.atomic
 def mark_disputed(record: DepositRecord) -> DepositRecord:
     """The tenant disputes the deposit (usually referred to the RTB)."""
-    record = _locked(record)
+    original, record = record, _locked(record)
     if record.status != Status.DISPUTED:
         record.status = Status.DISPUTED
         record.disputed_at = timezone.now()
         record.save(update_fields=["status", "disputed_at", "updated_at"])
-    return record
+    return _copy_back(original, record)
 
 
 @transaction.atomic
 def reopen_record(record: DepositRecord) -> DepositRecord:
     """Undo a proposal, a dispute or a recorded return (for corrections). Payments created from
     deductions are removed, so the charges they covered show as unpaid again."""
-    record = _locked(record)
+    original, record = record, _locked(record)
     if record.status not in MANUAL_STATUSES:
         raise ValidationError("There's nothing to reopen: this deposit hasn't been proposed, returned or disputed.")
     for deduction in record.deductions.filter(payment__isnull=False).select_related("payment"):
@@ -383,7 +391,7 @@ def reopen_record(record: DepositRecord) -> DepositRecord:
     record.proposed_at = None
     record.disputed_at = None
     record.save()
-    return record
+    return _copy_back(original, record)
 
 
 # --- Register and end-of-term queue ------------------------------------------------------------------

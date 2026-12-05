@@ -6,6 +6,7 @@ Every file's SHA-256 fingerprint is taken when it is uploaded, so a signed docum
 unchanged later.
 """
 
+import builtins
 import hashlib
 import os
 import secrets
@@ -113,28 +114,28 @@ class Document(models.Model):
     def get_absolute_url(self):
         return reverse("documents:detail", args=[self.pk])
 
-    @property
+    @builtins.property  # the `property` field shadows the builtin here
     def download_url(self):
         return reverse("documents:download", args=[self.pk])
 
-    @property
+    @builtins.property
     def extension(self) -> str:
         ext = os.path.splitext(self.original_filename or self.file.name or "")[1].lower()
         return ext if ext in CONTENT_TYPES else ""
 
-    @property
+    @builtins.property
     def content_type(self) -> str:
         return CONTENT_TYPES.get(self.extension, "application/octet-stream")
 
-    @property
+    @builtins.property
     def can_preview(self) -> bool:
         return self.content_type in INLINE_TYPES
 
-    @property
+    @builtins.property
     def download_filename(self) -> str:
         return f"{slugify(self.title)[:80] or 'document'}{self.extension}"
 
-    @property
+    @builtins.property
     def file_label(self) -> str:
         """e.g. "PDF" or "Word document" for lists."""
         return {
@@ -150,7 +151,7 @@ class Document(models.Model):
             ".ods": "Spreadsheet",
         }.get(self.extension, "Image" if self.content_type.startswith("image/") else "File")
 
-    @property
+    @builtins.property
     def applies_to(self) -> str:
         if self.member_id:
             return self.member.tenant.full_name
@@ -160,7 +161,7 @@ class Document(models.Model):
             return self.property.name
         return "Whole business"
 
-    @property
+    @builtins.property
     def audience(self) -> str:
         """Who can see it, in plain words."""
         if not self.visible_to_tenants:

@@ -1,0 +1,42 @@
+{% extends "documents/demo/_base.html" %}
+{% block title %}House rules · {{ property.name }}{% endblock %}
+{% block content %}
+<h1>House rules</h1>
+<p class="muted">{{ property.name }}, {{ property.full_address }} · {{ organisation.name }}</p>
+
+<h2>Living together</h2>
+<ul>
+  <li>Quiet hours are 11pm to 8am Sunday to Thursday, and midnight to 9am at weekends.</li>
+  <li>Overnight guests are welcome now and then: let your housemates know, and no more than two nights a week.</li>
+  <li>No smoking or vaping anywhere inside the house.</li>
+  <li>Keep the kitchen and bathroom clean as you go; agree a cleaning rota for the shared areas.</li>
+</ul>
+
+<h2>Bins</h2>
+<ul>
+  <li>General waste (black bin): every Tuesday. Recycling (green bin): every second Tuesday. Food waste (brown bin): every Friday.</li>
+  <li>Put the bins out the night before and bring them back in after collection.</li>
+</ul>
+
+<h2>Heating, hot water and damp</h2>
+<ul>
+  <li>Use the timer and keep the thermostat at 19 to 20°C. Don't block radiators with furniture.</li>
+  <li>Dry clothes on the airer near an open window or use the dryer, and open a window after showers. This keeps the house free of damp and mould.</li>
+</ul>
+
+<h2>Safety</h2>
+<ul>
+  <li>Smoke alarms are in the hall and on the landing. Press the test button once a month and never take the batteries out.</li>
+  <li>The fire blanket is beside the cooker. Keep the stairs and front door clear, and don't use candles.</li>
+  <li>If you smell gas, leave the house and call Gas Networks Ireland on 1800 20 50 50.</li>
+</ul>
+
+<h2>Repairs and rent</h2>
+<ul>
+  <li>Report anything that needs fixing through your tenant portal, with a photo if you can. For emergencies (no heat, no water, a leak, a door that won't lock) also phone {{ organisation.contact_phone|default:"us" }}.</li>
+  <li>Rent is due on the 1st of each month by bank transfer. Always quote your personal payment reference so your payment is matched automatically.</li>
+</ul>
+
+<h2>Moving out</h2>
+<p>Leave your room and the shared areas clean, take everything with you and return all keys on your last day.</p>
+{% endblock %}

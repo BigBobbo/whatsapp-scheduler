@@ -1,0 +1,62 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> › <a href="{% url 'tenancies:detail' tenancy.pk %}">{{ tenancy }}</a> › Activate
+</nav>
+{% endblock %}
+{% block page_title %}Activate this tenancy?{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 820px">
+  <p>Activating <strong>{{ tenancy }}</strong> ({{ tenancy.start_date|date:"j M Y" }} – {{ tenancy.end_date|date:"j M Y" }}) creates its charges straight away:</p>
+  {% if preview.custom %}
+    <p class="callout">This tenancy uses custom instalments, so no rent is scheduled automatically. Add each instalment from Rent &amp; payments after activating.</p>
+  {% endif %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Tenant</th>
+          <th scope="col" class="num">Rent each period</th>
+          <th scope="col" class="num">Rent charges</th>
+          <th scope="col">First rent due</th>
+          <th scope="col" class="num">Deposit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in preview.rows %}
+        <tr>
+          <td data-label="Tenant">{{ row.member.tenant.full_name }}{% if row.member.room %} <span class="muted small">({{ row.member.room.name }})</span>{% endif %}</td>
+          <td data-label="Rent each period" class="num">{{ row.member.rent_share|eur }}</td>
+          <td data-label="Rent charges" class="num">{{ row.rent_charges }}</td>
+          <td data-label="First rent due">{% if row.first_due %}{{ row.first_due|date:"j M Y" }}{% else %}—{% endif %}</td>
+          <td data-label="Deposit" class="num">{% if row.deposit %}{{ row.deposit|eur }}{% else %}None{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small mt-2">Rent is charged in advance at the start of each period{% if tenancy.prorate_final_period %}, and a short final period is charged pro rata{% endif %}. Deposits are due on each tenant's start date. Payments already received are applied automatically.</p>
+
+  {% if warnings %}
+  <div class="alert warning mt-2" role="status">
+    <strong>Before you activate, please check:</strong>
+    <ul class="mt-1 mb-0">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if problems %}
+    <div class="alert error mt-2" role="alert">
+      <strong>This tenancy can't be activated yet:</strong>
+      <ul class="mt-1 mb-0">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+    </div>
+    <div class="form-actions"><a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Back to the tenancy</a></div>
+  {% else %}
+    <form method="post">{% csrf_token %}
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Activate and create charges</button>
+        <a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Not yet</a>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

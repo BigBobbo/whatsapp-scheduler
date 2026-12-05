@@ -1,0 +1,194 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  [hidden] { display: none !important; }
+  .grid > .card + .card { margin-top: 0; }
+  .grid + .card, .card + .grid, .callout + .grid { margin-top: 16px; }
+  .inline-form { display: inline; }
+  .ref { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ref .code-box { font-size: 0.95rem; padding: 3px 8px; }
+  .actions-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .owed { color: var(--bad); font-weight: 650; }
+  tr.left td { color: var(--muted); }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> ›
+  <a href="{% url 'properties:detail' tenancy.property_id %}">{{ tenancy.property.name }}</a> ›
+  {{ tenancy.academic_year|default:"Tenancy" }}
+</nav>
+{% endblock %}
+{% block page_title %}{{ tenancy.property.name }}{% if tenancy.academic_year %} · {{ tenancy.academic_year }}{% endif %} {% badge badge_status %}{% endblock %}
+{% block page_actions %}
+  {% if can_edit and tenancy.status != "cancelled" %}<a class="btn" href="{% url 'tenancies:edit' tenancy.pk %}">Edit</a>{% endif %}
+{% endblock %}
+{% block content %}
+
+{% if warnings %}
+<div class="alert warning mb-2" role="status">
+  <strong>Please check:</strong>
+  <ul class="mt-1 mb-0">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if can_edit %}
+  {% if editable %}
+  <section class="callout mb-2" aria-labelledby="next-heading">
+    <h2 id="next-heading">Next step</h2>
+    {% if tenancy.status == "draft" %}
+      <p>This tenancy is a draft, so nothing has been charged yet. Check the details below, then activate it to create the rent schedule. If the lease is out for signing, mark it as awaiting signature.</p>
+    {% else %}
+      <p>The lease is waiting to be signed. Activate the tenancy once it's signed to create the rent schedule.</p>
+    {% endif %}
+    <div class="actions-bar">
+      <a class="btn primary" href="{% url 'tenancies:activate' tenancy.pk %}">Activate tenancy…</a>
+      {% if tenancy.status == "draft" %}
+        <form method="post" action="{% url 'tenancies:mark_awaiting' tenancy.pk %}" class="inline-form">{% csrf_token %}
+          <button class="btn" type="submit">Mark as awaiting signature</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'tenancies:cancel' tenancy.pk %}" class="inline-form" data-confirm="Cancel this tenancy? This can't be undone.">{% csrf_token %}
+        <button class="btn danger" type="submit">Cancel tenancy</button>
+      </form>
+    </div>
+  </section>
+  {% elif finished %}
+  <section class="callout mb-2" aria-labelledby="finished-heading">
+    <h2 id="finished-heading">This tenancy has finished</h2>
+    <p>It ran until {{ tenancy.end_date|date:"j F Y" }}. Mark it as ended to file it away.</p>
+    <form method="post" action="{% url 'tenancies:end' tenancy.pk %}">{% csrf_token %}
+      <input type="hidden" name="last_day" value="{{ tenancy.end_date|date:'Y-m-d' }}">
+      <button class="btn primary" type="submit">Mark as ended</button>
+    </form>
+  </section>
+  {% endif %}
+{% endif %}
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="agreement-heading">
+    <h2 id="agreement-heading">Agreement</h2>
+    <dl class="kv">
+      <dt>Property</dt><dd><a href="{% url 'properties:detail' tenancy.property_id %}">{{ tenancy.property.name }}</a></dd>
+      <dt>Type</dt><dd>{{ tenancy.get_kind_display }}</dd>
+      <dt>Dates</dt><dd>{{ tenancy.start_date|date:"j M Y" }} – {{ tenancy.end_date|date:"j M Y" }}</dd>
+      <dt>Rent</dt><dd>{{ tenancy.rent_amount|eur }} <span class="muted">{{ tenancy.get_rent_frequency_display|lower }}{% if tenancy.kind == "joint" %}, for the house{% endif %}</span></dd>
+      <dt>Deposit</dt><dd>{{ tenancy.deposit_amount|eur }}</dd>
+      <dt>Final period</dt><dd>{% if tenancy.prorate_final_period %}Pro rata if it's short{% else %}Charged in full{% endif %}</dd>
+      <dt>Lease signed</dt><dd>{% if tenancy.signed_on %}{{ tenancy.signed_on|date:"j M Y" }}{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      {% if tenancy.notes %}<dt>Notes</dt><dd>{{ tenancy.notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="rtb-heading">
+    <h2 id="rtb-heading">RTB registration</h2>
+    <p class="muted small">Every tenancy must be registered with the Residential Tenancies Board.</p>
+    {% if can_edit and tenancy.status != "cancelled" %}
+      <form method="post" action="{% url 'tenancies:rtb' tenancy.pk %}">{% csrf_token %}
+        <div class="form-grid">
+          <div class="field">{{ rtb_form.rtb_registration_number.as_field_group }}</div>
+          <div class="field">{{ rtb_form.rtb_registered_on.as_field_group }}</div>
+        </div>
+        <div class="form-actions mt-1"><button class="btn small" type="submit">Save RTB details</button></div>
+      </form>
+    {% else %}
+      <dl class="kv">
+        <dt>Number</dt><dd>{{ tenancy.rtb_registration_number|default:"Not recorded" }}</dd>
+        <dt>Registered on</dt><dd>{% if tenancy.rtb_registered_on %}{{ tenancy.rtb_registered_on|date:"j M Y" }}{% else %}—{% endif %}</dd>
+      </dl>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card flush mt-2" aria-labelledby="tenants-heading">
+  <div class="card-head">
+    <h2 id="tenants-heading">Tenants</h2>
+    {% if can_edit and can_add_member %}<a class="btn small" href="{% url 'tenancies:member_add' tenancy.pk %}">Add a tenant</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Tenant</th>
+          <th scope="col">Room</th>
+          <th scope="col" class="num">Rent share</th>
+          <th scope="col" class="num">Deposit</th>
+          <th scope="col">Payment reference</th>
+          {% if has_balances %}<th scope="col" class="num">Owed now</th>{% endif %}
+          {% if show_actions %}<th scope="col"><span class="sr-only">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}{% with m=row.member %}
+        <tr{% if row.left %} class="left"{% endif %}>
+          <td data-label="Tenant">
+            <div>
+              <a class="row-link" href="{% url 'tenancies:tenant_detail' m.tenant_id %}">{{ m.tenant.full_name }}</a>
+              {% if m.is_lead %}<span class="badge badge-info">Lead tenant</span>{% endif %}
+              <div class="muted small">
+                {% if m.move_in_date %}From {{ m.move_in_date|date:"j M Y" }}{% endif %}
+                {% if m.move_out_date %}{% if m.move_in_date %} · {% endif %}{% if row.left %}Moved out after{% else %}Until{% endif %} {{ m.move_out_date|date:"j M Y" }}{% endif %}
+                {% if m.move_in_date or m.move_out_date %} · {% endif %}{% if row.portal == "active" %}Uses the portal{% elif row.portal == "invited" %}Invited to the portal{% else %}Not invited to the portal{% endif %}
+              </div>
+            </div>
+          </td>
+          <td data-label="Room">{{ m.room.name|default:"—" }}</td>
+          <td data-label="Rent share" class="num">{{ m.rent_share|eur }}</td>
+          <td data-label="Deposit" class="num">{{ m.deposit_share|eur }}</td>
+          <td data-label="Payment reference">
+            <span class="ref">
+              <span class="code-box">{{ m.payment_reference }}</span>
+              <button type="button" class="btn small" data-copy="{{ m.payment_reference }}" aria-label="Copy {{ m.tenant.full_name }}'s payment reference">Copy</button>
+            </span>
+          </td>
+          {% if has_balances %}
+          <td data-label="Owed now" class="num">
+            <div>
+              {% if row.balance.outstanding %}<span class="owed">{{ row.balance.outstanding|eur }}</span>{% else %}{% badge "paid" "Up to date" %}{% endif %}
+              {% if row.statement_url %}<div class="small"><a href="{{ row.statement_url }}">Statement</a></div>{% endif %}
+            </div>
+          </td>
+          {% endif %}
+          {% if show_actions %}
+          <td data-label="">
+            <div class="actions-bar">
+              {% if can_replace and not m.move_out_date %}<a class="btn small" href="{% url 'tenancies:member_replace' tenancy.pk m.pk %}">Leaving…<span class="sr-only"> ({{ m.tenant.full_name }})</span></a>{% endif %}
+              {% if can_remove_member %}
+                <form method="post" action="{% url 'tenancies:member_remove' tenancy.pk m.pk %}" class="inline-form" data-confirm="Remove {{ m.tenant.full_name }} from this tenancy?">{% csrf_token %}
+                  <button class="btn small danger" type="submit">Remove<span class="sr-only"> {{ m.tenant.full_name }}</span></button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endwith %}{% empty %}
+        <tr><td colspan="7"><div class="empty"><h3>No tenants yet</h3><p>Add the people on this tenancy.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+      {% if rows %}
+      <tfoot>
+        <tr>
+          <td data-label="">Total{% if rows|length > 1 %} for current tenants{% endif %}</td>
+          <td data-label=""></td>
+          <td data-label="Rent" class="num">{{ lineup_rent|eur }}</td>
+          <td data-label="Deposit" class="num">{{ lineup_deposit|eur }}</td>
+          <td data-label=""></td>
+          {% if has_balances %}<td data-label=""></td>{% endif %}
+          {% if show_actions %}<td data-label=""></td>{% endif %}
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  <p class="small muted" style="padding: 0 20px 16px">Tenants quote their own payment reference on every bank transfer, so payments are matched to them automatically.</p>
+</section>
+
+{% if can_edit and tenancy.status == "active" and not finished %}
+<section class="card" aria-labelledby="end-heading">
+  <h2 id="end-heading">Ending the tenancy</h2>
+  <p class="muted">When the tenancy finishes, or if everyone is leaving early, end it here. If just one person is leaving, use “Leaving…” next to their name instead.</p>
+  <a class="btn" href="{% url 'tenancies:end' tenancy.pk %}">End tenancy…</a>
+</section>
+{% endif %}
+{% endblock %}

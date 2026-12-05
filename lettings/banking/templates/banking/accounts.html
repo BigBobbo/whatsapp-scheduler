@@ -1,0 +1,46 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / Accounts</nav>{% endblock %}
+{% block page_title %}Bank accounts{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card flush" aria-labelledby="list-heading">
+    <div class="card-head"><h2 id="list-heading">Your accounts</h2></div>
+    {% if accounts %}
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead><tr><th scope="col">Account</th><th scope="col" class="num">Credits</th><th scope="col">Last update</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {% for account in accounts %}
+              <tr>
+                <td data-label="Account"><strong>{{ account.name }}</strong>
+                  <div class="muted small">{{ account.get_bank_display }}{% if account.iban_last4 %} · ····{{ account.iban_last4 }}{% endif %} · {{ account.get_provider_display }}{% if not account.is_active %} · not in use{% endif %}</div>
+                  {% if account.is_aggregator %}<div class="small">{% if account.consent_status == "expired" %}{% badge "overdue" "Access expired" %}{% elif account.consent_status == "expiring" %}{% badge "due" "Renew soon" %}{% elif account.consent_status == "ok" %}{% badge "active" "Connected" %}{% else %}{% badge "draft" "Not connected" %}{% endif %}</div>{% endif %}
+                </td>
+                <td data-label="Credits" class="num">{{ account.n_transactions }}</td>
+                <td data-label="Last update">{% if account.is_aggregator and account.last_synced_at %}{{ account.last_synced_at|date:"j M, H:i" }}{% elif account.last_import %}{{ account.last_import|date:"j M, H:i" }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+                <td data-label="Actions" class="right"><a class="btn small" href="{% url 'banking:account_edit' account.pk %}">Edit<span class="sr-only"> {{ account.name }}</span></a>
+                  {% if account.is_active and not account.is_aggregator %}<a class="btn small" href="{% url 'banking:import' %}?account={{ account.pk }}">Upload</a>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <h3>No bank accounts yet</h3>
+        <p>Add the account your tenants pay rent into. You only need its name and the last four characters of the IBAN.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="add-heading">
+    <h2 id="add-heading">Add an account</h2>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "banking/_account_fields.html" %}
+      <div class="form-actions"><button class="btn primary" type="submit">Add account</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

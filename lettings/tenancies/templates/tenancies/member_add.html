@@ -1,0 +1,43 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "tenancies/_newcomer_style.html" %}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> › <a href="{% url 'tenancies:detail' tenancy.pk %}">{{ tenancy }}</a> › Add a tenant
+</nav>
+{% endblock %}
+{% block page_title %}Add a tenant{% endblock %}
+{% block content %}
+<form method="post" novalidate class="form">
+  {% csrf_token %}
+  {% include "tenancies/_form_errors.html" with has_errors=form.errors errors=form.non_field_errors %}
+  <section class="card" aria-labelledby="who-heading">
+    <h2 id="who-heading">Who's joining {{ tenancy.property.name }}?</h2>
+    {% include "tenancies/_newcomer_fields.html" %}
+  </section>
+  <section class="card" aria-labelledby="money-heading">
+    <h2 id="money-heading">Rent and dates</h2>
+    <div class="form-grid">
+      <div class="field">{{ form.rent_share.as_field_group }}</div>
+      <div class="field">{{ form.deposit_share.as_field_group }}</div>
+      <div class="field">{{ form.move_in_date.as_field_group }}</div>
+      {% if form.split_rent_equally %}
+      <div class="field full">
+        <label class="check" for="{{ form.split_rent_equally.id_for_label }}">{{ form.split_rent_equally }} {{ form.split_rent_equally.label }}</label>
+        <span class="helptext">{{ form.split_rent_equally.help_text }}</span>
+      </div>
+      {% endif %}
+      <div class="field full"><label class="check" for="{{ form.is_lead.id_for_label }}">{{ form.is_lead }} {{ form.is_lead.label }}</label></div>
+    </div>
+    {% if tenancy.status == "active" %}
+      <p class="callout mt-2 mb-0">Because this tenancy is active, their deposit is charged and their rent starts on the move-in date (pro rata for the first period). The agreement rent goes up by their share.</p>
+    {% else %}
+      <p class="helptext mt-2 mb-0">Unless you split the rent equally, the agreement rent goes up by their share.</p>
+    {% endif %}
+  </section>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Add tenant</button>
+    <a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{% include "tenancies/_newcomer_script.html" %}{% endblock %}

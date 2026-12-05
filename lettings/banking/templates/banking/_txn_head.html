@@ -1,0 +1,11 @@
+<div class="row between">
+  <div>
+    <h3 id="txn-{{ txn.pk }}-title" class="mb-0"><span class="money-lg">{{ txn.amount|eur }}</span>{% if txn.currency != "EUR" %} <span class="badge badge-warn">{{ txn.currency }}</span>{% endif %}</h3>
+    <div class="meta">{{ txn.booking_date|date:"l j F Y" }} · {{ txn.account.name }}</div>
+  </div>
+  <a class="btn small ghost" href="{% url 'banking:transaction' txn.pk %}">Details<span class="sr-only"> of the {{ txn.amount|eur }} credit on {{ txn.booking_date|date:"j F" }}</span></a>
+</div>
+<p class="narrative mt-1 mb-0">{{ txn.narrative }}</p>
+{% if txn.counterparty_name or txn.reference_text %}
+  <p class="meta mb-0">{% if txn.counterparty_name %}Payer: {{ txn.counterparty_name }}{% endif %}{% if txn.counterparty_name and txn.reference_text %} · {% endif %}{% if txn.reference_text %}Reference: {{ txn.reference_text }}{% endif %}</p>
+{% endif %}

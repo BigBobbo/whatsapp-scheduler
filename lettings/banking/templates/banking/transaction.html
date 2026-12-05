@@ -1,0 +1,110 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / <a href="{% url 'banking:transactions' %}">Credits</a> / {{ txn.booking_date|date:"j M Y" }}</nav>{% endblock %}
+{% block page_title %}{{ txn.amount|eur }} on {{ txn.booking_date|date:"j F Y" }}{% endblock %}
+{% block page_actions %}{% badge txn.status %}{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="bank-heading">
+    <h2 id="bank-heading">From the bank</h2>
+    <p class="narrative">{{ txn.narrative }}</p>
+    <dl class="kv">
+      <dt>Account</dt><dd>{{ txn.account.name }}</dd>
+      <dt>Booked</dt><dd>{{ txn.booking_date|date:"j F Y" }}</dd>
+      {% if txn.value_date %}<dt>Value date</dt><dd>{{ txn.value_date|date:"j F Y" }}</dd>{% endif %}
+      <dt>Amount</dt><dd>{{ txn.amount|eur }}{% if txn.currency != "EUR" %} ({{ txn.currency }}){% endif %}</dd>
+      {% if txn.balance_after is not None %}<dt>Balance after</dt><dd>{{ txn.balance_after|eur }}</dd>{% endif %}
+      <dt>Payer (as read)</dt><dd>{{ txn.counterparty_name|default:"—" }}</dd>
+      <dt>Reference (as read)</dt><dd>{{ txn.reference_text|default:"—" }}</dd>
+      <dt>Imported</dt><dd>{% if txn.batch %}<a href="{% url 'banking:batch' txn.batch.pk %}">{{ txn.batch.filename|default:txn.batch.get_source_display }}</a>, {{ txn.batch.uploaded_at|date:"j M Y, H:i" }}{% else %}{{ txn.created_at|date:"j M Y, H:i" }}{% endif %}</dd>
+      {% if txn.external_id %}<dt>Bank's ID</dt><dd class="mono">{{ txn.external_id }}</dd>{% endif %}
+      <dt>Fingerprint</dt><dd class="mono small" title="Used to skip this credit if the same statement is uploaded again">{{ txn.fingerprint|truncatechars:17 }}</dd>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="match-heading">
+    <h2 id="match-heading">{% if txn.status == "matched" %}Matched{% elif txn.status == "ignored" %}Ignored{% elif txn.status == "suggested" %}Suggested matches{% else %}Not matched yet{% endif %}</h2>
+    {% if txn.status == "matched" %}
+      {% with member=txn.matched_member %}
+        <dl class="kv">
+          <dt>Tenant</dt><dd>{% if member %}{{ member.tenant.full_name }} · {{ member.tenancy.property.name }}{% if member.room %} ({{ member.room.name }}){% endif %}{% else %}—{% endif %}{% if txn.split_house %}<div class="small muted">Paid for the whole house</div>{% endif %}</dd>
+          <dt>How</dt><dd>{{ txn.get_match_rule_display|default:"—" }}{% if txn.matched_by %}, confirmed by {{ txn.matched_by.get_full_name|default:txn.matched_by.email }}{% else %}, automatically{% endif %}</dd>
+          <dt>Why</dt><dd>{{ txn.match_reason|default:"—" }}</dd>
+          <dt>Confidence</dt><dd>{{ txn.confidence_label }} ({{ txn.match_confidence }}%)</dd>
+          <dt>When</dt><dd>{{ txn.matched_at|date:"j M Y, H:i" }}</dd>
+          <dt>Ledger payment</dt><dd>{% if txn.payment %}{{ txn.payment.amount|eur }} received {{ txn.payment.received_on|date:"j M Y" }}{% if not txn.payment_created %} <span class="muted small">(recorded before the upload; linked)</span>{% endif %}{% else %}—{% endif %}</dd>
+        </dl>
+      {% endwith %}
+      {% if allocations %}
+        <h3 class="mt-2">What it paid</h3>
+        <ul class="list">
+          {% for allocation in allocations %}
+            <li><span>{{ allocation.charge.member.tenant.full_name }}: {{ allocation.charge.description }}</span><span class="num">{{ allocation.amount|eur }}</span></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if txn.payment and txn.payment.unallocated_amount > 0 %}
+        <p class="small muted mt-1">{{ txn.payment.unallocated_amount|eur }} is held as credit for {{ txn.payment.member.tenant.full_name }} and will pay their next charges.</p>
+      {% endif %}
+      {% if can_edit %}
+        <form method="post" action="{% url 'banking:unmatch' txn.pk %}" class="mt-2" data-confirm="Unmatch this credit? {% if txn.payment_created %}The payment will be removed from the rent ledger.{% else %}The payment stays in the rent ledger but won't be linked to this credit.{% endif %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn danger" type="submit">Unmatch</button>
+          <p class="helptext mt-1">{% if txn.payment_created %}Removes the payment (and what it paid) from the rent ledger, so the charges are owed again.{% else %}Unlinks the payment; it stays in the rent ledger.{% endif %}</p>
+        </form>
+      {% endif %}
+    {% elif txn.status == "ignored" %}
+      <p>{{ txn.match_reason|default:"Marked as not rent." }}</p>
+      {% if can_edit %}
+        <form method="post" action="{% url 'banking:restore' txn.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn" type="submit">Restore and match again</button>
+        </form>
+      {% endif %}
+    {% else %}
+      {% if open_suggestions %}
+        {% include "banking/_suggestion_list.html" with suggestions=open_suggestions next_url=request.path %}
+      {% else %}
+        <p class="muted">{{ txn.match_reason|default:"We couldn't tell who sent this." }}</p>
+      {% endif %}
+      {% if can_edit %}
+        <h3 class="mt-2">{% if open_suggestions %}Someone else?{% else %}Who paid this?{% endif %}</h3>
+        {% include "banking/_assign_form.html" with next_url=request.path show_record_new=True %}
+        <details class="more">
+          <summary>Not rent?</summary>
+          {% include "banking/_ignore_form.html" with next_url=request.path %}
+        </details>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+{% if rejected_suggestions %}
+  <section class="card mt-2" aria-labelledby="rejected-heading">
+    <h2 id="rejected-heading">Ruled out</h2>
+    <ul class="list">
+      {% for s in rejected_suggestions %}
+        <li><span>{{ s.member.tenant.full_name }}: {{ s.reason }}</span><span class="muted small">{% if s.rejected_by %}{{ s.rejected_by.get_full_name|default:s.rejected_by.email }}, {% endif %}{{ s.rejected_at|date:"j M Y" }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<section class="card mt-2" aria-labelledby="history-heading">
+  <h2 id="history-heading">History</h2>
+  {% if events %}
+    <ul class="list">
+      {% for event in events %}
+        <li>
+          <div><strong>{{ event.get_action_display }}</strong>{% if event.note %}<div class="small muted">{{ event.note }}</div>{% endif %}</div>
+          <div class="small muted right">{{ event.created_at|date:"j M Y, H:i" }}<br>{% if event.user %}{{ event.user.get_full_name|default:event.user.email }}{% else %}Automatic{% endif %}</div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted mb-0">Imported{% if txn.batch %} {{ txn.batch.uploaded_at|date:"j M Y, H:i" }}{% endif %}. Nothing has happened to it since.</p>
+  {% endif %}
+</section>
+{% endblock %}

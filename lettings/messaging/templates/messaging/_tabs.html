@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Messages">
+  <a href="{% url 'messaging:home' %}"{% if section == "home" %} class="active" aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'messaging:compose' %}"{% if section == "compose" %} class="active" aria-current="page"{% endif %}>New message</a>
+  <a href="{% url 'messaging:templates' %}"{% if section == "templates" %} class="active" aria-current="page"{% endif %}>Templates</a>
+  <a href="{% url 'messaging:rules' %}"{% if section == "rules" %} class="active" aria-current="page"{% endif %}>Automatic reminders</a>
+</nav>

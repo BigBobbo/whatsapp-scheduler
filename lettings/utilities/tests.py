@@ -1,5 +1,6 @@
 import io
 import random
+import logging
 import shutil
 import tempfile
 from datetime import date, timedelta
@@ -23,6 +24,22 @@ from .models import MeterReading, UtilityBill, UtilityShare
 
 D = Decimal
 MEDIA = tempfile.mkdtemp(prefix="utilities-tests-")
+
+
+class QuietRequestLogs:
+    """Expected 400/403/404 responses are part of these tests: keep Django's request warnings quiet."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._request_logger = logging.getLogger("django.request")
+        cls._request_level = cls._request_logger.level
+        cls._request_logger.setLevel(logging.ERROR)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._request_logger.setLevel(cls._request_level)
+        super().tearDownClass()
 
 
 def tearDownModule():
@@ -351,7 +368,7 @@ class PortalHelperTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
-class ViewTests(TestCase):
+class ViewTests(QuietRequestLogs, TestCase):
     def setUp(self):
         self.user, self.org = make_landlord()
         self.tenancy = make_tenancy(self.org, tenants=2, rent=D("1000.00"))

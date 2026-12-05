@@ -269,6 +269,15 @@ class MatchSuggestion(models.Model):
     def strength(self):
         return confidence_label(self.score)
 
+    @property
+    def strength_badge(self):
+        """A {% badge %} key for the strength: green, amber or grey."""
+        if self.score >= 90:
+            return "active"
+        if self.score >= 45:
+            return "pending"
+        return "draft"
+
 
 class TransactionEvent(models.Model):
     """Audit trail: who matched, unmatched, ignored or restored a credit, and when."""

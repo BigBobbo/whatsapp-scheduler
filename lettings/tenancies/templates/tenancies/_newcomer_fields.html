@@ -1,0 +1,13 @@
+<div class="form-grid" data-member-row>
+  <div class="field full">{{ form.tenant.as_field_group }}</div>
+  <div class="full newcomer" data-newcomer>
+    <p class="helptext mb-1">Or add someone new:</p>
+    <div class="form-grid">
+      <div class="field">{{ form.first_name.as_field_group }}</div>
+      <div class="field">{{ form.last_name.as_field_group }}</div>
+      <div class="field">{{ form.email.as_field_group }}</div>
+      <div class="field">{{ form.phone.as_field_group }}</div>
+    </div>
+  </div>
+  <div class="field">{{ form.room.as_field_group }}</div>
+</div>

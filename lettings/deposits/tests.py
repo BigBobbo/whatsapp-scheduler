@@ -1,3 +1,4 @@
+import logging
 import shutil
 import tempfile
 from datetime import date
@@ -12,7 +13,7 @@ from django.urls import reverse
 from accounts.models import Membership, User
 from core.testing import make_landlord, make_tenancy
 from ledger.models import Charge, Payment
-from ledger.services import record_payment
+from ledger.services import add_charge, record_payment
 from tenancies.models import Tenancy
 
 from . import services
@@ -21,6 +22,22 @@ from .models import DepositDeduction, DepositRecord
 D = Decimal
 MEDIA = tempfile.mkdtemp(prefix="deposits-tests-")
 TODAY = date(2027, 6, 10)  # after the test tenancies end on 31 May 2027
+
+
+class QuietRequestLogs:
+    """Expected 400/403/404 responses are part of these tests: keep Django's request warnings quiet."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._request_logger = logging.getLogger("django.request")
+        cls._request_level = cls._request_logger.level
+        cls._request_logger.setLevel(logging.ERROR)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._request_logger.setLevel(cls._request_level)
+        super().tearDownClass()
 
 
 def tearDownModule():
@@ -112,10 +129,13 @@ class DeductionTests(TestCase):
             services.add_deduction(self.record, reason="Rent", amount=D("10"), charge=their_rent)
 
     def test_deduction_covering_a_charge_is_capped_at_what_is_unpaid(self):
-        rent = Charge.objects.filter(member=self.a, kind=Charge.Kind.RENT).order_by("due_date").first()
-        services.add_deduction(self.record, reason="Unpaid rent", amount=D("400.00"), charge=rent)
+        key = add_charge(self.a, kind=Charge.Kind.FEE, description="Replacement key", amount=D("30.00"), due_date=date(2026, 10, 1))
+        self.assertIn(key, services.deductible_charges(self.a))
+        services.add_deduction(self.record, reason="Replacement key", amount=D("20.00"), charge=key)
         with self.assertRaisesMessage(ValidationError, "is unpaid"):
-            services.add_deduction(self.record, reason="More rent", amount=D("100.01"), charge=rent)
+            services.add_deduction(self.record, reason="Key again", amount=D("10.01"), charge=key)
+        services.add_deduction(self.record, reason="Key again", amount=D("10.00"), charge=key)
+        self.assertNotIn(key, services.deductible_charges(self.a))
 
     def test_removing_and_no_changes_after_the_return(self):
         deduction = services.add_deduction(self.record, reason="Cleaning", amount=D("50.00"))
@@ -264,7 +284,7 @@ class SummaryTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
-class ViewTests(TestCase):
+class ViewTests(QuietRequestLogs, TestCase):
     def setUp(self):
         self.user, self.org = make_landlord()
         self.tenancy = make_tenancy(self.org, tenants=2, rent=D("1000.00"), deposit=D("1000.00"))

@@ -1,0 +1,38 @@
+{% extends "documents/demo/_base.html" %}
+{% block title %}Tenancy agreement · {{ property.name }}{% endblock %}
+{% block content %}
+<h1>Tenancy agreement</h1>
+<p class="muted">{{ tenancy.get_kind_display }} · {{ property.name }} · {{ tenancy.academic_year }}</p>
+
+<h2>1. The parties</h2>
+<p><b>Landlord:</b> {{ organisation.name }}{% if organisation.address %}, {{ organisation.address }}{% endif %}.</p>
+<p><b>Tenant{{ members|length|pluralize }}:</b>{% for member in members %} {{ member.tenant.full_name }}{% if member.room %} ({{ member.room.name }}){% endif %}{% if not forloop.last %};{% endif %}{% endfor %}.</p>
+
+<h2>2. The property and the term</h2>
+<p>{{ property.full_address }}{% if tenancy.kind == "individual" %}: the room named above with shared use of the kitchen, living room and bathrooms{% endif %}. The tenancy runs from {{ tenancy.start_date|date:"j F Y" }} to {{ tenancy.end_date|date:"j F Y" }}.</p>
+
+<h2>3. Rent and deposit</h2>
+<table>
+  <tr><td class="k">Rent ({{ tenancy.get_rent_frequency_display|lower }})</td><td>{{ tenancy.rent_amount|eur }} in total{% if members|length > 1 %}, made up of{% for member in members %} {{ member.rent_share|eur }} ({{ member.tenant.first_name }}){% if not forloop.last %},{% endif %}{% endfor %}{% endif %}</td></tr>
+  <tr><td class="k">Deposit</td><td>{{ tenancy.deposit_amount|eur }}, returned at the end of the tenancy less any deductions for unpaid rent or damage beyond normal wear and tear</td></tr>
+  <tr><td class="k">Paid to</td><td>{{ organisation.bank_account_name|default:organisation.name }}{% if organisation.iban %}, IBAN {{ organisation.iban_display }}{% endif %}, quoting each tenant's personal payment reference</td></tr>
+</table>
+
+<h2>4. The tenant agrees to</h2>
+<ul>
+  <li>pay the rent on time and keep the property clean and in good condition;</li>
+  <li>report repairs promptly and allow access for repairs at reasonable times, with notice except in an emergency;</li>
+  <li>not cause a nuisance to neighbours, and follow the house rules.</li>
+</ul>
+
+<h2>5. The landlord agrees to</h2>
+<ul>
+  <li>keep the structure and interior in good repair, including heating, hot and cold water and safe electrics;</li>
+  <li>register the tenancy with the Residential Tenancies Board{% if tenancy.rtb_registration_number %} (registration {{ tenancy.rtb_registration_number }}){% endif %};</li>
+  <li>respect the tenant's right to quiet enjoyment of the home.</li>
+</ul>
+
+<h2>6. Signatures</h2>
+<p>Signed electronically by the parties. The signing certificate issued with this agreement records each signature and the SHA-256 fingerprint of this file.</p>
+<p class="muted">Demo agreement for testing only. It is not legal advice and is not a complete tenancy agreement.</p>
+{% endblock %}

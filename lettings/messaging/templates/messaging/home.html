@@ -1,0 +1,173 @@
+{% extends "landlord/base.html" %}
+{% block title %}Messages · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn primary" href="{% url 'messaging:compose' %}">New message</a>{% endif %}{% endblock %}
+{% block content %}
+{% include "messaging/_tabs.html" %}
+
+{% if not whatsapp_live %}
+<div class="callout mb-2">
+  <strong>WhatsApp isn't connected yet.</strong>
+  Messages going by WhatsApp are written to the server log instead of being sent, so you can try everything safely.
+  Email works as normal. To go live, add your WhatsApp Business Platform details to the server settings.
+</div>
+{% endif %}
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat">
+    <div class="label">Sent this month</div>
+    <div class="value">{{ stats.sent_this_month }}</div>
+    <div class="sub">{{ stats.whatsapp_this_month }} by WhatsApp</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Delivered on WhatsApp</div>
+    <div class="value">{% if stats.delivered_rate is not None %}{{ stats.delivered_rate }}%{% else %}—{% endif %}</div>
+    <div class="sub">{{ stats.read_this_month }} read this month</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Waiting to send</div>
+    <div class="value">{{ stats.pending }}</div>
+    <div class="sub">{{ rules_count }} automatic reminder{{ rules_count|pluralize }} on</div>
+  </div>
+  <div class="card stat{% if stats.failed_recent %} bad{% endif %}">
+    <div class="label">Failed in the last 30 days</div>
+    <div class="value">{{ stats.failed_recent }}</div>
+    <div class="sub">{{ stats.opted_in }} of {{ stats.current_tenants }} current tenant{{ stats.current_tenants|pluralize }} on WhatsApp</div>
+  </div>
+</div>
+
+{% if paid_notices %}
+<section class="card mb-2" aria-labelledby="paid-heading">
+  <div class="card-head">
+    <h2 id="paid-heading">Tenants say they've paid</h2>
+    <span class="muted small">Check it has reached your bank, then mark it as checked.</span>
+  </div>
+  <ul class="list">
+    {% for notice in paid_notices %}
+    <li>
+      <div>
+        <strong>{{ notice.tenant.full_name }}</strong> tapped “I've paid”
+        <span class="muted small">{{ notice.received_at|naturaltime }}</span>
+        {% if notice.context_message.charge %}
+          <div class="muted small">About {{ notice.context_message.charge.description }} ({{ notice.context_message.charge.amount|eur }})</div>
+        {% endif %}
+      </div>
+      {% if can_edit %}
+      <form method="post" action="{% url 'messaging:inbound_handled' notice.pk %}">
+        {% csrf_token %}
+        <button class="btn small" type="submit">Mark as checked<span class="sr-only"> for {{ notice.tenant.full_name }}</span></button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card flush mb-2" aria-labelledby="pending-heading">
+  <div class="card-head">
+    <h2 id="pending-heading">Scheduled</h2>
+    {% if pending_count > pending|length %}<span class="muted small">The next {{ pending|length }} of {{ pending_count }}</span>{% endif %}
+  </div>
+  {% if pending %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">To</th><th scope="col">Message</th><th scope="col">By</th><th scope="col">When</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for m in pending %}
+        <tr>
+          <td data-label="To"><a class="row-link" href="{% url 'messaging:message' m.pk %}">{{ m.tenant.full_name }}</a></td>
+          <td data-label="Message"><span class="excerpt">{{ m.body|truncatechars:90 }}</span></td>
+          <td data-label="By">{{ m.get_channel_display }}</td>
+          <td data-label="When" class="nowrap">{{ m.scheduled_for|date:"D j M, H:i" }}</td>
+          <td data-label="Status">{% badge m.status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>Nothing scheduled. <a href="{% url 'messaging:compose' %}">Write a message</a> or <a href="{% url 'messaging:rules' %}">set up automatic reminders</a>.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card flush mb-2" aria-labelledby="recent-heading">
+  <div class="card-head"><h2 id="recent-heading">Sent messages</h2></div>
+  <nav class="tabs" aria-label="Filter sent messages">
+    <a href="?"{% if not status_filter %} class="active" aria-current="page"{% endif %}>All</a>
+    {% for value, label in filters.items %}
+      <a href="?status={{ value }}"{% if status_filter == value %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">To</th><th scope="col">Message</th><th scope="col">By</th><th scope="col">When</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for m in page.object_list %}
+        <tr>
+          <td data-label="To"><a class="row-link" href="{% url 'messaging:message' m.pk %}">{{ m.tenant.full_name }}</a></td>
+          <td data-label="Message"><span class="excerpt">{{ m.body|truncatechars:90 }}</span>{% if m.status == "failed" and m.error %}<span class="small" style="color: var(--bad)">{{ m.error|truncatechars:90 }}</span>{% endif %}</td>
+          <td data-label="By">{{ m.get_channel_display }}</td>
+          <td data-label="When" class="nowrap">{{ m.when|date:"D j M, H:i" }}</td>
+          <td data-label="Status">{% badge m.status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav class="pagination" aria-label="Pages">
+    {% if page.has_previous %}<a class="btn small" href="?{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ page.previous_page_number }}">Newer</a>{% endif %}
+    <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn small" href="?{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ page.next_page_number }}">Older</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    {% if status_filter %}<p>No {{ status_filter }} messages.</p>{% else %}<p>No messages sent yet. <a href="{% url 'messaging:compose' %}">Send your first message</a>.</p>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card mb-2" aria-labelledby="inbound-heading">
+  <div class="card-head">
+    <h2 id="inbound-heading">Messages from tenants</h2>
+    <span class="muted small">Replies to your WhatsApp number</span>
+  </div>
+  {% if inbound %}
+  <ul class="list">
+    {% for item in inbound %}
+    <li>
+      <div>
+        <div>
+          <strong>{% if item.tenant %}{{ item.tenant.full_name }}{% else %}{{ item.profile_name|default:item.from_phone|default:"Unknown sender" }}{% endif %}</strong>
+          <span class="muted small">{{ item.received_at|naturaltime }}</span>
+          {% if item.intent == "problem" %}{% badge "open" item.get_intent_display %}{% elif item.intent == "paid" %}{% badge "paid" item.get_intent_display %}{% elif item.intent %}{% badge "draft" item.get_intent_display %}{% endif %}
+          {% if item.handled %}{% badge "done" "Dealt with" %}{% endif %}
+        </div>
+        <div class="bubble mt-1">{{ item.body|default:"(no text)" }}</div>
+      </div>
+      {% if can_edit %}
+      <div class="row">
+        {% if item.tenant %}<a class="btn small" href="{% url 'messaging:compose' %}?tenant={{ item.tenant.pk }}&amp;channel=whatsapp">Reply<span class="sr-only"> to {{ item.tenant.full_name }}</span></a>{% endif %}
+        {% if not item.handled %}
+        <form method="post" action="{% url 'messaging:inbound_handled' item.pk %}">
+          {% csrf_token %}
+          <button class="btn small" type="submit">Mark as dealt with</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty"><p>No messages from tenants yet. When a tenant replies on WhatsApp, it shows up here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

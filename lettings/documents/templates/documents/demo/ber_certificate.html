@@ -1,0 +1,18 @@
+{% extends "documents/demo/_base.html" %}
+{% block title %}BER certificate · {{ property.name }}{% endblock %}
+{% block content %}
+<h1>Building Energy Rating (BER)</h1>
+<p class="muted">Demo copy for {{ property.name }}. A real BER certificate is issued by a registered BER assessor through SEAI.</p>
+<table>
+  <tr><td class="k">Address</td><td>{{ property.full_address }}</td></tr>
+  <tr><td class="k">BER rating</td><td><b>{{ property.ber_rating|default:"C2" }}</b></td></tr>
+  <tr><td class="k">BER number</td><td>{{ property.ber_number|default:ber_number }}</td></tr>
+  <tr><td class="k">Energy value</td><td>{{ energy_value }} kWh/m²/yr</td></tr>
+  <tr><td class="k">Carbon dioxide emissions</td><td>{{ co2_value }} kgCO2/m²/yr</td></tr>
+  <tr><td class="k">Date of issue</td><td>{{ issued|date:"j F Y" }}</td></tr>
+  <tr><td class="k">Valid until</td><td>{{ valid_until|date:"j F Y" }}</td></tr>
+</table>
+<h2>What the rating means</h2>
+<p>Ratings run from A1 (most energy efficient) to G (least). The energy value is the estimated primary energy used for space heating, hot water, ventilation and lighting per square metre each year, assuming standard occupancy.</p>
+<p>Landlords must give a BER to prospective tenants and show the rating in any advertisement for the property.</p>
+{% endblock %}

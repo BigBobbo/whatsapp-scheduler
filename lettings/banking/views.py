@@ -265,8 +265,10 @@ def review(request):
         "suggested_count": suggested.count(),
         "page": page,
         "unmatched_count": page.paginator.count,
-        "member_groups": member_choices(request.organisation) if page.object_list else [],
+        "member_groups": member_choices(request.organisation),
         "review_limit": REVIEW_LIMIT,
+        "can_edit": can_edit(request),
+        "next_url": request.get_full_path(),
     }
     return render(request, "banking/review.html", context)
 
@@ -318,7 +320,19 @@ def reject(request, pk):
         services.reject_suggestion(suggestion, request.user)
     except services.MatchError as exc:
         return _done(request, txn, str(exc), error=True)
-    return _done(request, txn, f"OK, it isn't from {suggestion.member.tenant.full_name}.")
+    message = f"OK, it isn't from {suggestion.member.tenant.full_name}."
+    if getattr(request, "htmx", False):
+        # Keep the credit on screen with whatever suggestions are left (or the assign form).
+        txn = _with_open_suggestions(_transactions(request).select_related("account")).get(pk=txn.pk)
+        context = {
+            "txn": txn,
+            "flash": message,
+            "member_groups": member_choices(request.organisation),
+            "can_edit": True,
+            "next_url": _next_url(request, reverse("banking:review")),
+        }
+        return render(request, "banking/_review_item.html", context)
+    return _done(request, txn, message)
 
 
 @landlord_required

@@ -172,6 +172,8 @@ def tenancy_detail(request, pk):
     editable = services.is_editable(tenancy)
     lineup_members = [m for m in members if m.pk in lineup]
     individual_full = tenancy.kind == Tenancy.Kind.INDIVIDUAL and bool(lineup_members)
+    can_replace = status == Tenancy.Status.ACTIVE and tenancy.end_date > on
+    can_remove_member = editable and len(members) > 1
     return _render(
         request,
         "tenancies/tenancy_detail.html",
@@ -188,8 +190,9 @@ def tenancy_detail(request, pk):
             "lineup_deposit": money(sum((m.deposit_share for m in lineup_members), start=money(0))),
             "has_balances": bool(balances),
             "can_add_member": status in (*services.PRE_START, Tenancy.Status.ACTIVE) and not individual_full,
-            "can_remove_member": editable and len(members) > 1,
-            "can_replace": status == Tenancy.Status.ACTIVE and tenancy.end_date > on,
+            "can_remove_member": can_remove_member,
+            "can_replace": can_replace,
+            "show_actions": can_edit(request) and (can_replace or can_remove_member),
         },
     )
 

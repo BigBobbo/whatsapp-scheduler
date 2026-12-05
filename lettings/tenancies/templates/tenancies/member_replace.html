@@ -1,0 +1,40 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "tenancies/_newcomer_style.html" %}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> › <a href="{% url 'tenancies:detail' tenancy.pk %}">{{ tenancy }}</a> › {{ member.tenant.full_name }} is leaving
+</nav>
+{% endblock %}
+{% block page_title %}{{ member.tenant.full_name }} is leaving{% endblock %}
+{% block content %}
+<form method="post" novalidate class="form">
+  {% csrf_token %}
+  {% include "tenancies/_form_errors.html" with has_errors=form.errors errors=form.non_field_errors %}
+  <section class="card" aria-labelledby="leaving-heading">
+    <h2 id="leaving-heading">Leaving</h2>
+    <div class="field">{{ form.move_out_date.as_field_group }}</div>
+    <ul class="muted small mt-2 mb-0">
+      <li>{{ member.tenant.first_name }}'s rent for later periods is removed, and the period they leave in is charged pro rata.</li>
+      <li>Anything they've already paid towards removed rent stays on their account as credit.</li>
+      <li>Their deposit isn't changed here. Return it from Deposits.</li>
+    </ul>
+  </section>
+  <section class="card" aria-labelledby="replacement-heading">
+    <h2 id="replacement-heading">Who's taking the room? <span class="muted small">Optional</span></h2>
+    <p class="muted">Leave this blank if nobody is replacing them yet. You can add someone later with “Add a tenant”.</p>
+    {% include "tenancies/_newcomer_fields.html" %}
+    <div class="form-grid mt-2">
+      <div class="field">{{ form.move_in_date.as_field_group }}</div>
+      <div class="field">{{ form.rent_share.as_field_group }}</div>
+      <div class="field">{{ form.deposit_share.as_field_group }}</div>
+      <div class="field"><label class="check" for="{{ form.is_lead.id_for_label }}">{{ form.is_lead }} {{ form.is_lead.label }}</label></div>
+    </div>
+    <p class="helptext mt-2 mb-0">The new tenant gets their own payment reference. Their deposit is charged and their rent starts on their move-in date, pro rata for the first period.</p>
+  </section>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Save</button>
+    <a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{% include "tenancies/_newcomer_script.html" %}{% endblock %}

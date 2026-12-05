@@ -1,0 +1,6 @@
+<article class="card review-item" id="txn-{{ txn.pk }}">
+  <div class="row between">
+    <p class="mb-0" role="status">{% if error %}<span class="badge badge-bad">Not done</span>{% else %}{% badge txn.status %}{% endif %} {{ message }}</p>
+    <a class="btn small" href="{% url 'banking:transaction' txn.pk %}">{% if txn.status == "matched" %}View or undo{% else %}View{% endif %}</a>
+  </div>
+</article>

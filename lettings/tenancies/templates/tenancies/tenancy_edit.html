@@ -1,0 +1,96 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  form > section + section { margin-top: 16px; }
+  [id$="kind"] > div { margin-bottom: 6px; }
+  [id$="kind"] label { font-weight: 500; display: flex; gap: 8px; align-items: flex-start; }
+  .members-table td { vertical-align: top; }
+  .members-table input[type="number"] { min-width: 7em; }
+  .members-table input[type="checkbox"] { margin-top: 10px; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> › <a href="{% url 'tenancies:detail' tenancy.pk %}">{{ tenancy }}</a> › Edit
+</nav>
+{% endblock %}
+{% block page_title %}Edit tenancy{% endblock %}
+{% block content %}
+<form method="post" novalidate class="form" style="max-width: 980px">
+  {% csrf_token %}
+  {% include "tenancies/_form_errors.html" with has_errors=edit.has_errors errors=edit.errors %}
+
+  {% if edit.locked %}
+  <div class="callout mb-2">
+    <p class="mb-0">This tenancy is {{ tenancy.get_status_display|lower }}, so its rent schedule exists. Dates and amounts are locked here.
+      {% if tenancy.status == "active" %}To change who lives here, use “Leaving…” or “Add a tenant” on the tenancy page; to finish early, end the tenancy.{% endif %}</p>
+  </div>
+  {% endif %}
+
+  <section class="card" aria-labelledby="terms-heading">
+    <h2 id="terms-heading">Agreement</h2>
+    <div class="form-grid">
+      <div class="field full">{{ form.kind.as_field_group }}</div>
+      <div class="field">{{ form.start_date.as_field_group }}</div>
+      <div class="field">{{ form.end_date.as_field_group }}</div>
+      <div class="field">{{ form.rent_frequency.as_field_group }}</div>
+      <div class="field">{{ form.signed_on.as_field_group }}</div>
+      <div class="field">{{ form.rent_amount.as_field_group }}</div>
+      <div class="field">{{ form.deposit_amount.as_field_group }}</div>
+      {% if not edit.locked %}
+      <div class="field"><label class="check" for="{{ form.split_rent_equally.id_for_label }}">{{ form.split_rent_equally }} {{ form.split_rent_equally.label }}</label></div>
+      <div class="field"><label class="check" for="{{ form.split_deposit_equally.id_for_label }}">{{ form.split_deposit_equally }} {{ form.split_deposit_equally.label }}</label></div>
+      {% endif %}
+      <div class="field full">
+        <label class="check" for="{{ form.prorate_final_period.id_for_label }}">{{ form.prorate_final_period }} {{ form.prorate_final_period.label }}</label>
+        <span class="helptext">{{ form.prorate_final_period.help_text }}</span>
+      </div>
+      <div class="field full">{{ form.notes.as_field_group }}</div>
+    </div>
+  </section>
+
+  <section class="card flush" aria-labelledby="members-heading">
+    <div class="card-head"><h2 id="members-heading">Tenants</h2></div>
+    {{ members.management_form }}
+    {% if members.non_form_errors %}<div class="alert error" role="alert">{{ members.non_form_errors }}</div>{% endif %}
+    <div class="table-wrap">
+      <table class="table responsive members-table">
+        <thead>
+          <tr>
+            <th scope="col">Tenant</th>
+            <th scope="col">Room</th>
+            <th scope="col">Rent share (€)</th>
+            <th scope="col">Deposit (€)</th>
+            <th scope="col">Moves in</th>
+            <th scope="col">Moves out</th>
+            <th scope="col">Lead</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in members %}
+          <tr>
+            <td data-label="Tenant">
+              {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+              <strong>{{ row.instance.tenant.full_name }}</strong>
+              {{ row.non_field_errors }}
+            </td>
+            <td data-label="Room"><label class="sr-only" for="{{ row.room.id_for_label }}">Room for {{ row.instance.tenant.full_name }}</label>{{ row.room }}{{ row.room.errors }}</td>
+            <td data-label="Rent share (€)"><label class="sr-only" for="{{ row.rent_share.id_for_label }}">Rent share for {{ row.instance.tenant.full_name }}</label>{{ row.rent_share }}{{ row.rent_share.errors }}</td>
+            <td data-label="Deposit (€)"><label class="sr-only" for="{{ row.deposit_share.id_for_label }}">Deposit for {{ row.instance.tenant.full_name }}</label>{{ row.deposit_share }}{{ row.deposit_share.errors }}</td>
+            <td data-label="Moves in"><label class="sr-only" for="{{ row.move_in_date.id_for_label }}">Move-in date for {{ row.instance.tenant.full_name }}</label>{{ row.move_in_date }}{{ row.move_in_date.errors }}</td>
+            <td data-label="Moves out"><label class="sr-only" for="{{ row.move_out_date.id_for_label }}">Move-out date for {{ row.instance.tenant.full_name }}</label>{{ row.move_out_date }}{{ row.move_out_date.errors }}</td>
+            <td data-label="Lead"><label class="sr-only" for="{{ row.is_lead.id_for_label }}">{{ row.instance.tenant.full_name }} is the lead tenant</label>{{ row.is_lead }}{{ row.is_lead.errors }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="helptext" style="padding: 0 20px 16px">Leave move-in and move-out blank if they're the same as the tenancy dates.</p>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Save changes</button>
+    <a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

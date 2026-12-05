@@ -1,0 +1,26 @@
+<form method="post" action="{% url 'banking:assign' txn.pk %}" hx-post="{% url 'banking:assign' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="mt-1">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <div class="field">
+    <label for="assign-member-{{ txn.pk }}">Who paid this?</label>
+    <select id="assign-member-{{ txn.pk }}" name="member" required>
+      <option value="">Choose a tenant</option>
+      {% for group, options in member_groups %}
+        <optgroup label="{{ group }}">
+          {% for value, label in options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field mt-1">
+    <label class="check"><input type="checkbox" name="split_house" value="on" aria-describedby="split-help-{{ txn.pk }}"> This is rent for the whole house</label>
+    <span class="helptext" id="split-help-{{ txn.pk }}">Joint leases only: we'll spread it across the housemates' oldest unpaid rent.</span>
+  </div>
+  {% if show_record_new %}
+    <div class="field mt-1">
+      <label class="check"><input type="checkbox" name="record_new" value="on" aria-describedby="new-help-{{ txn.pk }}"> Record it as a new payment</label>
+      <span class="helptext" id="new-help-{{ txn.pk }}">By default, if you've already recorded this payment in the rent ledger (same tenant, amount and date within 3 days) we link to it instead of counting it twice.</span>
+    </div>
+  {% endif %}
+  <div class="form-actions mt-1"><button class="btn primary small" type="submit">Match to this tenant</button></div>
+</form>

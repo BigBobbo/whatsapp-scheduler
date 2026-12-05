@@ -1,0 +1,20 @@
+<article class="card review-item" id="txn-{{ txn.pk }}" aria-labelledby="txn-{{ txn.pk }}-title">
+  {% if flash %}<div class="alert success mb-1" role="status">{{ flash }}</div>{% endif %}
+  {% include "banking/_txn_head.html" %}
+  {% if txn.open_suggestions %}
+    {% include "banking/_suggestion_list.html" with suggestions=txn.open_suggestions %}
+    {% if can_edit %}
+      <details class="more">
+        <summary>Someone else, or not rent?</summary>
+        {% include "banking/_assign_form.html" %}
+        {% include "banking/_ignore_form.html" %}
+      </details>
+    {% endif %}
+  {% elif can_edit %}
+    {% include "banking/_assign_form.html" %}
+    <details class="more">
+      <summary>Not rent?</summary>
+      {% include "banking/_ignore_form.html" %}
+    </details>
+  {% endif %}
+</article>

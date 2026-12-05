@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'banking:ignore' txn.pk %}" hx-post="{% url 'banking:ignore' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="mt-1">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <div class="field">
+    <label for="ignore-note-{{ txn.pk }}">Not rent? Say why (optional)</label>
+    <input type="text" id="ignore-note-{{ txn.pk }}" name="note" maxlength="200" placeholder="e.g. transfer from my savings">
+  </div>
+  <div class="form-actions mt-1"><button class="btn small" type="submit">Ignore this credit</button></div>
+</form>

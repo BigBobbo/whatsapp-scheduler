@@ -1,0 +1,48 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / Review</nav>{% endblock %}
+{% block page_title %}Review bank credits{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}
+    <form method="post" action="{% url 'banking:rematch' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn" type="submit">Re-run matching</button>
+    </form>
+  {% endif %}
+  <a class="btn primary" href="{% url 'banking:import' %}">Upload a statement</a>
+{% endblock %}
+{% block content %}
+<p class="muted">Accepting a match records the payment in the rent ledger and teaches us who that payer is. Anything you do here can be undone from the credit's page.</p>
+
+<section aria-labelledby="suggested-heading">
+  <h2 id="suggested-heading">Suggested matches <span class="muted">({{ suggested_count }})</span></h2>
+  {% for txn in suggested %}
+    {% include "banking/_review_item.html" %}
+  {% empty %}
+    <div class="card empty"><p class="mb-0">No suggestions to check right now.</p></div>
+  {% endfor %}
+  {% if suggested_count > review_limit %}
+    <p class="muted mt-1">Showing the latest {{ review_limit }}. <a href="{% url 'banking:transactions' %}?status=suggested">See every suggested credit</a>.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="unmatched-heading" class="mt-3">
+  <h2 id="unmatched-heading">Unmatched credits <span class="muted">({{ unmatched_count }})</span></h2>
+  {% for txn in page.object_list %}
+    {% include "banking/_review_item.html" %}
+  {% empty %}
+    <div class="card empty">
+      <h3>Nothing unmatched</h3>
+      <p class="mb-0">New payments are matched as soon as you upload a statement. Anything we can't place will appear here.</p>
+    </div>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Unmatched credits pages">
+      {% if page.has_previous %}<a class="btn small" href="?page={{ page.previous_page_number }}#unmatched-heading">Previous</a>{% endif %}
+      <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn small" href="?page={{ page.next_page_number }}#unmatched-heading">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

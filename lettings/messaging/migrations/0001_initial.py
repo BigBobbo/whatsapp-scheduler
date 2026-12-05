@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("accounts", "0001_initial"),
-        ("ledger", "0002_charge_waived_details"),
+        ("ledger", "0001_initial"),
         ("properties", "0001_initial"),
         ("tenancies", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

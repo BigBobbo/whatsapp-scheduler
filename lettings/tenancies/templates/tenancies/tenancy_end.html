@@ -1,0 +1,25 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'tenancies:list' %}">Tenancies</a> › <a href="{% url 'tenancies:detail' tenancy.pk %}">{{ tenancy }}</a> › End
+</nav>
+{% endblock %}
+{% block page_title %}End tenancy{% endblock %}
+{% block content %}
+<div class="card form">
+  <p>This tenancy is due to end on <strong>{{ scheduled_end|date:"j F Y" }}</strong>.</p>
+  <ul class="muted">
+    <li>If it's finishing on time, keep that date.</li>
+    <li>If everyone is leaving early, choose their last day. Rent after it is removed and the final period is charged pro rata. Anything already paid towards removed rent stays on each tenant's account as credit.</li>
+    <li>If the last day is in the future, the tenancy stays active until then.</li>
+  </ul>
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="field">{{ form.last_day.as_field_group }}</div>
+    <div class="form-actions">
+      <button class="btn danger" type="submit">End tenancy</button>
+      <a class="btn" href="{% url 'tenancies:detail' tenancy.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

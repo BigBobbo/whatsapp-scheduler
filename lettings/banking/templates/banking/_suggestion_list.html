@@ -1,0 +1,30 @@
+<ul class="suggestions" aria-label="Suggested tenants">
+  {% for s in suggestions %}
+    <li>
+      <div class="person">
+        <span class="avatar" aria-hidden="true">{{ s.member.tenant.full_name|initials }}</span>
+        <div>
+          <div><strong>{{ s.member.tenant.full_name }}</strong>
+            {% badge s.strength_badge s.strength %}{% if s.split_house %} <span class="badge badge-info">Whole house</span>{% endif %}</div>
+          <div class="why">{{ s.member.tenancy.property.name }}{% if s.member.room %} · {{ s.member.room.name }}{% endif %}: {{ s.reason }}</div>
+        </div>
+      </div>
+      {% if can_edit %}
+        <div class="inline-form">
+          <form method="post" action="{% url 'banking:accept' txn.pk %}" hx-post="{% url 'banking:accept' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="suggestion" value="{{ s.pk }}">
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <button class="btn primary small" type="submit">Accept<span class="sr-only">: {{ s.member.tenant.full_name }} paid this</span></button>
+          </form>
+          <form method="post" action="{% url 'banking:reject' txn.pk %}" hx-post="{% url 'banking:reject' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="suggestion" value="{{ s.pk }}">
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <button class="btn small" type="submit">Not them<span class="sr-only">: not {{ s.member.tenant.full_name }}</span></button>
+          </form>
+        </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

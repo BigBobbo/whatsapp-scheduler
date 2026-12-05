@@ -1,0 +1,15 @@
+<script>
+(function () {
+  "use strict";
+  // Hide the "new tenant" fields once an existing tenant is chosen.
+  function refresh() {
+    document.querySelectorAll("[data-member-row]").forEach(function (row) {
+      var tenant = row.querySelector("select[name$='tenant']");
+      var newcomer = row.querySelector("[data-newcomer]");
+      if (tenant && newcomer) { newcomer.hidden = Boolean(tenant.value); }
+    });
+  }
+  document.addEventListener("change", refresh);
+  refresh();
+})();
+</script>

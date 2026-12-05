@@ -1,0 +1,126 @@
+{% extends "landlord/base.html" %}
+{% block title %}New message · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block page_title %}New message{% endblock %}
+{% block content %}
+{% include "messaging/_tabs.html" %}
+{% if not can_edit %}<div class="alert warning mb-2">Your role is read-only, so you can't send messages.</div>{% endif %}
+
+<div class="grid grid-2">
+  <form method="post" class="card" id="compose-form" novalidate>
+    {% csrf_token %}
+    {{ form.member }}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{% for error in form.non_field_errors %}{{ error }} {% endfor %}</div>{% endif %}
+
+    <fieldset class="mb-2">
+      <legend>Who to</legend>
+      <div class="choices">
+        {% for radio in form.audience %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      {{ form.audience.errors }}
+    </fieldset>
+
+    <div class="field mb-2" data-show-for="tenant">
+      <label for="{{ form.tenant.id_for_label }}">Tenant</label>
+      {{ form.tenant }}
+      {{ form.tenant.errors }}
+    </div>
+
+    <div class="field mb-2" data-show-for="property">
+      <label for="{{ form.property.id_for_label }}">House</label>
+      {{ form.property }}
+      <span class="helptext">Everyone on an active tenancy there today. WhatsApp has no group messages, so each person gets their own.</span>
+      {{ form.property.errors }}
+    </div>
+
+    <fieldset class="mb-2">
+      <legend>Send by</legend>
+      <div class="choices">
+        {% for radio in form.channel %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      <p class="helptext mt-1 mb-0">Tenants who haven't opted in to WhatsApp always get email.</p>
+    </fieldset>
+
+    <div class="field mb-2">
+      <label for="{{ form.template.id_for_label }}">Template</label>
+      {{ form.template }}
+      <span class="helptext">Templates approved by WhatsApp can reach anyone who opted in. <a href="{% url 'messaging:templates' %}">See templates</a></span>
+      {{ form.template.errors }}
+    </div>
+
+    <div class="field mb-2">
+      <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
+      {{ form.body }}
+      <span class="helptext" id="body-help">{{ form.body.help_text }}</span>
+      {{ form.body.errors }}
+    </div>
+
+    <div class="field mb-2">
+      <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+      {{ form.subject }}
+      <span class="helptext">{{ form.subject.help_text }}</span>
+      {{ form.subject.errors }}
+    </div>
+
+    <fieldset class="mb-2">
+      <legend>When</legend>
+      <div class="choices">
+        {% for radio in form.when %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      <div class="field mt-1" data-show-when="later">
+        <label for="{{ form.scheduled_for.id_for_label }}">{{ form.scheduled_for.label }}</label>
+        {{ form.scheduled_for }}
+        <span class="helptext">Scheduled messages wait until quiet hours ({{ quiet_label }}) are over.</span>
+        {{ form.scheduled_for.errors }}
+      </div>
+    </fieldset>
+
+    {% if can_edit %}
+      {% if confirm_quiet %}
+      <div class="alert warning" role="alert">
+        It's quiet hours ({{ quiet_label }}), so tenants may be asleep. Send it at {{ quiet_end|time:"H:i" }} instead, or send it now anyway?
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" name="action" value="send_morning">Send at {{ quiet_end|time:"H:i" }}</button>
+        <button class="btn" type="submit" name="action" value="send_anyway">Send now anyway</button>
+      </div>
+      {% else %}
+      <div class="form-actions">
+        <button class="btn primary" type="submit" name="action" value="send">Send</button>
+        <button class="btn" type="submit" name="action" value="preview">Preview</button>
+      </div>
+      {% endif %}
+    {% endif %}
+  </form>
+
+  <section class="card" aria-labelledby="preview-heading">
+    <h2 id="preview-heading">Preview</h2>
+    <div id="preview" aria-live="polite"
+         {% if can_edit %}hx-post="{% url 'messaging:compose_preview' %}"
+         hx-trigger="load, change from:#compose-form, input delay:700ms from:#compose-form"
+         hx-include="#compose-form" hx-swap="innerHTML"{% endif %}>
+      {% include "messaging/_preview.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById("compose-form");
+    if (!form) return;
+    function checked(name) {
+      var input = form.querySelector('input[name="' + name + '"]:checked');
+      return input ? input.value : "";
+    }
+    function sync() {
+      var audience = checked("audience"), when = checked("when");
+      form.querySelectorAll("[data-show-for]").forEach(function (el) { el.hidden = el.getAttribute("data-show-for") !== audience; });
+      form.querySelectorAll("[data-show-when]").forEach(function (el) { el.hidden = el.getAttribute("data-show-when") !== when; });
+    }
+    form.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+{% endblock %}
