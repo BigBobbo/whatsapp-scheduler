@@ -1,0 +1,17 @@
+{% autoescape off %}Hello {{ first_name }},
+
+{{ sig.organisation.name }} has asked you to sign "{{ sig.document.title }}" for {{ sig.tenancy.property.name }} ({{ sig.tenancy.start_date|date:"j F Y" }} to {{ sig.tenancy.end_date|date:"j F Y" }}).
+{% if sig.message %}
+Message from {{ sig.organisation.name }}:
+{{ sig.message }}
+{% endif %}
+Read and sign it here:
+{{ url }}
+
+You'll be asked to tick a box agreeing to sign electronically and to type your full name exactly as it appears here: {{ party.name }}
+
+This link is personal to you, so please don't forward it. If you weren't expecting this email, you can ignore it.
+
+--
+Sent by Lettings for {{ sig.organisation.name }}
+{% endautoescape %}

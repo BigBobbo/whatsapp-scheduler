@@ -1,0 +1,76 @@
+{% load tz %}<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<title>Signing certificate · {{ document.title }}</title>
+<style>
+  @page {
+    size: a4 portrait;
+    margin: 1.7cm 1.6cm 2cm 1.6cm;
+    @frame footer { -pdf-frame-content: footer; bottom: 0.8cm; margin-left: 1.6cm; margin-right: 1.6cm; height: 0.8cm; }
+  }
+  {% if pdf_font_regular %}
+  @font-face { font-family: CertSans; src: url("{{ pdf_font_regular }}"); }
+  @font-face { font-family: CertSans; src: url("{{ pdf_font_bold }}"); font-weight: bold; }
+  {% endif %}
+  body { font-family: {% if pdf_font_regular %}CertSans{% else %}Helvetica{% endif %}; font-size: 9pt; color: #15171b; line-height: 1.35; }
+  h1 { font-size: 18pt; color: #0b6e4f; margin: 0 0 2pt 0; }
+  h2 { font-size: 11.5pt; margin: 14pt 0 5pt 0; padding-bottom: 2pt; border-bottom: 0.6pt solid #e2e5ea; }
+  p { margin: 0 0 5pt 0; }
+  table { width: 100%; }
+  td { padding: 2pt 4pt 2pt 0; vertical-align: top; text-align: left; }
+  td.k { width: 30%; color: #5c6370; }
+  .party { margin: 0 0 8pt 0; padding: 5pt 6pt; border: 0.6pt solid #e2e5ea; }
+  .name { font-size: 10.5pt; font-weight: bold; }
+  .mono { font-family: Courier; font-size: 8pt; }
+  .muted { color: #5c6370; }
+  .ok { color: #0f7a45; font-weight: bold; }
+  .bad { color: #b42318; font-weight: bold; }
+  #footer { font-size: 7.5pt; color: #5c6370; }
+</style>
+</head>
+<body>
+<div id="footer">Signing certificate · Reference {{ sig.reference }} · Page <pdf:pagenumber> of <pdf:pagecount></div>
+
+<h1>Signing certificate</h1>
+<p class="muted">Evidence of electronic signature · Reference {{ sig.reference }}</p>
+
+<h2>Document</h2>
+<table>
+  <tr><td class="k">Title</td><td>{{ document.title }}</td></tr>
+  <tr><td class="k">File</td><td>{{ document.original_filename|default:document.download_filename }} ({{ document.size|filesizeformat }})</td></tr>
+  <tr><td class="k">SHA-256 fingerprint</td><td class="mono">{{ sig.document_sha256 }}</td></tr>
+  <tr><td class="k">Property</td><td>{{ property.name }}, {{ property.full_address }}</td></tr>
+  <tr><td class="k">Tenancy</td><td>{{ tenancy.get_kind_display }}, {{ tenancy.start_date|date:"j F Y" }} to {{ tenancy.end_date|date:"j F Y" }}</td></tr>
+  <tr><td class="k">Landlord</td><td>{{ organisation.name }}</td></tr>
+  <tr><td class="k">Sent for signing</td><td>{{ sig.sent_at|date:"j F Y, H:i:s T" }}</td></tr>
+  <tr><td class="k">Status</td><td>{% if sig.status == "completed" %}<span class="ok">Completed</span> {{ sig.completed_at|date:"j F Y, H:i:s T" }}{% else %}{{ sig.get_status_display }}{% endif %}</td></tr>
+</table>
+
+<h2>Signatures ({{ signed_count }} of {{ parties|length }})</h2>
+{% for party in parties %}
+<div class="party">
+  <table>
+    <tr><td class="k">Signer</td><td><span class="name">{{ party.name }}</span> · {{ party.get_role_display }}{% if party.description %} ({{ party.description }}){% endif %}</td></tr>
+    <tr><td class="k">Email</td><td>{{ party.email|default:"—" }}</td></tr>
+    <tr><td class="k">Status</td><td>{% if party.status == "signed" %}<span class="ok">Signed</span>{% elif party.status == "declined" %}<span class="bad">Declined</span>{% else %}Waiting{% endif %}</td></tr>
+    <tr><td class="k">Link emailed</td><td>{% if party.last_sent_at %}{{ party.last_sent_at|date:"j F Y, H:i:s T" }} ({{ party.sent_count }} time{{ party.sent_count|pluralize }}){% else %}Not emailed (link shared by the landlord){% endif %}</td></tr>
+    <tr><td class="k">First opened</td><td>{{ party.viewed_at|date:"j F Y, H:i:s T"|default:"—" }}</td></tr>
+    {% if party.signed_at %}
+    <tr><td class="k">Signed</td><td>{{ party.signed_at|date:"j F Y, H:i:s T" }} ({{ party.signed_at|utc|date:"Y-m-d H:i:s" }} UTC)</td></tr>
+    <tr><td class="k">Name typed</td><td>{{ party.signed_name }}</td></tr>
+    <tr><td class="k">Consent</td><td>Ticked: “{{ party.consent_text }}”</td></tr>
+    <tr><td class="k">IP address</td><td>{{ party.ip_address|default:"unknown" }}{% if party.forwarded_for %} (forwarded for {{ party.forwarded_for }}){% endif %}</td></tr>
+    <tr><td class="k">Browser</td><td>{{ party.user_agent|default:"—"|truncatechars:240 }}</td></tr>
+    <tr><td class="k">Fingerprint signed</td><td class="mono">{{ party.document_sha256 }}</td></tr>
+    {% endif %}
+  </table>
+</div>
+{% endfor %}
+
+<h2>About this certificate</h2>
+<p>Each signer opened a private link, ticked a box confirming “{{ consent_text }}” and typed their full name, which had to match the name above. Signing was only possible while the stored document matched the SHA-256 fingerprint above, so every signature applies to the same, unchanged file. To check a copy of the document, work out its SHA-256 fingerprint (for example <span class="mono">sha256sum</span> on Mac or Linux, or <span class="mono">certutil -hashfile &lt;file&gt; SHA256</span> on Windows) and compare it with the one above.</p>
+<p>This is a simple electronic signature as described in the EU eIDAS Regulation (No 910/2014). Times are Irish time (Europe/Dublin); signing times are also shown in UTC.</p>
+<p class="muted">Generated {{ generated_at|date:"j F Y, H:i:s T" }} by Lettings for {{ organisation.name }}.</p>
+</body>
+</html>

@@ -14,7 +14,7 @@
       <dt>Received</dt><dd>{{ payment.received_on|date:"j F Y" }}</dd>
       <dt>From</dt>
       <dd>{% if payment.member %}<a href="{% url 'ledger:member_statement' payment.member.pk %}">{{ payment.member.tenant.full_name }}</a>{% else %}{{ payment.payer_name|default:"Unknown payer" }}{% endif %}</dd>
-      {% if payment.member and payment.payer_name %}<dt>Paid by</dt><dd>{{ payment.payer_name }}</dd>{% endif %}
+      {% if payment.member and payment.payer_name and payment.payer_name|lower != payment.member.tenant.full_name|lower %}<dt>Paid by</dt><dd>{{ payment.payer_name }}</dd>{% endif %}
       {% if tenancy %}<dt>Property</dt><dd>{{ tenancy.property.name }}{% if payment.member.room %} · {{ payment.member.room.name }}{% endif %}</dd>{% endif %}
       <dt>Method</dt><dd>{{ payment.get_method_display }}</dd>
       <dt>Reference</dt><dd>{{ payment.reference|default:"—" }}</dd>

@@ -1,0 +1,65 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / <a href="{% url 'banking:import' %}">Upload a statement</a> / Columns</nav>{% endblock %}
+{% block page_title %}Which column is which?{% endblock %}
+{% block content %}
+<div class="alert info mb-2" role="status">{{ need }}</div>
+
+<section class="card flush" aria-labelledby="sample-heading">
+  <div class="card-head">
+    <h2 id="sample-heading">The first rows of {{ filename|default:"your file" }}</h2>
+    <span class="muted small">{{ account.name }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>{% for name in need.headers %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in need.sample %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ need.headers|length|default:1 }}" class="muted">No rows found below the headings.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="card mt-2">
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="stage" value="map">
+    <input type="hidden" name="payload" value="{{ payload }}">
+    {% if form.non_field_errors %}
+      <div class="alert error mb-2" role="alert">{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+    {% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name == "description" %}
+          <fieldset class="field full" style="border:0;padding:0;margin:0">
+            <legend class="mb-1"><strong>{{ field.label }}</strong></legend>
+            <ul class="checks">
+              {% for choice in field %}<li><label>{{ choice.tag }} {{ choice.choice_label }}</label></li>{% endfor %}
+            </ul>
+            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+            {% if field.errors %}<ul class="errorlist" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </fieldset>
+        {% elif field.name == "remember" %}
+          <div class="field full"><label class="check">{{ field }} {{ field.label }}</label></div>
+        {% else %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+            {% if field.errors %}<ul class="errorlist" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <p class="small muted mt-2">Choose <strong>money in</strong> (and money out, if there is one), or a single amount column where money out is shown as negative. We only keep money coming in.</p>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Import</button>
+      <a class="btn" href="{% url 'banking:import' %}">Start again</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

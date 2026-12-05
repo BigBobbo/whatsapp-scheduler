@@ -1,0 +1,104 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .link-box { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .link-box input { font-family: var(--mono); font-size: 0.8rem; min-height: 32px; padding: 4px 8px; }
+  .party-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .party-actions form { display: inline; }
+  .hash { overflow-wrap: anywhere; }
+  .grid > .card + .card { margin-top: 0; }
+  .stat .value.smaller { font-size: 1.2rem; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › Signing</nav>{% endblock %}
+{% block page_title %}{{ sig.document.title }}{% endblock %}
+{% block page_actions %}
+  {% if sig.status == "completed" %}
+    <a class="btn primary" href="{% url 'documents:certificate_pdf' sig.pk %}">Download certificate (PDF)</a>
+  {% endif %}
+  <a class="btn" href="{% url 'documents:certificate' sig.pk %}">{% if sig.status == "completed" %}Signing certificate{% else %}Audit trail{% endif %}</a>
+{% endblock %}
+{% block content %}
+<div class="row mb-2">
+  {% badge sig.status_badge sig.get_status_display %}
+  <span class="muted">{{ tenancy_label }}</span>
+</div>
+
+{% if not intact and sig.status != "cancelled" %}
+<div class="alert error mb-2" role="alert">The stored document no longer matches the fingerprint taken when it was sent{% if sig.status == "draft" %} or uploaded{% endif %}, so nobody can sign it. Cancel this request and send the document again.</div>
+{% endif %}
+{% if declined %}
+<div class="alert warning mb-2" role="status">
+  {% for party in declined %}<p class="mb-1"><strong>{{ party.name }}</strong> declined to sign on {{ party.declined_at|date:"j M Y" }}{% if party.decline_reason %}: “{{ party.decline_reason }}”{% endif %}.</p>{% endfor %}
+  <p class="mb-0">If the document needs changing, cancel this request and send a corrected one.</p>
+</div>
+{% endif %}
+
+<div class="grid grid-3 mb-2" style="align-items: start">
+  <div class="card stat"><div class="label">Signed</div><div class="value">{{ signed_count }} of {{ parties|length }}</div>
+    <div class="progress mt-1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percent }}" aria-label="Signatures collected"><span style="width: {{ percent }}%"></span></div></div>
+  <div class="card stat"><div class="label">Sent</div><div class="value smaller">{{ sig.sent_at|date:"j M Y"|default:"Not yet" }}</div><div class="sub">{% if sig.created_by %}by {{ sig.created_by }}{% endif %}</div></div>
+  <div class="card stat"><div class="label">{% if sig.status == "completed" %}Completed{% elif sig.status == "cancelled" %}Cancelled{% else %}Fingerprint{% endif %}</div>
+    {% if sig.status == "completed" %}<div class="value smaller">{{ sig.completed_at|date:"j M Y" }}</div>
+    {% elif sig.status == "cancelled" %}<div class="value smaller">{{ sig.cancelled_at|date:"j M Y" }}</div>
+    {% else %}<div class="sub mono hash">{{ sig.document_sha256|default:"Taken when sent" }}</div>{% endif %}
+  </div>
+</div>
+
+{% if sig.status == "draft" and can_edit %}
+<section class="card mb-2" aria-labelledby="send-head">
+  <h2 id="send-head">Ready to send</h2>
+  <form method="post" action="{% url 'documents:signature_send' sig.pk %}">
+    {% csrf_token %}
+    {% include "documents/_checkbox.html" with field=send_form.send_email %}
+    <div class="form-actions"><button class="btn primary" type="submit">Open for signing</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card flush" aria-labelledby="parties-head">
+  <div class="card-head"><h2 id="parties-head">Signers</h2></div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Link emailed</th><th scope="col">Opened</th><th scope="col">Signed</th></tr></thead>
+      <tbody>
+        {% for party in parties %}
+        <tr>
+          <td data-label="Name">
+            <strong>{{ party.name }}</strong>
+            <div class="muted small">{{ party.get_role_display }}{% if party.description %} · {{ party.description }}{% endif %}{% if party.email %} · {{ party.email }}{% endif %}</div>
+            {% if sig.is_open and party.status == "pending" and can_edit %}
+              <div class="link-box">
+                <label class="sr-only" for="link-{{ party.pk }}">Signing link for {{ party.name }}</label>
+                <input id="link-{{ party.pk }}" type="text" value="{{ party.link }}" readonly>
+                <button class="btn small" type="button" data-copy="{{ party.link }}">Copy link</button>
+              </div>
+              <div class="party-actions mt-1">
+                {% if party.email %}
+                <form method="post" action="{% url 'documents:signature_resend' sig.pk party.pk %}">{% csrf_token %}<button class="btn small" type="submit">Email the link{% if party.sent_count %} again{% endif %}</button></form>
+                {% endif %}
+                {% if party.role == "landlord" %}<a class="btn small primary" href="{{ party.sign_path }}">Sign now</a>{% endif %}
+              </div>
+            {% endif %}
+          </td>
+          <td data-label="Status">{% badge party.status_badge party.get_status_display %}</td>
+          <td data-label="Link emailed">{% if party.last_sent_at %}{{ party.last_sent_at|date:"j M, H:i" }}{% if party.sent_count > 1 %} <span class="muted small">({{ party.sent_count }} times)</span>{% endif %}{% else %}<span class="muted">{% if party.email %}Not yet{% else %}No email{% endif %}</span>{% endif %}</td>
+          <td data-label="Opened">{{ party.viewed_at|date:"j M, H:i"|default:"—" }}</td>
+          <td data-label="Signed">{% if party.signed_at %}{{ party.signed_at|date:"j M Y, H:i" }}<div class="muted small">IP {{ party.ip_address|default:"unknown" }}</div>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="row mt-2">
+  <a class="btn" href="{% url 'documents:detail' sig.document.pk %}">View the document</a>
+  {% if sig.certificate %}<a class="btn" href="{% url 'documents:detail' sig.certificate.pk %}">Certificate in your library</a>{% endif %}
+  {% if can_edit and sig.status != "completed" and sig.status != "cancelled" %}
+  <form method="post" action="{% url 'documents:signature_cancel' sig.pk %}" data-confirm="Cancel this signing request? Signing links will stop working.">
+    {% csrf_token %}<button class="btn danger" type="submit">Cancel request</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

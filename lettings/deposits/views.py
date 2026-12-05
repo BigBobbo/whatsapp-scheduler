@@ -95,7 +95,7 @@ def _render_detail(request, member, *, deduction_form=None, return_form=None, st
         context["return_form"] = return_form or ReturnForm(
             initial={"amount": position.to_return, "returned_on": today(), "method": "bank_transfer"}
         )
-    if editable and record is not None:
+    if editable and position.status != services.NO_DEPOSIT:
         context["notes_form"] = NotesForm(instance=record)
     return render(request, "deposits/detail.html", context, status=status)
 

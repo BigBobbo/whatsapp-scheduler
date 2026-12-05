@@ -23,7 +23,7 @@ import hashlib
 import os
 
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from accounts.models import Membership
 from tenancies.services import members_for_user
@@ -236,9 +236,13 @@ def pending_signatures_for_member(member) -> list[SignatureParty]:
 
 
 def signatures_in_progress(organisation):
+    """Requests waiting for signatures, oldest first, with ``signed_total`` and ``party_total``."""
     return (
         SignatureRequest.objects.filter(organisation=organisation, status__in=SignatureRequest.OPEN_STATUSES)
         .select_related("document", "tenancy", "tenancy__property")
-        .prefetch_related("parties")
+        .annotate(
+            party_total=Count("parties"),
+            signed_total=Count("parties", filter=Q(parties__status=SignatureParty.Status.SIGNED)),
+        )
         .order_by("sent_at", "id")
     )

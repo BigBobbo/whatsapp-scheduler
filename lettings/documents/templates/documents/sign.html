@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Sign: {{ document.title }} · {{ sig.organisation.name }}{% endblock %}
+{% block head %}
+<meta name="robots" content="noindex, nofollow">
+<style>
+  .doc-frame { width: 100%; height: 70vh; min-height: 460px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); display: block; }
+  .doc-image { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+  @media (max-width: 640px) { .doc-frame { display: none; } }
+  .step { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); align-items: center; justify-content: center; font-weight: 700; font-size: 0.86rem; margin-right: 6px; }
+  .signers { list-style: none; margin: 0; padding: 0; }
+  .signers li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .signers li:last-child { border-bottom: 0; }
+  .hash { overflow-wrap: anywhere; }
+  .sign-name input { font-size: 1.15rem; }
+  details summary { cursor: pointer; color: var(--muted); }
+  .portal-main .card + .card { margin-top: 16px; }
+</style>
+{% endblock %}
+{% block body %}
+<header class="portal-top">
+  <div class="inner">
+    <div>
+      <div class="home-name">{{ sig.organisation.name }}</div>
+      <div class="muted small">{{ sig.tenancy.property.name }}</div>
+    </div>
+  </div>
+</header>
+<main class="portal-main" id="content">
+  {% include "core/_messages.html" %}
+  <h1>{{ document.title }}</h1>
+  <p class="muted">{{ sig.tenancy.property.full_address }} · {{ sig.tenancy.start_date|date:"j M Y" }} to {{ sig.tenancy.end_date|date:"j M Y" }}</p>
+
+  {% if sig.status == "cancelled" %}
+    <div class="card"><h2>This signing request was cancelled</h2><p class="mb-0">{{ sig.organisation.name }} cancelled it, so there's nothing for you to sign. If you think this is a mistake, contact them.</p></div>
+  {% elif sig.status == "draft" %}
+    <div class="card"><h2>Not ready yet</h2><p class="mb-0">This document hasn't been sent for signing yet. Try the link again later.</p></div>
+  {% elif party.status == "signed" %}
+    <div class="card">
+      <h2>You signed this document</h2>
+      <p>Signed as <strong>{{ party.signed_name }}</strong> on {{ party.signed_at|date:"j F Y \a\t H:i" }}.</p>
+      {% if sig.status == "completed" %}
+        <p>Everyone has signed. Keep a copy of the document and the signing certificate for your records.</p>
+      {% else %}
+        <p>We're waiting for the others to sign. You'll get an email with the signing certificate when everyone has.</p>
+      {% endif %}
+      <div class="row">
+        {% if intact %}<a class="btn" href="{% url 'documents:sign_document' party.token %}">Download the document</a>{% endif %}
+        {% if sig.status == "completed" %}<a class="btn primary" href="{% url 'documents:sign_certificate' party.token %}">Download the signing certificate</a>{% endif %}
+      </div>
+    </div>
+  {% elif party.status == "declined" %}
+    <div class="card"><h2>You declined to sign</h2><p class="mb-0">You declined on {{ party.declined_at|date:"j F Y" }}. If you change your mind, ask {{ sig.organisation.name }} to send it again.</p></div>
+  {% elif sig.status == "completed" %}
+    <div class="card"><h2>Everyone has signed</h2><p class="mb-0">This document has been signed by everyone.</p></div>
+  {% elif not intact %}
+    <div class="alert error" role="alert">This document has changed since it was sent for signing, so it can't be signed. Ask {{ sig.organisation.name }} to send it to you again.</div>
+  {% else %}
+    <p>Hello {{ party.name }}. {{ sig.organisation.name }} has asked you to sign this document as {% if party.role == "tenant" %}a tenant{% elif party.role == "guarantor" %}a guarantor{% else %}the landlord{% endif %}.</p>
+    {% if sig.message %}<div class="callout mb-2"><strong>Message from {{ sig.organisation.name }}</strong><p class="mb-0">{{ sig.message|linebreaksbr }}</p></div>{% endif %}
+
+    <section class="card" aria-labelledby="read-head">
+      <h2 id="read-head"><span class="step" aria-hidden="true">1</span>Read the document</h2>
+      {% if document.content_type == "application/pdf" %}
+        <iframe class="doc-frame" src="{% url 'documents:sign_document' party.token %}?inline=1" title="{{ document.title }}"></iframe>
+      {% elif document.content_type|slice:":6" == "image/" and document.can_preview %}
+        <img class="doc-image" src="{% url 'documents:sign_document' party.token %}?inline=1" alt="{{ document.title }}">
+      {% endif %}
+      <p class="mt-1 mb-0"><a class="btn" href="{% url 'documents:sign_document' party.token %}{% if document.can_preview %}?inline=1{% endif %}" target="_blank" rel="noopener">Open the document{% if document.can_preview %} in a new tab{% endif %}</a>
+        <span class="muted small">{{ document.file_label }}, {{ document.size|filesizeformat }}</span></p>
+    </section>
+
+    <section class="card" aria-labelledby="sign-head">
+      <h2 id="sign-head"><span class="step" aria-hidden="true">2</span>Sign</h2>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sign">
+        {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="field sign-name">
+          <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+          <span class="helptext" id="{{ form.full_name.auto_id }}_helptext">{{ form.full_name.help_text }}</span>
+          {{ form.full_name.errors }}
+          {{ form.full_name }}
+        </div>
+        <div class="field mt-2">
+          <label class="check">{{ form.consent }} <span>{{ consent_text }}</span></label>
+          {{ form.consent.errors }}
+        </div>
+        <p class="small muted mt-2">When you sign we record your name as typed, the time, your IP address and browser, and the document's fingerprint, so everyone can prove what was signed and when.</p>
+        <div class="form-actions"><button class="btn primary block" type="submit">Sign the document</button></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="decline-head">
+      <details>
+        <summary id="decline-head">I don't want to sign this</summary>
+        <form method="post" class="mt-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="decline">
+          <div class="field">{{ decline_form.reason.as_field_group }}</div>
+          <p class="small muted">{{ sig.organisation.name }} will be told, and can send a corrected document.</p>
+          <div class="form-actions"><button class="btn danger" type="submit">Decline to sign</button></div>
+        </form>
+      </details>
+    </section>
+  {% endif %}
+
+  <section class="card" aria-labelledby="signers-head">
+    <h2 id="signers-head">Who's signing</h2>
+    <ul class="signers">
+      {% for other in parties %}
+        <li><span>{{ other.name }}{% if other.pk == party.pk %} <span class="muted">(you)</span>{% endif %} <span class="muted small">· {{ other.get_role_display }}</span></span>{% badge other.status_badge other.get_status_display %}</li>
+      {% endfor %}
+    </ul>
+    {% if sig.document_sha256 %}<p class="small muted mt-2 mb-0">Document fingerprint (SHA-256): <span class="mono hash">{{ sig.document_sha256 }}</span></p>{% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% autoescape off %}{{ party.name }} ({{ party.get_role_display|lower }}) has declined to sign "{{ sig.document.title }}" for {{ sig.tenancy.property.name }}.
+{% if party.decline_reason %}
+Their reason:
+{{ party.decline_reason }}
+{% endif %}
+Nobody else's signature is affected. If the document needs changing, cancel this request and send a corrected one:
+{{ url }}
+
+--
+Sent by Lettings
+{% endautoescape %}

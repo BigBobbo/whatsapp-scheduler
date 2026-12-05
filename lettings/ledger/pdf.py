@@ -107,6 +107,7 @@ def receipt_context(payment: Payment) -> dict:
             }
         )
     tenant = member.tenant if member else None
+    received_from = payment.payer_name or (tenant.full_name if tenant else "")
     return {
         "payment": payment,
         "organisation": payment.organisation,
@@ -115,7 +116,9 @@ def receipt_context(payment: Payment) -> dict:
         "tenancy": tenancy,
         "property": tenancy.property if tenancy else None,
         "room": member.room if member else None,
-        "received_from": payment.payer_name or (tenant.full_name if tenant else ""),
+        "received_from": received_from,
+        # Bank payer names are often upper case: only name the tenant separately if it's someone else.
+        "show_tenant": bool(tenant) and tenant.full_name.casefold() != received_from.casefold(),
         "lines": lines,
         "allocated": allocated,
         "unallocated": payment.amount - allocated,

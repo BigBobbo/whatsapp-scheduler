@@ -1,0 +1,129 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block page_title %}Bank{% endblock %}
+{% block page_actions %}
+  {% if review_count %}<a class="btn" href="{% url 'banking:review' %}">Review {{ review_count }} credit{{ review_count|pluralize }}</a>{% endif %}
+  {% if accounts %}<a class="btn primary" href="{% url 'banking:import' %}">Upload a statement</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% for account in consent_warnings %}
+  <div class="alert warning mb-2" role="alert">
+    {% if account.consent_status == "expired" %}
+      Bank access for <strong>{{ account.name }}</strong> has expired, so new payments aren't being fetched.
+    {% else %}
+      Bank access for <strong>{{ account.name }}</strong> ends on {{ account.consent_expires_at|date:"j F Y" }}.
+    {% endif %}
+    Banks ask you to renew it every 180 days. <a href="{% url 'banking:account_edit' account.pk %}">Renew access</a>
+  </div>
+{% endfor %}
+
+{% if not accounts %}
+  <div class="card empty">
+    <h3>Add the account your tenants pay into</h3>
+    <p>Then upload a statement from your bank. We'll match each payment to the right tenant and mark their rent as paid.</p>
+    <a class="btn primary" href="{% url 'banking:accounts' %}">Add a bank account</a>
+  </div>
+{% else %}
+  <section aria-labelledby="month-heading">
+    <h2 id="month-heading" class="mb-1">{{ month|date:"F Y" }}</h2>
+    <div class="grid grid-4">
+      <div class="card stat ok">
+        <div class="label">Matched</div>
+        <div class="value">{{ summary.matched }}</div>
+        <div class="sub">{{ summary.matched_total|eur }} recorded as rent</div>
+      </div>
+      <div class="card stat">
+        <div class="label">Suggested</div>
+        <div class="value">{{ summary.suggested }}</div>
+        <div class="sub">{% if summary.suggested %}<a href="{% url 'banking:review' %}">Check the suggestions</a>{% else %}Nothing to check{% endif %}</div>
+      </div>
+      <div class="card stat{% if summary.unmatched %} bad{% endif %}">
+        <div class="label">Unmatched</div>
+        <div class="value">{{ summary.unmatched }}</div>
+        <div class="sub">{% if summary.unmatched %}<a href="{% url 'banking:review' %}#unmatched-heading">Tell us who paid</a>{% else %}All accounted for{% endif %}</div>
+      </div>
+      <div class="card stat">
+        <div class="label">Money in</div>
+        <div class="value">{{ summary.received_total|eur }}</div>
+        <div class="sub"><a href="{% url 'banking:transactions' %}?month={{ month|date:'Y-m' }}">See every credit</a></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-2 mt-2">
+    <section class="card flush" aria-labelledby="accounts-heading">
+      <div class="card-head">
+        <h2 id="accounts-heading">Accounts</h2>
+        <a class="btn small" href="{% url 'banking:accounts' %}">Manage</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead><tr><th scope="col">Account</th><th scope="col">How</th><th scope="col">Last update</th></tr></thead>
+          <tbody>
+          {% for account in accounts %}
+            <tr>
+              <td data-label="Account"><a class="row-link" href="{% url 'banking:account_edit' account.pk %}">{{ account.name }}</a>
+                <div class="muted small">{{ account.get_bank_display }}{% if account.iban_last4 %} · ····{{ account.iban_last4 }}{% endif %}{% if not account.is_active %} · not in use{% endif %}</div></td>
+              <td data-label="How">{% if account.is_aggregator %}Connected{% else %}Upload{% endif %}</td>
+              <td data-label="Last update">{% if account.is_aggregator and account.last_synced_at %}{{ account.last_synced_at|date:"j M, H:i" }}{% elif account.last_import %}{{ account.last_import|date:"j M, H:i" }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card flush" aria-labelledby="imports-heading">
+      <div class="card-head">
+        <h2 id="imports-heading">Latest uploads</h2>
+        <a class="btn small" href="{% url 'banking:transactions' %}">All credits</a>
+      </div>
+      {% if batches %}
+        <ul class="list" style="padding: 0 20px 6px">
+          {% for batch in batches %}
+            <li>
+              <div>
+                <a class="row-link" href="{% url 'banking:batch' batch.pk %}">{{ batch.filename|default:batch.get_source_display }}</a>
+                <div class="muted small">{{ batch.account.name }} · {{ batch.uploaded_at|date:"j M Y, H:i" }}</div>
+              </div>
+              <div class="small right">{{ batch.rows_new }} new{% if batch.rows_duplicate %}<br><span class="muted">{{ batch.rows_duplicate }} already in</span>{% endif %}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty">
+          <p>No statements yet. Export the last few weeks from your bank as a CSV file and upload it.</p>
+          <a class="btn primary small" href="{% url 'banking:import' %}">Upload a statement</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
+
+<div class="grid grid-2 mt-2">
+  <section class="card" aria-labelledby="how-heading">
+    <h2 id="how-heading">How matching works</h2>
+    <p class="muted">We only keep money coming in. For each payment we try, in this order:</p>
+    <ol class="steps">
+      <li><strong>The tenant's payment reference.</strong> If it's in the bank's description, even with spaces added or one character wrong, and the amount makes sense, we record the payment straight away.</li>
+      <li><strong>Payers you've confirmed.</strong> When you match a payment yourself we remember who sent it, such as a parent. Once you've confirmed a payer twice, their payments match automatically.</li>
+      <li><strong>Name and amount.</strong> If a tenant's or guarantor's name appears and the amount is rent, a deposit or the whole house's rent due within a week, we suggest a match for you to check.</li>
+      <li><strong>Amount only.</strong> If just one tenant was expecting exactly that amount around then, we suggest them as a weak match.</li>
+    </ol>
+    <p class="mt-2 mb-0">Anything else waits for you under <a href="{% url 'banking:review' %}">Review</a>. Every match can be undone.</p>
+  </section>
+
+  <section class="card" aria-labelledby="refs-heading">
+    <h2 id="refs-heading">Tenant payment references</h2>
+    <p>Every tenant has their own short reference. Ask tenants, and anyone paying for them, to put it in the reference field of every transfer.</p>
+    {% if example_member %}
+      <div class="callout">
+        <div class="small muted">{{ example_member.tenant.full_name }}'s reference</div>
+        <div class="code-box mt-1">{{ example_member.payment_reference }}</div>
+      </div>
+    {% endif %}
+    <p class="mt-2">Bank of Ireland's reference field is short and only takes letters and numbers, which is why references look like this. Tenants can see theirs in their portal.</p>
+    <p class="mb-0">One person paying for the whole house? Match it once as <em>rent for the whole house</em> and we'll split it across everyone's rent.</p>
+  </section>
+</div>
+{% endblock %}

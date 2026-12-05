@@ -7,7 +7,7 @@
 {% block content %}
 {% include "ledger/_tabs.html" %}
 
-<div class="grid grid-3 mb-2">
+<div class="grid grid-3 stats mb-2">
   <div class="card stat{% if total > 0 %} bad{% endif %}">
     <div class="label">Owed today</div>
     <div class="value">{{ total|eur }}</div>
@@ -61,7 +61,7 @@
           <td data-label="Room">{{ member.room.name|default:"—" }}</td>
           <td data-label="Owed" class="num">{{ balance.outstanding|eur }}</td>
           <td data-label="Oldest unpaid" class="nowrap">{{ balance.oldest_unpaid_due|date:"j M Y" }}</td>
-          <td data-label="Days overdue" class="num">{% if balance.days_overdue %}{% badge "overdue" balance.days_overdue %}{% else %}{% badge "due" "Due today" %}{% endif %}</td>
+          <td data-label="Days overdue" class="num">{% if balance.days_overdue %}{% badge "overdue" balance.days_overdue|stringformat:"d days" %}{% else %}{% badge "due" "Due today" %}{% endif %}</td>
           <td data-label="Last payment" class="nowrap">{% if row.last_payment %}{{ row.last_payment|date:"j M Y" }}{% else %}<span class="muted">None yet</span>{% endif %}</td>
           <td data-label="Actions">
             <div class="actions-cell">

@@ -446,7 +446,7 @@ def _check_newcomer(tenancy, tenant, room):
         raise TenancyError("That room is in a different property.")
 
 
-def _ensure_lead(tenancy):
+def ensure_lead(tenancy):
     """Make sure someone in the final line-up is the lead tenant."""
     members = list(tenancy.members.select_related("room").order_by("room__sort_order", "id"))
     lineup = final_lineup(tenancy, members)
@@ -500,7 +500,7 @@ def add_member(
         tenancy.rent_amount = money(tenancy.rent_amount + member.rent_share)
     tenancy.deposit_amount = money(tenancy.deposit_amount + member.deposit_share)
     tenancy.save(update_fields=["rent_amount", "deposit_amount", "updated_at"])
-    _ensure_lead(tenancy)
+    ensure_lead(tenancy)
     if active:
         _charge_deposit(member)
         generate_rent_schedule(tenancy, members=[member])
@@ -525,7 +525,7 @@ def remove_member(member):
     except ProtectedError as exc:
         raise TenancyError(f"{member.tenant.full_name} has other records linked to this tenancy.") from exc
     tenancy.save(update_fields=["rent_amount", "deposit_amount", "updated_at"])
-    _ensure_lead(tenancy)
+    ensure_lead(tenancy)
     return tenancy
 
 
@@ -589,7 +589,7 @@ def replace_member(member, *, move_out_date, replacement=None):
         tenancy.deposit_amount = money(tenancy.deposit_amount + new_member.deposit_share)
         _charge_deposit(new_member)
     tenancy.save(update_fields=["rent_amount", "deposit_amount", "updated_at"])
-    _ensure_lead(tenancy)
+    ensure_lead(tenancy)
     generate_rent_schedule(tenancy, members=[m for m in (member, new_member) if m is not None])
     return new_member
 
@@ -725,12 +725,15 @@ def search_tenants(organisation, query=""):
 
 def quick_add_tenant(organisation, *, first_name, last_name, email="", phone=""):
     """Add a tenant with just the basics (from the tenancy form); details can be filled in later."""
+    email = (email or "").strip().lower()
+    phone = normalise_phone(phone)
     return Tenant.objects.create(
         organisation=organisation,
         first_name=first_name.strip(),
         last_name=last_name.strip(),
-        email=(email or "").strip().lower(),
-        phone=normalise_phone(phone),
+        email=email,
+        phone=phone,
+        preferred_channel=Tenant.Channel.WHATSAPP if phone and not email else Tenant.Channel.EMAIL,
     )
 
 
@@ -780,7 +783,7 @@ def invitation_state(invitation) -> str:
     return "valid"
 
 
-def _invitation_home(tenant):
+def invitation_home(tenant):
     member = pick_membership(tenant.tenancy_memberships.select_related("tenancy", "tenancy__property", "room"))
     return member.tenancy.property.name if member else ""
 
@@ -806,7 +809,7 @@ def invite_tenant(tenant, *, invited_by=None, send=True):
 def send_invitation_email(invitation) -> bool:
     tenant = invitation.tenant
     organisation = " ".join(tenant.organisation.name.split())  # no newlines in the subject
-    home = _invitation_home(tenant)
+    home = invitation_home(tenant)
     context = {
         "tenant": tenant,
         "organisation": organisation,

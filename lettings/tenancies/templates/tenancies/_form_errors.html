@@ -1,0 +1,7 @@
+{% comment %}Error summary at the top of a form. Pass has_errors and errors (form-wide messages).{% endcomment %}
+{% if has_errors %}
+<div class="alert error mb-2" role="alert">
+  <strong>Some details need fixing.</strong> They're marked below.
+  {% if errors %}<ul class="mt-1 mb-0">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,107 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .filters .field { flex: 1 1 170px; }
+  .filters .actions { display: flex; gap: 8px; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 14px; flex-wrap: wrap; }
+  .sign-start { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .sign-start .field { flex: 1 1 320px; }
+</style>
+{% endblock %}
+{% block page_title %}Documents{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn primary" href="{% url 'documents:upload' %}">Upload a document</a>{% endif %}{% endblock %}
+{% block content %}
+
+{% if signatures %}
+<section class="card flush mb-2" aria-labelledby="signing-head">
+  <div class="card-head"><h2 id="signing-head">Waiting for signatures</h2></div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Document</th><th scope="col">Tenancy</th><th scope="col">Signed</th><th scope="col">Sent</th></tr></thead>
+      <tbody>
+        {% for sig in signatures %}
+        <tr>
+          <td data-label="Document"><a class="row-link" href="{% url 'documents:signature_detail' sig.pk %}">{{ sig.document.title }}</a></td>
+          <td data-label="Tenancy">{{ sig.tenancy.property.name }} · {{ sig.tenancy.academic_year }}</td>
+          <td data-label="Signed">{{ sig.signed_total }} of {{ sig.party_total }}</td>
+          <td data-label="Sent">{{ sig.sent_at|date:"j M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if can_edit and tenancies %}
+<section class="card mb-2" aria-labelledby="sign-start-head">
+  <h2 id="sign-start-head">Get a tenancy agreement signed</h2>
+  <p class="muted small">Everyone on the tenancy gets a private link to read and sign it on their phone. You'll get a signing certificate when everyone has signed.</p>
+  <form method="get" action="{% url 'documents:signature_start' %}" class="sign-start">
+    <div class="field">
+      <label for="sign-tenancy">Tenancy</label>
+      <select id="sign-tenancy" name="tenancy" required>
+        <option value="">Choose a tenancy</option>
+        {% for tenancy in tenancies %}<option value="{{ tenancy.pk }}">{{ tenancy.label }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Continue</button>
+  </form>
+</section>
+{% endif %}
+
+{% if has_any %}
+<form method="get" class="card mb-2" role="search" aria-label="Filter documents">
+  <div class="filters">
+    <div class="field"><label for="{{ form.q.id_for_label }}">Search</label>{{ form.q }}</div>
+    <div class="field"><label for="{{ form.property.id_for_label }}">House</label>{{ form.property }}</div>
+    <div class="field"><label for="{{ form.kind.id_for_label }}">Type</label>{{ form.kind }}</div>
+    <div class="field"><label for="{{ form.shared.id_for_label }}">Shared</label>{{ form.shared }}</div>
+    <div class="actions">
+      <button class="btn" type="submit">Filter</button>
+      {% if filtered %}<a class="btn ghost" href="{% url 'documents:home' %}">Clear</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<section class="card flush" aria-labelledby="library-head">
+  <div class="card-head"><h2 id="library-head">Library <span class="muted small">({{ page.paginator.count }})</span></h2></div>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Applies to</th><th scope="col">Shared with</th><th scope="col">Added</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead>
+      <tbody>
+        {% for document in page.object_list %}
+        <tr>
+          <td data-label="Document"><a class="row-link" href="{{ document.get_absolute_url }}">{{ document.title }}</a>
+            <div class="muted small">{{ document.file_label }} · {{ document.size|filesizeformat }}</div></td>
+          <td data-label="Type">{{ document.get_kind_display }}</td>
+          <td data-label="Applies to">{{ document.applies_to }}</td>
+          <td data-label="Shared with">{% if document.visible_to_tenants %}{% badge "active" document.audience %}{% else %}<span class="muted">Only you</span>{% endif %}</td>
+          <td data-label="Added">{{ document.created_at|date:"j M Y" }}</td>
+          <td data-label=""><a class="btn small" href="{{ document.download_url }}">Download<span class="sr-only"> {{ document.title }}</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.has_previous %}<a class="btn small" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn small" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+    <div class="empty"><p>No documents match your filters. <a href="{% url 'documents:home' %}">Show everything</a></p></div>
+  {% endif %}
+</section>
+{% else %}
+<div class="card empty">
+  <h3>No documents yet</h3>
+  <p>Keep tenancy agreements, house rules, BER certificates, inventories and receipts in one place, and choose which ones tenants can see in their portal.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'documents:upload' %}">Upload a document</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

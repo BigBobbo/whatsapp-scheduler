@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Deposit statement · {{ member.tenant.full_name }} · Lettings{% endblock %}
+{% block head %}
+<style>
+  .statement-wrap { padding: 16px; }
+  .statement { max-width: 780px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; }
+  .statement header { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-bottom: 2px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  .statement .org-name { font-weight: 700; font-size: 1.1rem; }
+  .statement h1 { margin-bottom: 4px; }
+  .statement table.table td, .statement table.table th { padding-left: 0; }
+  .statement table.table td.num, .statement table.table th.num { padding-right: 0; }
+  .statement tr.subtotal td { font-weight: 650; border-top: 1px solid var(--line); }
+  .statement .fine-print { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; }
+  .toolbar { max-width: 780px; margin: 0 auto 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  @media (max-width: 640px) { .statement { padding: 20px 16px; } }
+  @media print {
+    @page { margin: 18mm; }
+    :root { color-scheme: light; }
+    body { background: #fff; color: #000; font-size: 12pt; }
+    .no-print { display: none !important; }
+    .statement-wrap { padding: 0; }
+    .statement { border: 0; padding: 0; max-width: none; }
+    .statement a { color: inherit; text-decoration: none; }
+    .table tbody tr:hover td { background: none; }
+  }
+</style>
+{% endblock %}
+{% block body %}
+<div class="statement-wrap">
+  <div class="toolbar no-print">
+    {% if for_tenant %}
+      <a href="{% url 'portal:home' %}">Back to my home</a>
+    {% else %}
+      <a href="{% url 'deposits:detail' member.pk %}">Back to {{ member.tenant.full_name }}'s deposit</a>
+    {% endif %}
+    <button class="btn primary" type="button" data-print>Print or save as PDF</button>
+  </div>
+
+  {% if is_draft and not for_tenant %}
+    <p class="alert warning toolbar no-print" role="note">Draft: you haven't proposed the return yet, so {{ member.tenant.first_name }} can't see these deductions.</p>
+  {% endif %}
+
+  <article class="statement" aria-labelledby="statement-title">
+    <header>
+      <div>
+        <div class="org-name">{{ organisation.name }}</div>
+        {% if organisation.address %}<div class="small muted">{{ organisation.address|linebreaksbr }}</div>{% endif %}
+        <div class="small muted">{{ organisation.contact_email }}{% if organisation.contact_email and organisation.contact_phone %} · {% endif %}{{ organisation.contact_phone }}</div>
+      </div>
+      <div class="right">
+        <h1 id="statement-title">Deposit statement</h1>
+        <div class="small muted">Prepared {{ generated_on|date:"j F Y" }}</div>
+      </div>
+    </header>
+
+    <dl class="kv mb-3">
+      <dt>Tenant</dt><dd>{{ member.tenant.full_name }}</dd>
+      <dt>Property</dt><dd>{{ tenancy.property.full_address }}</dd>
+      {% if member.room %}<dt>Room</dt><dd>{{ member.room.name }}</dd>{% endif %}
+      <dt>Tenancy</dt><dd>{{ member.start_date|date:"j F Y" }} to {{ member.end_date|date:"j F Y" }}</dd>
+      {% if tenancy.rtb_registration_number %}<dt>RTB registration</dt><dd>{{ tenancy.rtb_registration_number }}</dd>{% endif %}
+      <dt>Deposit agreed</dt><dd>{{ position.due|eur }}</dd>
+    </dl>
+
+    <table class="table">
+      <caption class="sr-only">Deposit received, deductions and amount returned</caption>
+      <thead>
+        <tr><th scope="col">Date</th><th scope="col">Item</th><th scope="col" class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for allocation in receipts %}
+          <tr>
+            <td class="nowrap">{{ allocation.payment.received_on|date:"j M Y" }}</td>
+            <td>Deposit received</td>
+            <td class="num">{{ allocation.amount|eur }}</td>
+          </tr>
+        {% empty %}
+          <tr><td></td><td class="muted">No deposit received yet</td><td class="num">{{ 0|eur }}</td></tr>
+        {% endfor %}
+        <tr class="subtotal"><td></td><td>Total deposit received</td><td class="num">{{ position.paid|eur }}</td></tr>
+        {% for deduction in deductions %}
+          <tr>
+            <td class="nowrap">{{ deduction.created_at|date:"j M Y" }}</td>
+            <td>
+              Less: {{ deduction.reason }}
+              {% if deduction.evidence %}
+                <div class="small muted">Evidence on file{% if for_tenant %}: <a href="{% url 'deposits:tenant_evidence' deduction.pk %}">view</a>{% else %}: <a href="{% url 'deposits:deduction_evidence' deduction.pk %}">view</a>{% endif %}</div>
+              {% endif %}
+            </td>
+            <td class="num">−{{ deduction.amount|eur }}</td>
+          </tr>
+        {% endfor %}
+        {% if deductions %}
+          <tr class="subtotal"><td></td><td>Total deductions</td><td class="num">−{{ deductions_total|eur }}</td></tr>
+        {% endif %}
+      </tbody>
+      <tfoot>
+        {% if position.is_settled %}
+          <tr>
+            <td class="nowrap">{{ record.returned_on|date:"j M Y" }}</td>
+            <td>Returned to {{ member.tenant.first_name }} by {{ record.get_return_method_display|lower }}</td>
+            <td class="num">{{ position.returned|eur }}</td>
+          </tr>
+        {% elif for_tenant and is_draft %}
+          <tr><td></td><td>Held by your landlord</td><td class="num">{{ position.held|eur }}</td></tr>
+        {% else %}
+          <tr><td></td><td>To be returned</td><td class="num">{{ position.to_return|eur }}</td></tr>
+        {% endif %}
+      </tfoot>
+    </table>
+
+    {% if position.status == "disputed" %}
+      <p class="alert warning mt-2">This deposit is in dispute.</p>
+    {% endif %}
+
+    <div class="fine-print">
+      <p>Deductions can only be made for unpaid rent or bills, or damage beyond normal wear and tear, and should be backed by evidence.</p>
+      <p class="mb-0">If you disagree with anything on this statement, please contact {{ organisation.name }} first. Either of us can refer a dispute about a deposit to the Residential Tenancies Board (RTB) at rtb.ie.</p>
+    </div>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-print]")) { window.print(); }
+  });
+</script>
+{% endblock %}

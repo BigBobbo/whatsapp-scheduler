@@ -1,0 +1,66 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › Send for signing</nav>{% endblock %}
+{% block page_title %}Send for signing{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="align-items: start">
+  <div class="card form">
+    <p class="muted">{{ tenancy_label }}</p>
+    {% if open_requests %}
+      <div class="alert warning mb-2">This tenancy already has a document out for signing:
+        {% for sig in open_requests %}<a href="{% url 'documents:signature_detail' sig.pk %}">{{ sig.document.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+      </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="stack">
+        <div class="field">{{ form.document.as_field_group }}</div>
+        <div class="field">{{ form.file.as_field_group }}</div>
+        <div class="field">{{ form.title.as_field_group }}</div>
+        <div class="form-grid">
+          <div class="field">{{ form.landlord_name.as_field_group }}</div>
+          <div class="field">{{ form.landlord_email.as_field_group }}</div>
+        </div>
+        {% if form.include_guarantors %}{% include "documents/_checkbox.html" with field=form.include_guarantors %}{% endif %}
+        <div class="field">{{ form.message.as_field_group }}</div>
+        {% include "documents/_checkbox.html" with field=form.send_email %}
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Send for signing</button>
+        <a class="btn" href="{% url 'documents:home' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <section class="card" aria-labelledby="who-head">
+      <h2 id="who-head">Who signs</h2>
+      <ul class="list">
+        {% for member in members %}
+        <li>
+          <div class="person"><span class="avatar" aria-hidden="true">{{ member.tenant.full_name|initials }}</span>
+            <div><strong>{{ member.tenant.full_name }}</strong>
+              <div class="muted small">Tenant{% if member.room %} · {{ member.room.name }}{% endif %}</div></div></div>
+          <span class="small {% if not member.tenant.email %}muted{% endif %}">{{ member.tenant.email|default:"No email" }}</span>
+        </li>
+        {% empty %}
+        <li class="muted">This tenancy has no tenants yet. Add them before sending anything for signing.</li>
+        {% endfor %}
+        <li><div class="person"><span class="avatar" aria-hidden="true">{{ form.landlord_name.value|initials }}</span><div><strong>You (the landlord)</strong><div class="muted small">Signs last or whenever suits</div></div></div></li>
+      </ul>
+      {% if missing_email %}
+      <p class="small mt-1">No email address for {% for m in missing_email %}{{ m.tenant.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. You can copy their link after sending and share it another way, such as WhatsApp.</p>
+      {% endif %}
+    </section>
+    <section class="card" aria-labelledby="how-head">
+      <h2 id="how-head">How it works</h2>
+      <ol class="small" style="padding-left: 18px; margin: 0">
+        <li>Each person gets a private link to read the document on any device.</li>
+        <li>They tick a box agreeing to sign electronically and type their full name.</li>
+        <li>We record the time, their IP address and browser, and the document's fingerprint (SHA-256), and refuse signing if the file has changed.</li>
+        <li>When everyone has signed you all get a signing certificate, the tenancy is marked as signed and the agreement appears in each tenant's portal.</li>
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

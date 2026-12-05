@@ -22,7 +22,7 @@ Uses table layout so the same markup works in xhtml2pdf.
 
   <table class="doc-details">
     <tr><th scope="row">Received from</th><td>{{ received_from|default:"—" }}</td></tr>
-    {% if tenant and tenant.full_name != received_from %}<tr><th scope="row">Tenant</th><td>{{ tenant.full_name }}</td></tr>{% endif %}
+    {% if show_tenant %}<tr><th scope="row">Tenant</th><td>{{ tenant.full_name }}</td></tr>{% endif %}
     {% if property %}<tr><th scope="row">Property</th><td>{{ property.full_address }}{% if room %} ({{ room.name }}){% endif %}</td></tr>{% endif %}
     <tr><th scope="row">Date received</th><td>{{ payment.received_on|date:"j F Y" }}</td></tr>
     <tr><th scope="row">Payment method</th><td>{{ payment.get_method_display }}</td></tr>

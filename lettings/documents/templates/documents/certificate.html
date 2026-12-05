@@ -1,0 +1,67 @@
+{% extends "landlord/base.html" %}
+{% load tz %}
+{% block head %}
+<style>
+  .hash { overflow-wrap: anywhere; }
+  .party + .party { margin-top: 16px; }
+  .kv.wide { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); }
+  .kv dd { overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › <a href="{% url 'documents:signature_detail' sig.pk %}">Signing</a> › Certificate</nav>{% endblock %}
+{% block page_title %}{% if sig.status == "completed" %}Signing certificate{% else %}Signing audit trail{% endif %}{% endblock %}
+{% block page_actions %}{% if sig.status == "completed" %}<a class="btn primary" href="{% url 'documents:certificate_pdf' sig.pk %}">Download PDF</a>{% endif %}{% endblock %}
+{% block content %}
+{% if sig.status != "completed" %}
+<div class="alert info mb-2">Not everyone has signed yet ({{ signed_count }} of {{ parties|length }}). This is the evidence collected so far; the certificate is created when the last person signs.</div>
+{% endif %}
+{% if sig.document_sha256 %}
+  {% if intact %}<div class="alert success mb-2">The stored document still matches the fingerprint below (checked just now).</div>
+  {% else %}<div class="alert error mb-2" role="alert">The stored document no longer matches the fingerprint below.</div>{% endif %}
+{% endif %}
+
+<section class="card" aria-labelledby="doc-head">
+  <h2 id="doc-head">Document</h2>
+  <dl class="kv wide">
+    <dt>Reference</dt><dd class="mono">{{ sig.reference }}</dd>
+    <dt>Title</dt><dd><a href="{% url 'documents:detail' document.pk %}">{{ document.title }}</a></dd>
+    <dt>File</dt><dd>{{ document.original_filename|default:document.download_filename }} ({{ document.size|filesizeformat }})</dd>
+    <dt>SHA-256 fingerprint</dt><dd class="mono small hash">{{ sig.document_sha256|default:"Not sent yet" }}</dd>
+    <dt>Property</dt><dd>{{ property.name }}, {{ property.full_address }}</dd>
+    <dt>Tenancy</dt><dd>{{ tenancy.get_kind_display }}, {{ tenancy.start_date|date:"j F Y" }} to {{ tenancy.end_date|date:"j F Y" }}</dd>
+    <dt>Landlord</dt><dd>{{ organisation.name }}</dd>
+    <dt>Sent</dt><dd>{{ sig.sent_at|date:"j F Y, H:i:s T"|default:"—" }}</dd>
+    <dt>Status</dt><dd>{{ sig.get_status_display }}{% if sig.completed_at %}, {{ sig.completed_at|date:"j F Y, H:i:s T" }}{% endif %}</dd>
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="parties-head">
+  <h2 id="parties-head">Signatures ({{ signed_count }} of {{ parties|length }})</h2>
+  {% for party in parties %}
+  <div class="party">
+    <h3>{{ party.name }} <span class="muted small">· {{ party.get_role_display }}{% if party.description %} · {{ party.description }}{% endif %}</span> {% badge party.status_badge party.get_status_display %}</h3>
+    <dl class="kv wide small">
+      <dt>Email</dt><dd>{{ party.email|default:"—" }}</dd>
+      <dt>Link emailed</dt><dd>{% if party.last_sent_at %}{{ party.last_sent_at|date:"j F Y, H:i:s T" }} ({{ party.sent_count }} time{{ party.sent_count|pluralize }}){% else %}Not emailed (link shared by the landlord){% endif %}</dd>
+      <dt>First opened</dt><dd>{{ party.viewed_at|date:"j F Y, H:i:s T"|default:"—" }}</dd>
+      {% if party.signed_at %}
+      <dt>Signed</dt><dd>{{ party.signed_at|date:"j F Y, H:i:s T" }} ({{ party.signed_at|utc|date:"Y-m-d H:i:s" }} UTC)</dd>
+      <dt>Name typed</dt><dd>{{ party.signed_name }}</dd>
+      <dt>Consent</dt><dd>Ticked: “{{ party.consent_text }}”</dd>
+      <dt>IP address</dt><dd>{{ party.ip_address|default:"unknown" }}{% if party.forwarded_for %} (forwarded for {{ party.forwarded_for }}){% endif %}</dd>
+      <dt>Browser</dt><dd>{{ party.user_agent|default:"—" }}</dd>
+      <dt>Fingerprint signed</dt><dd class="mono hash">{{ party.document_sha256 }}</dd>
+      {% elif party.declined_at %}
+      <dt>Declined</dt><dd>{{ party.declined_at|date:"j F Y, H:i:s T" }}{% if party.decline_reason %}: “{{ party.decline_reason }}”{% endif %}</dd>
+      {% endif %}
+    </dl>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card" aria-labelledby="about-head">
+  <h2 id="about-head">About this record</h2>
+  <p class="small">Each person opened a private link, ticked a box confirming “{{ consent_text }}” and typed their full name. Signing was only possible while the stored document matched the fingerprint above, so every signature applies to the same unchanged file. To check a copy, work out its SHA-256 fingerprint (for example <span class="mono">sha256sum file.pdf</span> on Mac or Linux, or <span class="mono">certutil -hashfile file.pdf SHA256</span> on Windows) and compare it with the one above.</p>
+  <p class="small mb-0">This is a simple electronic signature as described in the EU eIDAS Regulation (No 910/2014). Times are Irish time (Europe/Dublin).</p>
+</section>
+{% endblock %}

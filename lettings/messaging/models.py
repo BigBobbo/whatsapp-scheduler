@@ -185,7 +185,7 @@ class ReminderRule(models.Model):
 
         return describe_rule(self)
 
-    @property
+    # The "property" field shadows the builtin in this class body, so this is a plain method.
     def is_rent_rule(self) -> bool:
         return self.kind in self.RENT_KINDS
 

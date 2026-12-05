@@ -20,6 +20,10 @@
   .checklist li.done .step-mark { background: var(--ok-bg); color: var(--ok); }
   .checklist li.done h3 { color: var(--muted); }
   .attention-text { display: flex; flex-direction: column; gap: 2px; }
+  @media (max-width: 640px) {
+    .grid.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid.stats .card { padding: 14px; }
+  }
 </style>
 {% endblock %}
 {% block page_title %}Dashboard{% endblock %}
@@ -72,7 +76,7 @@
   {% if data.collection.outstanding > 0 %}<p class="small muted mt-1 mb-0">{{ data.collection.outstanding|eur }} of this month's rent is still to come in.</p>{% endif %}
 </section>
 
-<div class="grid grid-4 mb-2">
+<div class="grid grid-4 stats mb-2">
   <a class="card stat{% if data.arrears_total > 0 %} bad{% endif %}" href="{% url 'ledger:arrears' %}" style="text-decoration: none; color: inherit;">
     <div class="label">Owed today</div>
     <div class="value">{{ data.arrears_total|eur }}</div>

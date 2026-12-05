@@ -11,7 +11,7 @@
   {% if message_url and can_edit %}<a class="btn" href="{{ message_url }}">Send message</a>{% endif %}
 {% endblock %}
 {% block content %}
-<div class="grid grid-4 mb-2">
+<div class="grid grid-4 stats mb-2">
   <div class="card stat{% if balance.outstanding > 0 %} bad{% else %} ok{% endif %}">
     <div class="label">Owed now</div>
     <div class="value">{{ balance.outstanding|eur }}</div>
@@ -122,7 +122,7 @@
           <td data-label="Due" class="nowrap">{{ charge.due_date|date:"j M Y" }}</td>
           <td data-label="Charge">
             {{ charge.description }}
-            <div class="muted small">{{ charge.get_kind_display }}{% if charge.is_waived %} · Waived{% if charge.waived_by %} by {{ charge.waived_by }}{% endif %}{% if charge.waived_at %} on {{ charge.waived_at|date:"j M Y" }}{% endif %}{% if charge.waived_reason %}: “{{ charge.waived_reason }}”{% endif %}{% endif %}</div>
+            <div class="muted small">{% if charge.get_kind_display != charge.description %}{{ charge.get_kind_display }}{% endif %}{% if charge.is_waived %} · Waived{% if charge.waived_by %} by {{ charge.waived_by }}{% endif %}{% if charge.waived_at %} on {{ charge.waived_at|date:"j M Y" }}{% endif %}{% if charge.waived_reason %}: “{{ charge.waived_reason }}”{% endif %}{% endif %}</div>
           </td>
           <td data-label="Amount" class="num">{{ charge.amount|eur }}</td>
           <td data-label="Paid" class="num">{{ charge.amount_paid|eur }}</td>
@@ -133,8 +133,8 @@
             <div class="actions-cell">
               {% if charge.is_waived %}
                 <form method="post" action="{% url 'ledger:charge_reinstate' charge.pk %}" data-confirm="Reinstate this charge? {{ member.tenant.first_name }} will owe it again.">{% csrf_token %}<button class="btn small" type="submit">Reinstate</button></form>
-              {% else %}
-                <a class="btn small" href="{% url 'ledger:charge_waive' charge.pk %}">Waive</a>
+              {% elif charge.amount_outstanding > 0 %}
+                <a class="btn small" href="{% url 'ledger:charge_waive' charge.pk %}" aria-label="Waive {{ charge.description }}">Waive</a>
               {% endif %}
             </div>
             {% endif %}

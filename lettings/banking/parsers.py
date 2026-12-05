@@ -180,6 +180,8 @@ class ParseResult:
     invalid: list[tuple[int, str]] = field(default_factory=list)
     headers: list[str] = field(default_factory=list)
     column_map: ColumnMap | None = None
+    first_date: date | None = None  # statement period, from every dated row (in and out)
+    last_date: date | None = None
 
     @property
     def label(self):
@@ -516,6 +518,8 @@ def parse_rows(rows, column_map: ColumnMap, detected_format: str) -> ParseResult
         if amount is None or amount == 0:
             result.invalid.append((row.line, "no amount"))
             continue
+        result.first_date = min(result.first_date or booked, booked)
+        result.last_date = max(result.last_date or booked, booked)
         if amount < 0:
             result.debits_skipped += 1  # silent-party data: count it, keep nothing
             continue

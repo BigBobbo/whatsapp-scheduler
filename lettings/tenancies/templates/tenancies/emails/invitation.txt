@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ tenant.first_name }},
+
+{{ organisation }} has set up an online tenant portal for you{% if home %} at {{ home }}{% endif %}. In it you can see your rent and your personal payment reference, bills, documents and messages.
+
+Set up your login here (it takes a minute):
+{{ url }}
+
+The link works until {{ expires|date:"j F Y" }} and can only be used once. Your login will be this email address.
+
+If you weren't expecting this email, you can ignore it.
+{% endautoescape %}

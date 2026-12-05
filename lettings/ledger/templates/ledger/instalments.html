@@ -4,7 +4,7 @@
 {% block page_title %}Rent instalments · {{ tenancy.property.name }}{% endblock %}
 {% block page_actions %}{% if tenancy_url %}<a class="btn" href="{{ tenancy_url }}">View tenancy</a>{% endif %}{% endblock %}
 {% block content %}
-<div class="grid grid-3 mb-2">
+<div class="grid grid-3 stats mb-2">
   <div class="card stat">
     <div class="label">Total rent for the agreement</div>
     <div class="value">{{ tenancy.rent_amount|eur }}</div>
@@ -43,7 +43,7 @@
 
 <section class="card flush" aria-labelledby="existing-heading">
   <div class="card-head"><h2 id="existing-heading">Instalments</h2></div>
-  {% if existing %}
+  {% if existing and tenancy.rent_frequency == "custom" %}
   <div class="table-wrap">
     <table class="table responsive">
       <caption class="sr-only">Rent instalments already scheduled</caption>

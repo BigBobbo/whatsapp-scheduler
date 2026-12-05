@@ -1,0 +1,228 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card, .grid > .card + .callout { margin-top: 0; }
+  .card-foot { padding: 14px 20px 18px; border-top: 1px solid var(--line); }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .timeline li:last-child { border-bottom: 0; }
+  .timeline time { color: var(--muted); font-size: 0.86rem; }
+  @media (max-width: 640px) { .timeline li { grid-template-columns: minmax(0, 1fr) auto; } .timeline time { grid-column: 1 / -1; } }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'deposits:home' %}">Deposits</a> › {{ member.tenant.full_name }}</nav>
+{% endblock %}
+{% block page_title %}Deposit · {{ member.tenant.full_name }}{% endblock %}
+{% block page_actions %}
+  <a class="btn" href="{% url 'deposits:statement' member.pk %}">Itemised statement</a>
+{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-2">
+  <div class="card stat">
+    <div class="label">Deposit agreed</div>
+    <div class="value">{{ position.due|eur }}</div>
+    <div class="sub">due {{ position.charge.due_date|date:"j M Y"|default:"—" }}</div>
+  </div>
+  <div class="card stat{% if position.outstanding %} bad{% endif %}">
+    <div class="label">Received</div>
+    <div class="value">{{ position.paid|eur }}</div>
+    <div class="sub">{% if position.outstanding %}{{ position.outstanding|eur }} still due{% else %}paid in full{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Deductions</div>
+    <div class="value">{{ position.deductions|eur }}</div>
+    <div class="sub">{% if position.is_settled %}kept from the deposit{% else %}proposed so far{% endif %}</div>
+  </div>
+  <div class="card stat{% if position.is_settled %} ok{% endif %}">
+    {% if position.is_settled %}
+      <div class="label">Returned</div>
+      <div class="value">{{ position.returned|eur }}</div>
+      <div class="sub">{{ record.returned_on|date:"j M Y" }} · {{ record.get_return_method_display|lower }}</div>
+    {% else %}
+      <div class="label">To return</div>
+      <div class="value">{{ position.to_return|eur }}</div>
+      <div class="sub">received less deductions</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if cap_warning %}<div class="alert warning mb-2" role="note">{{ cap_warning }}</div>{% endif %}
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="tenancy-head">
+    <div class="card-head"><h2 id="tenancy-head">Tenancy</h2>{% badge position.badge_key position.status_label %}</div>
+    <dl class="kv">
+      <dt>Tenant</dt><dd>{{ member.tenant.full_name }}</dd>
+      <dt>House</dt><dd>{{ tenancy.property.name }}{% if member.room %} · {{ member.room.name }}{% endif %}</dd>
+      <dt>Lease</dt><dd>{{ tenancy.get_kind_display }}</dd>
+      <dt>Dates</dt><dd>{{ member.start_date|date:"j M Y" }} – {{ member.end_date|date:"j M Y" }}</dd>
+      <dt>Tenancy status</dt><dd>{{ tenancy.get_status_display }}</dd>
+      {% if tenancy.rtb_registration_number %}<dt>RTB number</dt><dd class="mono">{{ tenancy.rtb_registration_number }}</dd>{% endif %}
+      <dt>Payment reference</dt><dd class="mono">{{ member.payment_reference }}</dd>
+    </dl>
+  </section>
+
+  <section class="callout" aria-labelledby="rules-head">
+    <h2 id="rules-head">Returning a deposit</h2>
+    <p>Return the deposit promptly once the tenancy ends. Itemise any deductions (damage beyond normal wear and tear, unpaid rent or bills) and keep evidence such as photos, receipts and quotes.</p>
+    <p class="mb-0">When you propose the return, {{ member.tenant.first_name }} sees the deductions and evidence in their portal. If they disagree, either of you can refer the dispute to the RTB.</p>
+  </section>
+</div>
+
+<section class="card flush mt-2" aria-labelledby="deductions-head">
+  <div class="card-head">
+    <h2 id="deductions-head">Deductions</h2>
+    {% if deductions and not position.shared_with_tenant %}<span class="muted small">Not shared with the tenant yet</span>{% endif %}
+  </div>
+  {% if deductions %}
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead>
+          <tr>
+            <th scope="col">Reason</th>
+            <th scope="col">Evidence</th>
+            <th scope="col" class="num">Amount</th>
+            {% if can_edit and not position.is_settled %}<th scope="col"><span class="sr-only">Actions</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for deduction in deductions %}
+            <tr>
+              <td data-label="Reason">
+                {{ deduction.reason }}
+                {% if deduction.charge %}<div class="small muted">Covers “{{ deduction.charge.description }}”{% if deduction.payment %} (paid from the deposit){% endif %}</div>{% endif %}
+              </td>
+              <td data-label="Evidence">{% if deduction.evidence %}<a href="{% url 'deposits:deduction_evidence' deduction.pk %}">View evidence</a>{% else %}<span class="muted">None</span>{% endif %}</td>
+              <td data-label="Amount" class="num">{{ deduction.amount|eur }}</td>
+              {% if can_edit and not position.is_settled %}
+                <td data-label="">
+                  <form method="post" action="{% url 'deposits:deduction_delete' deduction.pk %}">
+                    {% csrf_token %}
+                    <button class="btn small danger" type="submit" data-confirm="Remove this deduction?">Remove<span class="sr-only"> “{{ deduction.reason }}”</span></button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Total deductions</td>
+            <td class="num">{{ position.deductions|eur }}</td>
+            {% if can_edit and not position.is_settled %}<td></td>{% endif %}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><p>No deductions. {% if not position.is_settled %}If everything's in order, the full deposit goes back to {{ member.tenant.first_name }}.{% endif %}</p></div>
+  {% endif %}
+
+  {% if deduction_form %}
+    <div class="card-foot">
+      <h3 id="add-deduction">Add a deduction</h3>
+      <p class="small muted">Up to {{ position.deductible|eur }} more can be deducted.</p>
+      <form method="post" action="{% url 'deposits:deduction_add' member.pk %}" enctype="multipart/form-data" aria-labelledby="add-deduction">
+        {% csrf_token %}
+        {% if deduction_form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ deduction_form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+          <div class="field full">{{ deduction_form.reason.as_field_group }}</div>
+          <div class="field">{{ deduction_form.amount.as_field_group }}</div>
+          <div class="field">{{ deduction_form.evidence.as_field_group }}</div>
+          {% if deduction_form.charge.is_hidden %}{{ deduction_form.charge }}{% else %}<div class="field full">{{ deduction_form.charge.as_field_group }}</div>{% endif %}
+        </div>
+        <div class="form-actions"><button class="btn" type="submit">Add deduction</button></div>
+      </form>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card mt-2" aria-labelledby="return-head">
+  <div class="card-head"><h2 id="return-head">Return</h2></div>
+  {% if position.is_settled %}
+    <p>{{ position.returned|eur }} returned to {{ member.tenant.first_name }} on {{ record.returned_on|date:"j F Y" }} by {{ record.get_return_method_display|lower }}{% if position.deductions %}, after {{ position.deductions|eur }} of deductions{% endif %}.</p>
+    {% if can_edit %}
+      <div class="row">
+        {% if position.status != "disputed" %}
+          <form method="post" action="{% url 'deposits:dispute' member.pk %}">{% csrf_token %}<button class="btn" type="submit">Mark as disputed</button></form>
+        {% endif %}
+        <form method="post" action="{% url 'deposits:reopen' member.pk %}">{% csrf_token %}<button class="btn danger" type="submit" data-confirm="Reopen this deposit? The recorded return will be cleared.">Reopen to correct it</button></form>
+      </div>
+    {% endif %}
+  {% elif position.paid <= 0 %}
+    <p class="muted mb-0">No deposit has been received yet{% if position.due %}: {{ position.due|eur }} is due{% endif %}. Payments recorded in Rent &amp; payments show up here automatically.</p>
+  {% else %}
+    {% if position.status == "return_pending" %}
+      <p>You proposed returning {{ position.to_return|eur }} on {{ record.proposed_at|date:"j M Y" }}. {{ member.tenant.first_name }} can see the deductions in their portal.</p>
+    {% elif position.status == "disputed" %}
+      <p>This deposit is marked as disputed{% if record.disputed_at %} since {{ record.disputed_at|date:"j M Y" }}{% endif %}. Record the return once it's resolved.</p>
+    {% else %}
+      <p>{% if has_ended %}The tenancy ended on {{ leaves_on|date:"j M Y" }}.{% else %}The tenancy ends on {{ leaves_on|date:"j M Y" }}.{% endif %} Propose the return to share the itemised deductions with {{ member.tenant.first_name }}, then record it once you've paid it back.</p>
+    {% endif %}
+    {% if can_edit %}
+      <div class="row mb-2">
+        {% if position.status != "return_pending" %}
+          <form method="post" action="{% url 'deposits:propose' member.pk %}">{% csrf_token %}<button class="btn" type="submit">Propose the return ({{ position.to_return|eur }})</button></form>
+        {% endif %}
+        {% if position.status != "disputed" %}
+          <form method="post" action="{% url 'deposits:dispute' member.pk %}">{% csrf_token %}<button class="btn" type="submit">Mark as disputed</button></form>
+        {% endif %}
+        {% if position.status == "return_pending" or position.status == "disputed" %}
+          <form method="post" action="{% url 'deposits:reopen' member.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Back to held</button></form>
+        {% endif %}
+      </div>
+      {% if return_form %}
+        <h3 id="record-return">Record the return</h3>
+        <form method="post" action="{% url 'deposits:record_return' member.pk %}" aria-labelledby="record-return">
+          {% csrf_token %}
+          {% if return_form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ return_form.non_field_errors }}</div>{% endif %}
+          <div class="form-grid">
+            <div class="field">{{ return_form.amount.as_field_group }}</div>
+            <div class="field">{{ return_form.returned_on.as_field_group }}</div>
+            <div class="field">{{ return_form.method.as_field_group }}</div>
+          </div>
+          <p class="small muted">The amount must be the {{ position.paid|eur }} received less {{ position.deductions|eur }} of deductions: {{ position.to_return|eur }}.</p>
+          <div class="form-actions"><button class="btn primary" type="submit" data-confirm="Record that you've returned this deposit?">Record return</button></div>
+        </form>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+</section>
+
+<div class="grid grid-2 mt-2">
+  <section class="card" aria-labelledby="timeline-head">
+    <div class="card-head"><h2 id="timeline-head">Timeline</h2></div>
+    <ol class="timeline">
+      {% for event in timeline %}
+        <li>
+          <time datetime="{{ event.on|date:'Y-m-d' }}">{{ event.on|date:"j M Y" }}</time>
+          <div>
+            {% if event.tone %}{% badge event.tone event.title %}{% else %}<strong>{{ event.title }}</strong>{% endif %}
+            {% if event.detail %}<div class="small muted">{{ event.detail }}</div>{% endif %}
+          </div>
+          <div class="num">{% if event.amount is not None %}{{ event.amount|eur }}{% endif %}</div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="notes-head">
+    <div class="card-head"><h2 id="notes-head">Notes</h2><span class="muted small">Only you can see these</span></div>
+    {% if notes_form %}
+      <form method="post" action="{% url 'deposits:notes' member.pk %}">
+        {% csrf_token %}
+        <div class="field">
+          <label class="sr-only" for="{{ notes_form.notes.id_for_label }}">{{ notes_form.notes.label }}</label>
+          {{ notes_form.notes }}
+        </div>
+        <div class="form-actions"><button class="btn" type="submit">Save notes</button></div>
+      </form>
+    {% elif record and record.notes %}
+      <p class="mb-0">{{ record.notes|linebreaksbr }}</p>
+    {% else %}
+      <p class="muted mb-0">No notes.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

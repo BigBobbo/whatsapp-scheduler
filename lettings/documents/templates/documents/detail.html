@@ -1,0 +1,92 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .split > div > .card + .card, .split > aside > .card + .card { margin-top: 16px; }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  .preview { width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+  .preview-img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+  .hash { overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › {{ document.get_kind_display }}</nav>{% endblock %}
+{% block page_title %}{{ document.title }}{% endblock %}
+{% block page_actions %}
+  <a class="btn primary" href="{{ document.download_url }}">Download</a>
+  {% if can_edit and can_send %}<a class="btn" href="{% url 'documents:signature_create' document.tenancy_id %}">Send for signing</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not intact %}
+<div class="alert error mb-2" role="alert">The stored file no longer matches the fingerprint taken when it was uploaded, or it is missing. Upload the document again before relying on it.</div>
+{% endif %}
+<div class="split">
+  <div>
+    {% if document.can_preview and intact %}
+    <section class="card" aria-labelledby="preview-head">
+      <h2 id="preview-head">Preview</h2>
+      {% if document.content_type == "application/pdf" %}
+        <iframe class="preview" src="{{ document.download_url }}?inline=1" title="Preview of {{ document.title }}"></iframe>
+      {% elif document.content_type|slice:":6" == "image/" %}
+        <img class="preview-img" src="{{ document.download_url }}?inline=1" alt="{{ document.title }}">
+      {% else %}
+        <iframe class="preview" src="{{ document.download_url }}?inline=1" title="Preview of {{ document.title }}"></iframe>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if signature_requests %}
+    <section class="card flush" aria-labelledby="sigs-head">
+      <div class="card-head"><h2 id="sigs-head">Signing</h2></div>
+      <ul class="list" style="padding: 0 20px">
+        {% for sig in signature_requests %}
+        <li><a href="{% url 'documents:signature_detail' sig.pk %}">{{ sig.tenancy.property.name }} · sent {{ sig.sent_at|date:"j M Y"|default:"not yet" }}</a> {% badge sig.status_badge sig.get_status_display %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if certificate_for %}
+    <div class="callout">This is the signing certificate for <a href="{% url 'documents:signature_detail' certificate_for.pk %}">{{ certificate_for.document.title }}</a>.</div>
+    {% endif %}
+  </div>
+
+  <aside>
+    <section class="card" aria-labelledby="about-head">
+      <h2 id="about-head">About this document</h2>
+      <dl class="kv">
+        <dt>Type</dt><dd>{{ document.get_kind_display }}</dd>
+        <dt>Applies to</dt><dd>{{ document.applies_to }}</dd>
+        <dt>Shared with</dt><dd>{{ document.audience }}</dd>
+        <dt>File</dt><dd>{{ document.original_filename|default:document.download_filename }} · {{ document.size|filesizeformat }}</dd>
+        <dt>Added</dt><dd>{{ document.created_at|date:"j M Y, H:i" }}{% if document.uploaded_by %} by {{ document.uploaded_by }}{% endif %}</dd>
+        <dt>Fingerprint</dt><dd><span class="mono small hash">{{ document.sha256 }}</span><div class="small muted">SHA-256{% if intact %}, checked just now{% endif %}</div></dd>
+      </dl>
+    </section>
+
+    {% if can_edit %}
+    <section class="card" aria-labelledby="edit-head">
+      <h2 id="edit-head">Edit</h2>
+      <form method="post">
+        {% csrf_token %}
+        <div class="stack">
+          <div class="field">{{ form.title.as_field_group }}</div>
+          <div class="field">{{ form.kind.as_field_group }}</div>
+          {% include "documents/_checkbox.html" with field=form.visible_to_tenants %}
+        </div>
+        <p class="helptext mt-1">Shared documents appear in the portal of: {% if document.member %}{{ document.member.tenant.full_name }}{% elif document.tenancy %}everyone on {{ document.tenancy }}{% elif document.property %}everyone living at {{ document.property.name }}{% else %}all your tenants{% endif %}.</p>
+        <div class="form-actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+    </section>
+    {% if not signature_requests %}
+    <section class="card" aria-labelledby="delete-head">
+      <h2 id="delete-head">Delete</h2>
+      <form method="post" action="{% url 'documents:delete' document.pk %}" data-confirm="Delete “{{ document.title }}”? This can't be undone.">
+        {% csrf_token %}
+        <p class="muted small">Removes the file for you and your tenants.</p>
+        <button class="btn danger" type="submit">Delete document</button>
+      </form>
+    </section>
+    {% endif %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / Upload a statement</nav>{% endblock %}
+{% block page_title %}Upload a statement{% endblock %}
+{% block content %}
+{% if not accounts %}
+  <div class="card empty">
+    <h3>Add a bank account first</h3>
+    <p>Tell us which account your tenants pay into, then come back to upload its statement.</p>
+    <a class="btn primary" href="{% url 'banking:accounts' %}">Add a bank account</a>
+  </div>
+{% else %}
+<div class="grid grid-2">
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="stage" value="upload">
+      {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% for field in form %}
+        <div class="field mb-2">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<span class="helptext" id="{{ field.id_for_label }}_help">{{ field.help_text }}</span>{% endif %}
+          {% if field.errors %}<ul class="errorlist" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Upload and match</button>
+        <a class="btn" href="{% url 'banking:home' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <section class="card" aria-labelledby="where-heading">
+      <h2 id="where-heading">Getting the file</h2>
+      <ul class="steps">
+        <li><strong>Bank of Ireland 365 Online:</strong> open the account, view its recent transactions and export them as a CSV file.</li>
+        <li><strong>Bank of Ireland Business On Line:</strong> export the account statement (up to 90 days) as CSV. The first time, we may ask you which column is which.</li>
+        <li><strong>AIB, PTSB, Revolut and others:</strong> any CSV export works. If we don't recognise the columns, you pick them once and we remember.</li>
+      </ul>
+      <p class="mt-2 mb-0 small muted">Uploading the same days twice is fine: payments we already have are skipped.</p>
+    </section>
+    <section class="card" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">What we keep</h2>
+      <p class="mb-0">Only money coming in. Payments going out of your account are about other people, so we count them and throw them away. The file itself isn't stored.</p>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

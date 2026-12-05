@@ -1,0 +1,24 @@
+<fieldset class="member-row" data-formset-row data-member-row>
+  <legend>{% if number %}Tenant {{ number }}{% else %}Another tenant{% endif %}</legend>
+  {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if row.non_field_errors %}<div class="alert error mb-1">{{ row.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    <div class="field full">{{ row.tenant.as_field_group }}</div>
+    <div class="full newcomer" data-newcomer>
+      <p class="helptext mb-1">Or add someone new:</p>
+      <div class="form-grid">
+        <div class="field">{{ row.first_name.as_field_group }}</div>
+        <div class="field">{{ row.last_name.as_field_group }}</div>
+        <div class="field">{{ row.email.as_field_group }}</div>
+        <div class="field">{{ row.phone.as_field_group }}</div>
+      </div>
+    </div>
+    <div class="field">{{ row.room.as_field_group }}</div>
+    <div class="field" data-share="rent">{{ row.rent_share.as_field_group }}</div>
+    <div class="field" data-share="deposit">{{ row.deposit_share.as_field_group }}</div>
+    <div class="field" data-joint-only>
+      <label class="check" for="{{ row.is_lead.id_for_label }}">{{ row.is_lead }} Lead tenant</label>
+      <span class="helptext">The main contact for the house.</span>
+    </div>
+  </div>
+</fieldset>

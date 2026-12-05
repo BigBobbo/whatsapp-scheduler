@@ -1,0 +1,4 @@
+<nav class="tabs" aria-label="Tenancies and tenants">
+  <a href="{% url 'tenancies:list' %}"{% if active_tab == "tenancies" %} class="active" aria-current="page"{% endif %}>Tenancies</a>
+  <a href="{% url 'tenancies:tenant_list' %}"{% if active_tab == "tenants" %} class="active" aria-current="page"{% endif %}>Tenants</a>
+</nav>

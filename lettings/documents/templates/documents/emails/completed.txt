@@ -1,0 +1,15 @@
+{% autoescape off %}Hello{% if first_name %} {{ first_name }}{% endif %},
+
+Everyone has now signed "{{ sig.document.title }}" for {{ sig.tenancy.property.name }}.
+
+The signing certificate is attached. It lists who signed, when, from which IP address, and the fingerprint (SHA-256) of the exact document everyone signed: {{ sig.document_sha256 }}
+
+{% if party and party.role != "landlord" %}Download the signed document and the certificate here:
+{% else %}See the signing record here:
+{% endif %}{{ url }}
+
+Keep this email for your records.
+
+--
+Sent by Lettings for {{ sig.organisation.name }}
+{% endautoescape %}

@@ -52,7 +52,7 @@
           <td data-label="Received" class="nowrap"><a class="row-link" href="{% url 'ledger:payment_detail' payment.pk %}">{{ payment.received_on|date:"j M Y" }}</a></td>
           <td data-label="From">
             {% if payment.member %}{{ payment.member.tenant.full_name }}{% else %}{{ payment.payer_name|default:"Unknown payer" }}{% endif %}
-            {% if payment.member and payment.payer_name %}<div class="muted small">Paid by {{ payment.payer_name }}</div>{% endif %}
+            {% if payment.member and payment.payer_name and payment.payer_name|lower != payment.member.tenant.full_name|lower %}<div class="muted small">Paid by {{ payment.payer_name }}</div>{% endif %}
           </td>
           <td data-label="Property">{% if payment.tenancy %}{{ payment.tenancy.property.name }}{% elif payment.member %}{{ payment.member.tenancy.property.name }}{% else %}—{% endif %}{% if payment.member.room %}<div class="muted small">{{ payment.member.room.name }}</div>{% endif %}</td>
           <td data-label="Method">{{ payment.get_method_display }}</td>
