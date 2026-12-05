@@ -148,7 +148,7 @@ def available_templates(organisation, *, category=None):
     )
     qs = MessageTemplate.objects.filter(
         Q(organisation=organisation) | Q(organisation__isnull=True), is_active=True
-    ).exclude(Q(organisation__isnull=True) & Q(key__in=list(own_keys)))
+    ).exclude(Q(organisation__isnull=True) & Q(key__in=own_keys))
     if category:
         qs = qs.filter(category=category)
     return qs.order_by("name", "id")

@@ -30,11 +30,19 @@ class ComposeForm(forms.Form):
     tenant = forms.ModelChoiceField(queryset=Tenant.objects.none(), required=False, empty_label="Choose a tenant…")
     member = forms.ModelChoiceField(queryset=TenancyMember.objects.none(), required=False, widget=forms.HiddenInput)
     property = forms.ModelChoiceField(
-        label="House", queryset=Property.objects.none(), required=False, empty_label="Choose a house…"
+        label="House",
+        queryset=Property.objects.none(),
+        required=False,
+        empty_label="Choose a house…",
+        help_text="Everyone on an active tenancy there today. WhatsApp has no group messages, so each person "
+        "gets their own.",
     )
     channel = forms.ChoiceField(label="Send by", choices=COMPOSE_CHANNELS, widget=forms.RadioSelect, initial="auto")
     template = forms.ModelChoiceField(
-        queryset=MessageTemplate.objects.none(), required=False, empty_label="No template: I'll write my own"
+        queryset=MessageTemplate.objects.none(),
+        required=False,
+        empty_label="No template: I'll write my own",
+        help_text="Templates approved by WhatsApp can reach anyone who opted in.",
     )
     subject = forms.CharField(
         label="Email subject", max_length=200, required=False,
@@ -65,6 +73,9 @@ class ComposeForm(forms.Form):
         self.fields["member"].queryset = TenancyMember.objects.filter(tenancy__organisation=organisation)
         self.fields["property"].queryset = Property.objects.filter(organisation=organisation, is_active=True)
         self.fields["template"].queryset = services.available_templates(organisation)
+        self.fields["scheduled_for"].help_text = (
+            f"Scheduled messages wait until quiet hours ({services.quiet_hours_label()}) are over."
+        )
 
     def clean(self):
         data = super().clean()
@@ -123,6 +134,9 @@ class TemplateForm(forms.ModelForm):
         labels = {"body": "Message", "is_active": "Available to use"}
         help_texts = {
             "is_active": "Show it when writing messages and setting up reminders. Reminders already using it keep working.",
+            "whatsapp_parameters": "Placeholders in the order of {{1}}, {{2}}… in the approved template, separated by "
+            "commas. Leave blank to use the order they appear in the message.",
+            "subject": "Placeholders work here too.",
         }
         widgets = {"body": forms.Textarea(attrs={"rows": 8})}
 
@@ -225,6 +239,10 @@ class ReminderRuleForm(forms.ModelForm):
         )
         self.fields["template"].help_text = "Only service (utility) templates can be used for automatic messages."
         self.fields["weekday"].required = False
+        self.fields["days_offset"].help_text = "0 means on the due date itself."
+        self.fields["send_time"].help_text = (
+            f"Nothing goes out during quiet hours ({services.quiet_hours_label()}), so pick a daytime hour."
+        )
 
     def clean(self):
         data = super().clean()

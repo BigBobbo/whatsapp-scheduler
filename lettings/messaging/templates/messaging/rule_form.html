@@ -19,7 +19,7 @@
     <div class="field" data-show-kind="rent_due_before rent_overdue">
       <label for="{{ form.days_offset.id_for_label }}">Days before or after the due date</label>
       {{ form.days_offset }}
-      <span class="helptext">0 means on the due date itself.</span>
+      <span class="helptext" id="{{ form.days_offset.auto_id }}_helptext">{{ form.days_offset.help_text }}</span>
       {{ form.days_offset.errors }}
     </div>
     <div class="field" data-show-kind="weekly">
@@ -28,22 +28,26 @@
     </div>
     <div class="field" data-show-kind="one_off">
       <label for="{{ form.send_on.id_for_label }}">Date</label>
-      {{ form.send_on }}{{ form.send_on.errors }}
+      {{ form.send_on }}
+      <span class="helptext" id="{{ form.send_on.auto_id }}_helptext">{{ form.send_on.help_text }}</span>
+      {{ form.send_on.errors }}
     </div>
     <div class="field">
       <label for="{{ form.send_time.id_for_label }}">{{ form.send_time.label }}</label>
       {{ form.send_time }}
-      <span class="helptext">Between quiet hours ({{ quiet_label }}).</span>
+      <span class="helptext" id="{{ form.send_time.auto_id }}_helptext">{{ form.send_time.help_text }}</span>
       {{ form.send_time.errors }}
     </div>
     <div class="field">
       <label for="{{ form.property.id_for_label }}">{{ form.property.label }}</label>
-      {{ form.property }}{{ form.property.errors }}
+      {{ form.property }}
+      <span class="helptext" id="{{ form.property.auto_id }}_helptext">{{ form.property.help_text }}</span>
+      {{ form.property.errors }}
     </div>
     <div class="field">
       <label for="{{ form.template.id_for_label }}">{{ form.template.label }}</label>
       {{ form.template }}
-      <span class="helptext">{{ form.template.help_text }}</span>
+      <span class="helptext" id="{{ form.template.auto_id }}_helptext">{{ form.template.help_text }}</span>
       {{ form.template.errors }}
     </div>
   </div>

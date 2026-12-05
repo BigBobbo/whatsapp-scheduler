@@ -30,7 +30,7 @@
     <div class="field mb-2" data-show-for="property">
       <label for="{{ form.property.id_for_label }}">House</label>
       {{ form.property }}
-      <span class="helptext">Everyone on an active tenancy there today. WhatsApp has no group messages, so each person gets their own.</span>
+      <span class="helptext" id="{{ form.property.auto_id }}_helptext">{{ form.property.help_text }}</span>
       {{ form.property.errors }}
     </div>
 
@@ -45,21 +45,22 @@
     <div class="field mb-2">
       <label for="{{ form.template.id_for_label }}">Template</label>
       {{ form.template }}
-      <span class="helptext">Templates approved by WhatsApp can reach anyone who opted in. <a href="{% url 'messaging:templates' %}">See templates</a></span>
+      <span class="helptext" id="{{ form.template.auto_id }}_helptext">{{ form.template.help_text }}</span>
+      <a class="small" href="{% url 'messaging:templates' %}">See templates</a>
       {{ form.template.errors }}
     </div>
 
     <div class="field mb-2">
       <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
       {{ form.body }}
-      <span class="helptext" id="body-help">{{ form.body.help_text }}</span>
+      <span class="helptext" id="{{ form.body.auto_id }}_helptext">{{ form.body.help_text }}</span>
       {{ form.body.errors }}
     </div>
 
     <div class="field mb-2">
       <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
       {{ form.subject }}
-      <span class="helptext">{{ form.subject.help_text }}</span>
+      <span class="helptext" id="{{ form.subject.auto_id }}_helptext">{{ form.subject.help_text }}</span>
       {{ form.subject.errors }}
     </div>
 
@@ -71,7 +72,7 @@
       <div class="field mt-1" data-show-when="later">
         <label for="{{ form.scheduled_for.id_for_label }}">{{ form.scheduled_for.label }}</label>
         {{ form.scheduled_for }}
-        <span class="helptext">Scheduled messages wait until quiet hours ({{ quiet_label }}) are over.</span>
+        <span class="helptext" id="{{ form.scheduled_for.auto_id }}_helptext">{{ form.scheduled_for.help_text }}</span>
         {{ form.scheduled_for.errors }}
       </div>
     </fieldset>

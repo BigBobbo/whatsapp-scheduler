@@ -24,6 +24,7 @@ BADGE_CLASSES = {
     "due": "warn",
     "pending": "warn",
     "scheduled": "warn",
+    "queued": "warn",
     "awaiting_signature": "warn",
     "suggested": "warn",
     "open": "warn",

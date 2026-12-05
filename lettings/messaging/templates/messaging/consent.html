@@ -42,7 +42,7 @@
       <div class="field mb-2">
         <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
         {{ form.note }}
-        <span class="helptext">{{ form.note.help_text }}</span>
+        <span class="helptext" id="{{ form.note.auto_id }}_helptext">{{ form.note.help_text }}</span>
         {{ form.note.errors }}
       </div>
       <label class="check" for="{{ form.agreed_wording.id_for_label }}">{{ form.agreed_wording }} {{ form.agreed_wording.label }}</label>

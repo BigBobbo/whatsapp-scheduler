@@ -326,7 +326,18 @@ def _settle(txn, member, *, split_house, rule, confidence, reason, matched_by, a
     whole = " for the whole house" if split_house else ""
     how = "recorded a new payment" if created else f"linked to the payment already recorded on {payment.received_on:%d %b %Y}"
     _log(txn, action, actor, f"{member.tenant.full_name}{whole}: {how}. {reason}")
+    if created:
+        # Confirm receipt to the tenant (once per payment) and clear any "I've paid" notices.
+        transaction.on_commit(lambda: _notify_payment_received(payment.pk))
     return payment
+
+
+def _notify_payment_received(payment_pk):
+    from messaging.services import notify_payment_received
+
+    payment = Payment.objects.filter(pk=payment_pk).select_related("member__tenant", "organisation").first()
+    if payment is not None:
+        notify_payment_received(payment)
 
 
 def _assert_open(txn):

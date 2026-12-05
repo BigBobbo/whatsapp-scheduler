@@ -84,7 +84,7 @@ messages go to the console so you can develop safely. To send for real you need 
 business portfolio, a WhatsApp business phone number, approved message templates, and these
 variables: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`,
 `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`. Point Meta's webhook at
-`https://<your-domain>/messages/whatsapp/webhook/`.
+`https://<your-domain>/messages/webhooks/whatsapp/` (subscribe to the `messages` field; set `WHATSAPP_APP_SECRET` so webhook signatures are checked).
 
 Don't use WhatsApp Web automation (like the Selenium script elsewhere in this repository) for
 tenants: it breaks WhatsApp's terms and can get the number banned.

@@ -21,13 +21,13 @@
       <div class="field full">
         <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
         {{ form.body }}
-        <span class="helptext">{{ form.body.help_text }}</span>
+        <span class="helptext" id="{{ form.body.auto_id }}_helptext">{{ form.body.help_text }}</span>
         {{ form.body.errors }}
       </div>
       <div class="field full">
         <label for="{{ form.subject.id_for_label }}">Email subject</label>
         {{ form.subject }}
-        <span class="helptext">Placeholders work here too.</span>
+        <span class="helptext" id="{{ form.subject.auto_id }}_helptext">{{ form.subject.help_text }}</span>
         {{ form.subject.errors }}
       </div>
     </div>
@@ -37,16 +37,20 @@
     <div class="form-grid">
       <div class="field">
         <label for="{{ form.whatsapp_template_name.id_for_label }}">{{ form.whatsapp_template_name.label }}</label>
-        {{ form.whatsapp_template_name }}{{ form.whatsapp_template_name.errors }}
+        {{ form.whatsapp_template_name }}
+        <span class="helptext" id="{{ form.whatsapp_template_name.auto_id }}_helptext">{{ form.whatsapp_template_name.help_text }}</span>
+        {{ form.whatsapp_template_name.errors }}
       </div>
       <div class="field">
         <label for="{{ form.whatsapp_language.id_for_label }}">{{ form.whatsapp_language.label }}</label>
-        {{ form.whatsapp_language }}{{ form.whatsapp_language.errors }}
+        {{ form.whatsapp_language }}
+        <span class="helptext" id="{{ form.whatsapp_language.auto_id }}_helptext">{{ form.whatsapp_language.help_text }}</span>
+        {{ form.whatsapp_language.errors }}
       </div>
       <div class="field full">
         <label for="{{ form.whatsapp_parameters.id_for_label }}">{{ form.whatsapp_parameters.label }}</label>
         {{ form.whatsapp_parameters }}
-        <span class="helptext">{{ form.whatsapp_parameters.help_text }} Leave blank to use the order they appear in the message.</span>
+        <span class="helptext" id="{{ form.whatsapp_parameters.auto_id }}_helptext">{{ form.whatsapp_parameters.help_text }}</span>
         {{ form.whatsapp_parameters.errors }}
       </div>
       <fieldset class="field full">
@@ -57,7 +61,7 @@
       </fieldset>
       <div class="field full">
         <label class="check" for="{{ form.is_active.id_for_label }}">{{ form.is_active }} {{ form.is_active.label }}</label>
-        <span class="helptext">{{ form.is_active.help_text }}</span>
+        <span class="helptext" id="{{ form.is_active.auto_id }}_helptext">{{ form.is_active.help_text }}</span>
       </div>
     </div>
     {% if can_edit %}
