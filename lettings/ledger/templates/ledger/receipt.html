@@ -1,0 +1,15 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% include "ledger/documents/styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:payment_detail' payment.pk %}">Payment</a> › Receipt</nav>{% endblock %}
+{% block page_title %}Receipt {{ receipt_number }}{% endblock %}
+{% block page_actions %}
+  {% include "ledger/documents/print_button.html" %}
+  <a class="btn primary" href="{% url 'ledger:receipt_pdf' payment.pk %}">Download PDF</a>
+  <a class="btn" href="{% url 'ledger:payment_detail' payment.pk %}">Back to payment</a>
+{% endblock %}
+{% block content %}
+{% if not organisation.address %}
+<div class="callout mb-2 no-print" role="note">Your business address isn't on this receipt yet. <a href="{% url 'accounts:organisation' %}">Add it in business details</a>.</div>
+{% endif %}
+{% include "ledger/documents/receipt.html" %}
+{% endblock %}

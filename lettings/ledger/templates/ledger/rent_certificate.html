@@ -1,0 +1,29 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% include "ledger/documents/styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:member_statement' member.pk %}">{{ tenant.full_name }}</a> › Rent paid in {{ year }}</nav>{% endblock %}
+{% block page_title %}Rent paid in {{ year }} · {{ tenant.full_name }}{% endblock %}
+{% block page_actions %}
+  {% include "ledger/documents/print_button.html" %}
+  <a class="btn primary" href="{% url 'ledger:rent_certificate_pdf' member.pk %}?year={{ year }}">Download PDF</a>
+  <a class="btn" href="{% url 'ledger:member_statement' member.pk %}">Back to statement</a>
+{% endblock %}
+{% block content %}
+<div class="no-print">
+  {% if years|length > 1 %}
+  <nav class="tabs" aria-label="Tax year">
+    {% for option in years %}<a href="?year={{ option }}"{% if option == year %} class="active" aria-current="page"{% endif %}>{{ option }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if missing_address or missing_rtb %}
+  <div class="alert warning mb-2" role="note">
+    Revenue asks for the landlord's address and the tenancy's RTB registration number.
+    {% if missing_address %}<a href="{% url 'accounts:organisation' %}">Add your business address</a>.{% endif %}
+    {% if missing_rtb %}No RTB registration number is recorded for this tenancy{% if tenancy_url %} (<a href="{{ tenancy_url }}">add it on the tenancy</a>){% endif %}.{% endif %}
+  </div>
+  {% endif %}
+  {% if not summary.has_payments %}
+  <div class="alert info mb-2" role="note">No rent was received for {{ tenant.full_name }} in {{ year }}.</div>
+  {% endif %}
+</div>
+{% include "ledger/documents/rent_certificate.html" %}
+{% endblock %}

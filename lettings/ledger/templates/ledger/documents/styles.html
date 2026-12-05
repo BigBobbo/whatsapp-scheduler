@@ -1,0 +1,34 @@
+{% comment %}Screen and print styles for the receipt and rent statement fragments. Include in the head block.{% endcomment %}
+<style>
+  .doc { background: var(--surface); color: var(--ink); max-width: 780px; margin: 0 auto; padding: 32px 36px; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .doc table { width: 100%; border-collapse: collapse; }
+  .doc-header td { vertical-align: top; padding: 0; }
+  .doc-org { font-size: 1.15rem; font-weight: 700; }
+  .doc-title { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+  .doc-right { text-align: right; }
+  .doc-muted { color: var(--muted); }
+  .doc-intro { margin: 20px 0 0; }
+  .doc-details { margin: 20px 0 24px; }
+  .doc-details th { text-align: left; font-weight: 600; color: var(--muted); padding: 7px 16px 7px 0; width: 36%; vertical-align: top; }
+  .doc-details td { padding: 7px 0; vertical-align: top; }
+  .doc-lines th { text-align: left; font-size: 0.84rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .doc-lines td { border-bottom: 1px solid var(--line); padding: 9px 0; vertical-align: top; }
+  .doc-lines tfoot td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 0; }
+  .doc-num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 16px !important; }
+  .doc-total { font-size: 1.25rem; font-weight: 700; }
+  .doc-note { margin: 18px 0 0; font-size: 0.86rem; color: var(--muted); }
+  @media (max-width: 640px) {
+    .doc { padding: 20px 16px; }
+    .doc-header td { display: block; text-align: left; }
+    .doc-header .doc-right { margin-top: 12px; }
+    .doc-details th { width: 42%; }
+  }
+  @media print {
+    .sidebar, .topbar, .breadcrumbs, .messages, .no-print { display: none !important; }
+    .shell { display: block; }
+    .content, .portal-main { padding: 0; max-width: none; }
+    body { background: #fff; color: #000; }
+    .doc { border: 0; box-shadow: none; padding: 0; max-width: none; color: #000; }
+    .portal-top, .portal-nav { display: none !important; }
+  }
+</style>

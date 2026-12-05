@@ -1,0 +1,57 @@
+{% comment %}
+Payment receipt (HTML fragment). Context: ledger.pdf.receipt_context(payment).
+Included by the landlord receipt page, the PDF (ledger/pdf/receipt.html) and the tenant portal.
+Uses table layout so the same markup works in xhtml2pdf.
+{% endcomment %}
+<div class="doc" role="article" aria-label="Receipt {{ receipt_number }}">
+  <table class="doc-header" role="presentation">
+    <tr>
+      <td class="doc-from">
+        <div class="doc-org">{{ organisation.name }}</div>
+        {% if organisation.address %}<div class="doc-muted">{{ organisation.address|linebreaksbr }}</div>{% endif %}
+        {% if organisation.contact_email %}<div class="doc-muted">{{ organisation.contact_email }}</div>{% endif %}
+        {% if organisation.contact_phone %}<div class="doc-muted">{{ organisation.contact_phone }}</div>{% endif %}
+      </td>
+      <td class="doc-right">
+        <div class="doc-title">Receipt</div>
+        <div>No. {{ receipt_number }}</div>
+        <div class="doc-muted">Issued {{ issued_on|date:"j F Y" }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="doc-details">
+    <tr><th scope="row">Received from</th><td>{{ received_from|default:"—" }}</td></tr>
+    {% if tenant and tenant.full_name != received_from %}<tr><th scope="row">Tenant</th><td>{{ tenant.full_name }}</td></tr>{% endif %}
+    {% if property %}<tr><th scope="row">Property</th><td>{{ property.full_address }}{% if room %} ({{ room.name }}){% endif %}</td></tr>{% endif %}
+    <tr><th scope="row">Date received</th><td>{{ payment.received_on|date:"j F Y" }}</td></tr>
+    <tr><th scope="row">Payment method</th><td>{{ payment.get_method_display }}</td></tr>
+    {% if payment.reference %}<tr><th scope="row">Reference</th><td>{{ payment.reference }}</td></tr>{% endif %}
+    <tr><th scope="row">Amount received</th><td class="doc-total">{{ payment.amount|eur }}</td></tr>
+  </table>
+
+  <table class="doc-lines">
+    <thead>
+      <tr><th scope="col" class="doc-desc">Paid towards</th><th scope="col" class="doc-num">Amount</th></tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <td class="doc-desc">
+          {{ line.description }}{% if line.tenant %} ({{ line.tenant }}){% endif %}
+          {% if line.period_start and line.period_end %}<br><span class="doc-muted">{{ line.period_start|date:"j M Y" }} to {{ line.period_end|date:"j M Y" }}</span>{% endif %}
+        </td>
+        <td class="doc-num">{{ line.amount|eur }}</td>
+      </tr>
+      {% endfor %}
+      {% if unallocated > 0 %}
+      <tr><td class="doc-desc">Held as credit towards future charges</td><td class="doc-num">{{ unallocated|eur }}</td></tr>
+      {% endif %}
+    </tbody>
+    <tfoot>
+      <tr><td class="doc-desc">Total</td><td class="doc-num">{{ payment.amount|eur }}</td></tr>
+    </tfoot>
+  </table>
+
+  <p class="doc-note">Thank you. Please keep this receipt for your records.</p>
+</div>

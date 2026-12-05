@@ -1,0 +1,110 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block page_title %}Rent &amp; payments{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'ledger:payment_create' %}">Record payment</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% include "ledger/_tabs.html" %}
+
+<div class="toolbar">
+  <div class="row">
+    <a class="btn small" href="?month={{ prev_month_value }}&amp;show={{ show }}" aria-label="Previous month: {{ prev_month|date:'F Y' }}">&larr; {{ prev_month|date:"M" }}</a>
+    <h2>{{ month|date:"F Y" }}</h2>
+    <a class="btn small" href="?month={{ next_month_value }}&amp;show={{ show }}" aria-label="Next month: {{ next_month|date:'F Y' }}">{{ next_month|date:"M" }} &rarr;</a>
+    {% if not is_current_month %}<a class="small" href="?month={{ current_month_value }}&amp;show={{ show }}">Back to this month</a>{% endif %}
+  </div>
+  <form method="get" aria-label="Choose a month">
+    <label class="sr-only" for="month-input">Month</label>
+    <input id="month-input" type="month" name="month" value="{{ month_value }}">
+    <label class="sr-only" for="show-select">Show</label>
+    <select id="show-select" name="show">
+      <option value="all"{% if show == "all" %} selected{% endif %}>Everyone</option>
+      <option value="unpaid"{% if show == "unpaid" %} selected{% endif %}>Unpaid only</option>
+    </select>
+    <button class="btn" type="submit">Show</button>
+  </form>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat">
+    <div class="label">Rent due in {{ month|date:"F" }}</div>
+    <div class="value">{{ summary.expected|eur }}</div>
+  </div>
+  <div class="card stat ok">
+    <div class="label">Collected</div>
+    <div class="value">{{ summary.collected|eur }}</div>
+    <div class="progress mt-1" role="progressbar" aria-label="Rent collected" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ summary.percent_collected }}"><span style="width: {{ summary.percent_collected }}%"></span></div>
+    <div class="sub">{{ summary.percent_collected }}% collected</div>
+  </div>
+  <div class="card stat{% if summary.outstanding > 0 %} bad{% endif %}">
+    <div class="label">Still to collect</div>
+    <div class="value">{{ summary.outstanding|eur }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Money received</div>
+    <div class="value">{{ summary.received|eur }}</div>
+    <div class="sub">All payments dated in {{ month|date:"F" }}</div>
+  </div>
+</div>
+
+{% for group in visible_groups %}
+<section class="card flush" aria-labelledby="property-{{ group.property.pk }}">
+  <div class="card-head">
+    <h2 id="property-{{ group.property.pk }}">{{ group.property.name }}</h2>
+    <span class="meta">{{ group.collected|eur }} of {{ group.expected|eur }} collected{% if group.outstanding > 0 %} · <strong>{{ group.outstanding|eur }} to collect</strong>{% endif %}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Rent for {{ group.property.name }}, {{ month|date:"F Y" }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tenant</th>
+          <th scope="col">Room</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="num">Rent</th>
+          <th scope="col" class="num">Paid</th>
+          <th scope="col" class="num">Outstanding</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in group.visible_rows %}
+        <tr>
+          <td data-label="Tenant">
+            <a class="row-link" href="{% url 'ledger:member_statement' row.member.pk %}">{{ row.member.tenant.full_name }}</a>
+            {% if row.charges|length > 1 %}<div class="muted small">{{ row.charges|length }} rent charges this month</div>{% endif %}
+          </td>
+          <td data-label="Room">{{ row.member.room.name|default:"—" }}</td>
+          <td data-label="Status">{% badge row.status %}</td>
+          <td data-label="Rent" class="num">{{ row.amount|eur }}</td>
+          <td data-label="Paid" class="num">{{ row.paid|eur }}</td>
+          <td data-label="Outstanding" class="num">{{ row.outstanding|eur }}</td>
+          <td data-label="Actions">
+            <div class="actions-cell">
+              {% if can_edit and row.outstanding > 0 %}<a class="btn small" href="{% url 'ledger:payment_create' %}?member={{ row.member.pk }}">Record payment</a>{% endif %}
+              <a class="btn small" href="{% url 'ledger:member_statement' row.member.pk %}">Statement</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% empty %}
+  {% if groups %}
+  <div class="card empty">
+    <h3>Everyone has paid for {{ month|date:"F Y" }}</h3>
+    <p>There's no unpaid rent this month.</p>
+    <a class="btn" href="?month={{ month_value }}&amp;show=all">Show everyone</a>
+  </div>
+  {% else %}
+  <div class="card empty">
+    <h3>No rent is due in {{ month|date:"F Y" }}</h3>
+    <p>Rent charges are created when you activate a tenancy. For custom instalment plans, add the instalments from the tenancy's rent page.</p>
+    <a class="btn" href="{% url 'tenancies:list' %}">Go to tenancies</a>
+  </div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

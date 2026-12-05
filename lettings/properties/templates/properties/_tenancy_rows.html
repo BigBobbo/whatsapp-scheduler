@@ -1,0 +1,16 @@
+{% if tenancies %}
+<tbody>
+  <tr><th colspan="5" scope="rowgroup" class="group-heading">{{ heading }}</th></tr>
+  {% for t in tenancies %}
+  <tr>
+    <td data-label="Tenancy"><a class="row-link" href="{% url 'tenancies:detail' t.pk %}">{{ t.academic_year|default:"Tenancy" }} · {{ t.get_kind_display }}</a></td>
+    <td data-label="When"><span class="nowrap">{{ t.start_date|date:"j M Y" }} – {{ t.end_date|date:"j M Y" }}</span></td>
+    <td data-label="Tenants">
+      <div>{% for m in t.members.all %}{{ m.tenant.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">None yet</span>{% endfor %}</div>
+    </td>
+    <td data-label="Rent" class="num">{{ t.rent_amount|eur }} <span class="muted small">{{ t.get_rent_frequency_display|lower }}</span></td>
+    <td data-label="Status">{% badge t.badge_status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% endif %}

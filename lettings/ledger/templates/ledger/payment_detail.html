@@ -1,0 +1,125 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:payments' %}">Payments</a> › Payment</nav>{% endblock %}
+{% block page_title %}Payment of {{ payment.amount|eur }}{% endblock %}
+{% block page_actions %}
+  <a class="btn" href="{% url 'ledger:receipt' payment.pk %}">Receipt</a>
+  <a class="btn" href="{% url 'ledger:receipt_pdf' payment.pk %}">Download PDF</a>
+  {% if can_edit %}<a class="btn danger" href="{% url 'ledger:payment_delete' payment.pk %}">Delete</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <dl class="kv">
+      <dt>Received</dt><dd>{{ payment.received_on|date:"j F Y" }}</dd>
+      <dt>From</dt>
+      <dd>{% if payment.member %}<a href="{% url 'ledger:member_statement' payment.member.pk %}">{{ payment.member.tenant.full_name }}</a>{% else %}{{ payment.payer_name|default:"Unknown payer" }}{% endif %}</dd>
+      {% if payment.member and payment.payer_name %}<dt>Paid by</dt><dd>{{ payment.payer_name }}</dd>{% endif %}
+      {% if tenancy %}<dt>Property</dt><dd>{{ tenancy.property.name }}{% if payment.member.room %} · {{ payment.member.room.name }}{% endif %}</dd>{% endif %}
+      <dt>Method</dt><dd>{{ payment.get_method_display }}</dd>
+      <dt>Reference</dt><dd>{{ payment.reference|default:"—" }}</dd>
+      {% if payment.notes %}<dt>Notes</dt><dd>{{ payment.notes|linebreaksbr }}</dd>{% endif %}
+      <dt>Receipt no.</dt><dd class="mono">{{ payment.receipt_number }}</dd>
+      <dt>Recorded</dt><dd>{{ payment.created_at|date:"j M Y, H:i" }}{% if payment.created_by %} by {{ payment.created_by }}{% endif %}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <div class="grid grid-2">
+      <div class="stat"><div class="label">Allocated</div><div class="value">{{ allocated|eur }}</div></div>
+      <div class="stat{% if unallocated > 0 %} bad{% endif %}"><div class="label">Unallocated</div><div class="value">{{ unallocated|eur }}</div></div>
+    </div>
+    {% if unallocated > 0 %}
+      <p class="small mt-2 mb-0">Unallocated money counts as the tenant's credit. It is used automatically when new charges are added, or you can allocate it below now.</p>
+    {% endif %}
+    {% if links %}<p class="small mt-2 mb-0">Linked to a {{ links.0 }}.</p>{% endif %}
+  </div>
+</div>
+
+<section class="card flush" aria-labelledby="allocations-heading">
+  <div class="card-head">
+    <h2 id="allocations-heading">Paid towards</h2>
+    {% if can_edit and allocations %}
+    <form method="post" action="{% url 'ledger:payment_unallocate' payment.pk %}" data-confirm="Unallocate this payment? The charges below will show as unpaid until you allocate it again.">{% csrf_token %}<button class="btn small" type="submit">Unallocate</button></form>
+    {% endif %}
+  </div>
+  {% if allocations %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Charges paid by this payment</caption>
+      <thead><tr><th scope="col">Charge</th><th scope="col">Tenant</th><th scope="col">Due</th><th scope="col" class="num">Amount</th></tr></thead>
+      <tbody>
+        {% for allocation in allocations %}
+        <tr>
+          <td data-label="Charge">{{ allocation.charge.description }}</td>
+          <td data-label="Tenant"><a href="{% url 'ledger:member_statement' allocation.charge.member_id %}">{{ allocation.charge.member.tenant.full_name }}</a></td>
+          <td data-label="Due" class="nowrap">{{ allocation.charge.due_date|date:"j M Y" }}</td>
+          <td data-label="Amount" class="num">{{ allocation.amount|eur }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p>This payment hasn't been put towards any charges yet.</p></div>
+  {% endif %}
+</section>
+
+{% if can_allocate %}
+<section class="card" aria-labelledby="allocate-heading">
+  <h2 id="allocate-heading">Allocate {{ unallocated|eur }}</h2>
+  {% if candidates %}
+  <div class="grid grid-2 mb-2">
+    {% if payment.member %}
+    <form method="post" action="{% url 'ledger:payment_allocate' payment.pk %}" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="oldest">
+      <p class="mb-0">Put it towards {{ payment.member.tenant.first_name }}'s oldest unpaid charges first (the usual choice).</p>
+      <div><button class="btn primary" type="submit">Allocate oldest first</button></div>
+    </form>
+    {% endif %}
+    {% if house_months %}
+    <form method="post" action="{% url 'ledger:payment_allocate' payment.pk %}" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="house">
+      <div class="field">
+        <label for="house-month">Pay the whole house's rent for</label>
+        <select id="house-month" name="month">{% for value, label in house_months %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        <div class="helptext">Shared across every housemate's unpaid rent for that month. Anything extra goes to the payer's own charges.</div>
+      </div>
+      <div><button class="btn" type="submit">Share across the house</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+  <form method="post" action="{% url 'ledger:payment_allocate' payment.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="manual">
+    <h3>Or choose the charges</h3>
+    <div class="table-wrap">
+      <table class="table responsive">
+        <caption class="sr-only">Unpaid charges this payment can pay</caption>
+        <thead><tr><th scope="col">Charge</th><th scope="col">Tenant</th><th scope="col">Due</th><th scope="col" class="num">Left to pay</th><th scope="col" class="num">Amount to allocate</th></tr></thead>
+        <tbody>
+          {% for charge in candidates %}
+          <tr>
+            <td data-label="Charge">{{ charge.description }}</td>
+            <td data-label="Tenant">{{ charge.member.tenant.full_name }}</td>
+            <td data-label="Due" class="nowrap">{{ charge.due_date|date:"j M Y" }}</td>
+            <td data-label="Left to pay" class="num">{{ charge.amount_outstanding|eur }}</td>
+            <td data-label="Amount to allocate" class="num">
+              <label class="sr-only" for="amount-{{ charge.pk }}">Amount for {{ charge.description }}, {{ charge.member.tenant.full_name }}</label>
+              <input class="amount-input" id="amount-{{ charge.pk }}" type="number" name="amount_{{ charge.pk }}" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Allocate these amounts</button></div>
+  </form>
+  {% else %}
+  <p class="mb-0">There are no unpaid charges this payment can go towards, so it stays as credit and is used automatically when new charges are added.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

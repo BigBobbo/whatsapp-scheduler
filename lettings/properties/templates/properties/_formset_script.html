@@ -1,0 +1,58 @@
+{% comment %}
+Progressive enhancement for Django formsets (shared by the properties and tenancies pages).
+- <button data-formset-add="PREFIX"> appends a copy of <template id="PREFIX-empty"> to #PREFIX-rows.
+- [data-move="up|down"] inside a [data-formset-row] moves the row and renumbers its ORDER input.
+- Elements marked data-js-only start hidden and are shown here, so pages work without JavaScript.
+{% endcomment %}
+<script>
+(function () {
+  "use strict";
+  function reveal(root) {
+    root.querySelectorAll("[data-js-only]").forEach(function (el) { el.hidden = false; });
+  }
+  function renumber(container) {
+    var position = 1;
+    container.querySelectorAll(":scope > [data-formset-row]").forEach(function (row) {
+      var order = row.querySelector("input[name$='-ORDER']");
+      if (order) { order.value = position; }
+      position += 1;
+    });
+  }
+  reveal(document);
+  document.addEventListener("click", function (event) {
+    var add = event.target.closest("[data-formset-add]");
+    if (add) {
+      var prefix = add.getAttribute("data-formset-add");
+      var total = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+      var max = document.getElementById("id_" + prefix + "-MAX_NUM_FORMS");
+      var template = document.getElementById(prefix + "-empty");
+      var target = document.getElementById(prefix + "-rows");
+      if (!total || !template || !target) { return; }
+      var index = parseInt(total.value, 10);
+      if (max && index >= parseInt(max.value, 10)) { add.disabled = true; return; }
+      target.insertAdjacentHTML("beforeend", template.innerHTML.replace(/__prefix__/g, String(index)));
+      total.value = index + 1;
+      var rows = target.querySelectorAll(":scope > [data-formset-row]");
+      var row = rows[rows.length - 1];
+      if (row) {
+        reveal(row);
+        row.dispatchEvent(new CustomEvent("formset:added", { bubbles: true }));
+        var field = row.querySelector("input:not([type=hidden]), select, textarea");
+        if (field) { field.focus(); }
+      }
+      return;
+    }
+    var move = event.target.closest("[data-move]");
+    if (move) {
+      var current = move.closest("[data-formset-row]");
+      if (!current) { return; }
+      var up = move.getAttribute("data-move") === "up";
+      var sibling = up ? current.previousElementSibling : current.nextElementSibling;
+      if (!sibling || !sibling.hasAttribute("data-formset-row")) { return; }
+      current.parentNode.insertBefore(up ? current : sibling, up ? sibling : current);
+      renumber(current.parentNode);
+      move.focus();
+    }
+  });
+})();
+</script>

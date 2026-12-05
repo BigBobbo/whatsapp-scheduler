@@ -20,7 +20,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Q, Window
+from django.db.models import Count, F, Q, Window
 from django.db.models.functions import RowNumber
 from django.urls import reverse
 from django.utils import timezone
@@ -570,9 +570,8 @@ class MemberShare:
     document_url: str  # access-checked download for the tenant, "" if no copy was uploaded
 
 
-def shares_for_member(member: TenancyMember) -> list[MemberShare]:
-    """This tenant's shares of recharged bills, newest bill first. Safe to show in the portal:
-    no account numbers, notes or housemates' amounts."""
+def _member_shares(member: TenancyMember):
+    """(share, bill, charge with ``paid``, number of tenants sharing) for a member's recharged shares."""
     shares = list(
         UtilityShare.objects.filter(
             member=member, bill__status=Status.RECHARGED, charge__isnull=False, amount__gt=0
@@ -583,35 +582,45 @@ def shares_for_member(member: TenancyMember) -> list[MemberShare]:
     if not shares:
         return []
     charges = {c.pk: c for c in with_paid(Charge.objects.filter(pk__in=[s.charge_id for s in shares]))}
-    sharers = {}
-    for bill_id in {s.bill_id for s in shares}:
-        sharers[bill_id] = UtilityShare.objects.filter(bill_id=bill_id, charge__isnull=False).count()
-    rows = []
-    for share in shares:
-        bill, charge = share.bill, charges[share.charge_id]
-        rows.append(
-            MemberShare(
-                share_id=share.pk,
-                bill_id=bill.pk,
-                kind=bill.kind,
-                kind_label=bill.get_kind_display(),
-                supplier=bill.supplier,
-                period_start=bill.period_start,
-                period_end=bill.period_end,
-                period_label=bill.period_label(),
-                description=charge.description,
-                bill_total=bill.amount,
-                split_method_label=bill.get_split_method_display(),
-                sharers=sharers[bill.pk],
-                amount=charge.amount,
-                due_date=charge.due_date,
-                paid=min(charge.paid, charge.amount),
-                outstanding=charge.amount_outstanding,
-                status=charge.status,
-                document_url=reverse("utilities:tenant_bill_document", args=[bill.pk]) if bill.document else "",
-            )
+    sharers = dict(
+        UtilityShare.objects.filter(bill_id__in={s.bill_id for s in shares}, charge__isnull=False)
+        .values("bill_id")
+        .annotate(n=Count("id"))
+        .values_list("bill_id", "n")
+    )
+    return [(share, share.bill, charges[share.charge_id], sharers.get(share.bill_id, 0)) for share in shares]
+
+
+def _tenant_document_url(bill: UtilityBill) -> str:
+    return reverse("utilities:tenant_bill_document", args=[bill.pk]) if bill.document else ""
+
+
+def shares_for_member(member: TenancyMember) -> list[MemberShare]:
+    """This tenant's shares of recharged bills, newest bill first. Safe to show in the portal:
+    no account numbers, notes or housemates' amounts."""
+    return [
+        MemberShare(
+            share_id=share.pk,
+            bill_id=bill.pk,
+            kind=bill.kind,
+            kind_label=bill.get_kind_display(),
+            supplier=bill.supplier,
+            period_start=bill.period_start,
+            period_end=bill.period_end,
+            period_label=bill.period_label(),
+            description=charge.description,
+            bill_total=bill.amount,
+            split_method_label=bill.get_split_method_display(),
+            sharers=sharers,
+            amount=charge.amount,
+            due_date=charge.due_date,
+            paid=min(charge.paid, charge.amount),
+            outstanding=charge.amount_outstanding,
+            status=charge.status,
+            document_url=_tenant_document_url(bill),
         )
-    return rows
+        for share, bill, charge, sharers in _member_shares(member)
+    ]
 
 
 @dataclass(frozen=True)
@@ -631,33 +640,35 @@ class HouseBill:
     split_method_label: str
     sharers: int
     your_share: Decimal
-    your_status: str
+    your_paid: Decimal
+    your_status: str  # paid / part_paid / overdue / due / waived
     due_date: date
-    document_url: str
+    document_url: str  # access-checked download for the tenant, "" if no copy was uploaded
 
 
 def bills_for_member(member: TenancyMember) -> list[HouseBill]:
-    """Recharged bills this tenant has a share of, newest first (tenant-safe)."""
+    """Recharged house bills this tenant has a share of, newest first (tenant-safe)."""
     return [
         HouseBill(
-            bill_id=s.bill_id,
-            kind=s.kind,
-            kind_label=s.kind_label,
-            supplier=s.supplier,
-            period_label=s.period_label,
-            period_start=s.period_start,
-            period_end=s.period_end,
-            issued_on=UtilityBill.objects.only("issued_on").get(pk=s.bill_id).issued_on,
-            total=s.bill_total,
-            split_method=UtilityBill.objects.only("split_method").get(pk=s.bill_id).split_method,
-            split_method_label=s.split_method_label,
-            sharers=s.sharers,
-            your_share=s.amount,
-            your_status=s.status,
-            due_date=s.due_date,
-            document_url=s.document_url,
+            bill_id=bill.pk,
+            kind=bill.kind,
+            kind_label=bill.get_kind_display(),
+            supplier=bill.supplier,
+            period_label=bill.period_label(),
+            period_start=bill.period_start,
+            period_end=bill.period_end,
+            issued_on=bill.issued_on,
+            total=bill.amount,
+            split_method=bill.split_method,
+            split_method_label=bill.get_split_method_display(),
+            sharers=sharers,
+            your_share=charge.amount,
+            your_paid=min(charge.paid, charge.amount),
+            your_status=charge.status,
+            due_date=charge.due_date,
+            document_url=_tenant_document_url(bill),
         )
-        for s in shares_for_member(member)
+        for share, bill, charge, sharers in _member_shares(member)
     ]
 
 

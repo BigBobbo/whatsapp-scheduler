@@ -1,0 +1,16 @@
+{% autoescape off %}Hello,
+
+There's an update on your maintenance request at {{ job.location }}: {{ job.title }}
+{% if update.status_change %}
+Status: {{ job.get_status_display }}
+{% endif %}{% if update.body %}
+{{ update.author_name|default:job.organisation.name }} wrote:
+
+{{ update.body }}
+{% endif %}
+See the full history or reply in your tenant portal:
+{{ url }}
+
+--
+Sent by Lettings for {{ job.organisation.name }}
+{% endautoescape %}

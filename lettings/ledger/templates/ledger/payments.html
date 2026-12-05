@@ -1,0 +1,90 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block page_title %}Rent &amp; payments{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'ledger:payment_create' %}">Record payment</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% include "ledger/_tabs.html" %}
+
+<div class="card mb-2">
+  <form method="get" aria-label="Filter payments">
+    {% if filtered_member %}<input type="hidden" name="member" value="{{ filtered_member.pk }}">{% endif %}
+    <div class="filters">
+      <div class="field"><label for="{{ filter_form.q.id_for_label }}">Search</label>{{ filter_form.q }}</div>
+      <div class="field"><label for="{{ filter_form.property.id_for_label }}">Property</label>{{ filter_form.property }}</div>
+      <div class="field"><label for="{{ filter_form.method.id_for_label }}">Method</label>{{ filter_form.method }}</div>
+      <div class="field"><label for="{{ filter_form.date_from.id_for_label }}">From</label>{{ filter_form.date_from }}{{ filter_form.date_from.errors }}</div>
+      <div class="field"><label for="{{ filter_form.date_to.id_for_label }}">To</label>{{ filter_form.date_to }}{{ filter_form.date_to.errors }}</div>
+      <label class="check">{{ filter_form.unallocated }} {{ filter_form.unallocated.label }}</label>
+    </div>
+    <div class="form-actions mt-1">
+      <button class="btn" type="submit">Filter</button>
+      {% if is_filtered %}<a class="btn ghost" href="{% url 'ledger:payments' %}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+  {% if filtered_member %}<p class="small mt-1 mb-0">Showing payments from <a href="{% url 'ledger:member_statement' filtered_member.pk %}">{{ filtered_member.tenant.full_name }}</a>.</p>{% endif %}
+</div>
+
+<section class="card flush" aria-labelledby="payments-heading">
+  <div class="card-head">
+    <h2 id="payments-heading">Payments received</h2>
+    <span class="meta">{{ paginator.count }} payment{{ paginator.count|pluralize }} · {{ total|eur }}</span>
+  </div>
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Payments, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Received</th>
+          <th scope="col">From</th>
+          <th scope="col">Property</th>
+          <th scope="col">Method</th>
+          <th scope="col">Reference</th>
+          <th scope="col" class="num">Amount</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td data-label="Received" class="nowrap"><a class="row-link" href="{% url 'ledger:payment_detail' payment.pk %}">{{ payment.received_on|date:"j M Y" }}</a></td>
+          <td data-label="From">
+            {% if payment.member %}{{ payment.member.tenant.full_name }}{% else %}{{ payment.payer_name|default:"Unknown payer" }}{% endif %}
+            {% if payment.member and payment.payer_name %}<div class="muted small">Paid by {{ payment.payer_name }}</div>{% endif %}
+          </td>
+          <td data-label="Property">{% if payment.tenancy %}{{ payment.tenancy.property.name }}{% elif payment.member %}{{ payment.member.tenancy.property.name }}{% else %}—{% endif %}{% if payment.member.room %}<div class="muted small">{{ payment.member.room.name }}</div>{% endif %}</td>
+          <td data-label="Method">{{ payment.get_method_display }}</td>
+          <td data-label="Reference">{{ payment.reference|default:"—" }}</td>
+          <td data-label="Amount" class="num">{{ payment.amount|eur }}{% if payment.unallocated_total > 0 %}<div class="small">{% badge "pending" "Unallocated" %} {{ payment.unallocated_total|eur }}</div>{% endif %}</td>
+          <td data-label="Actions"><div class="actions-cell"><a class="btn small" href="{% url 'ledger:receipt' payment.pk %}">Receipt</a></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <nav class="pager" aria-label="Pages">
+    <span class="small muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+    <span class="row">
+      {% if page_obj.has_previous %}<a class="btn small" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">&larr; Newer</a>{% endif %}
+      {% if page_obj.has_next %}<a class="btn small" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Older &rarr;</a>{% endif %}
+    </span>
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    {% if is_filtered %}
+      <h3>No payments match</h3>
+      <p>Try a wider date range or clear the filters.</p>
+      <a class="btn" href="{% url 'ledger:payments' %}">Clear filters</a>
+    {% else %}
+      <h3>No payments yet</h3>
+      <p>Record payments as they come in, or import your bank statement to match them automatically.</p>
+      {% if can_edit %}<a class="btn primary" href="{% url 'ledger:payment_create' %}">Record a payment</a>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

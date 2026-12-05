@@ -1,0 +1,66 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'utilities:home' %}">Utilities</a> › {{ property.name }}</nav>
+{% endblock %}
+{% block page_title %}Meter readings · {{ property.name }}{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'utilities:reading_create' %}?property={{ property.pk }}{% if kind %}&amp;kind={{ kind }}{% endif %}">Add a reading</a>{% endif %}
+{% endblock %}
+{% block content %}
+<nav class="tabs" aria-label="Meter">
+  <a href="{% url 'utilities:readings' property.pk %}"{% if not kind %} class="active" aria-current="page"{% endif %}>All meters</a>
+  {% for value, label in kinds %}
+    <a href="{% url 'utilities:readings' property.pk %}?kind={{ value }}"{% if kind == value %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<section class="card flush" aria-label="Readings">
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Meter</th>
+            <th scope="col" class="num">Reading</th>
+            <th scope="col">Usage since previous</th>
+            <th scope="col">Photo</th>
+            <th scope="col">Notes</th>
+            {% if can_edit %}<th scope="col"><span class="sr-only">Actions</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td data-label="Date" class="nowrap">{{ row.reading.read_on|date:"j M Y" }}</td>
+              <td data-label="Meter">{{ row.reading.get_kind_display }}</td>
+              <td data-label="Reading" class="num">{{ row.reading.reading|floatformat:"-2" }} {{ row.reading.unit }}</td>
+              <td data-label="Usage since previous">
+                {% if row.looks_wrong %}{% badge "failed" "Lower than the previous reading" %}
+                {% elif row.usage is not None %}{{ row.usage|floatformat:"-2" }} {{ row.reading.unit }} in {{ row.days }} day{{ row.days|pluralize }}{% if row.per_day is not None %} <span class="muted small">({{ row.per_day }} a day)</span>{% endif %}
+                {% else %}<span class="muted">First reading</span>{% endif %}
+              </td>
+              <td data-label="Photo">{% if row.reading.photo %}<a href="{% url 'utilities:reading_photo' row.reading.pk %}">View photo</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td data-label="Notes">{{ row.reading.notes|default:"" }}{% if row.reading.taken_by %}<div class="small muted">By {{ row.reading.taken_by }}</div>{% endif %}</td>
+              {% if can_edit %}
+                <td data-label="">
+                  <form method="post" action="{% url 'utilities:reading_delete' row.reading.pk %}">
+                    {% csrf_token %}
+                    <button class="btn small danger" type="submit" data-confirm="Delete this reading?">Delete<span class="sr-only"> the {{ row.reading.get_kind_display|lower }} reading of {{ row.reading.read_on|date:"j M Y" }}</span></button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No readings yet</h3>
+      <p>Record a reading at move-in, move-out and whenever a bill arrives, ideally with a photo of the meter.</p>
+      {% if can_edit %}<a class="btn primary" href="{% url 'utilities:reading_create' %}?property={{ property.pk }}">Add a reading</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

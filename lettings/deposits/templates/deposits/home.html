@@ -1,0 +1,136 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .filters { align-items: flex-end; }
+  .filters .field { min-width: 160px; }
+</style>
+{% endblock %}
+{% block page_title %}Deposits{% endblock %}
+{% block content %}
+{% if not has_any %}
+  <div class="card empty">
+    <h3>No deposits yet</h3>
+    <p>Deposits appear here when a tenancy with a deposit is activated. Each tenant's deposit share is tracked from the moment it's due until it's returned.</p>
+    <a class="btn primary" href="{% url 'tenancies:list' %}">Go to tenancies</a>
+  </div>
+{% else %}
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat">
+    <div class="label">Deposits held</div>
+    <div class="value">{{ stats.held|eur }}</div>
+    <div class="sub">for {{ stats.held_count }} tenant{{ stats.held_count|pluralize }}</div>
+  </div>
+  <div class="card stat{% if stats.awaiting_count %} bad{% endif %}">
+    <div class="label">Not yet paid</div>
+    <div class="value">{{ stats.awaiting_amount|eur }}</div>
+    <div class="sub">{{ stats.awaiting_count }} deposit{{ stats.awaiting_count|pluralize }} awaiting payment</div>
+  </div>
+  <div class="card stat">
+    <div class="label">To return soon</div>
+    <div class="value">{{ queue|length }}</div>
+    <div class="sub">ending in the next {{ queue_days }} days or ended</div>
+  </div>
+  <div class="card stat{% if stats.disputed %} bad{% endif %}">
+    <div class="label">Disputed</div>
+    <div class="value">{{ stats.disputed }}</div>
+    <div class="sub">referred to the RTB or in discussion</div>
+  </div>
+</div>
+
+{% if queue %}
+<section class="card flush mb-2" aria-labelledby="queue-head">
+  <div class="card-head">
+    <h2 id="queue-head">End of term: deposits to return</h2>
+    <span class="muted small">Return deposits promptly, with itemised deductions and evidence.</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Tenant</th>
+          <th scope="col">House</th>
+          <th scope="col">Tenancy</th>
+          <th scope="col" class="num">Held</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in queue %}
+          <tr>
+            <td data-label="Tenant"><a class="row-link" href="{% url 'deposits:detail' row.member.pk %}">{{ row.member.tenant.full_name }}</a></td>
+            <td data-label="House">{{ row.member.tenancy.property.name }}{% if row.member.room %}<div class="small muted">{{ row.member.room.name }}</div>{% endif %}</td>
+            <td data-label="Tenancy">{% if row.needs_action_now %}{% badge "overdue" row.label %}{% else %}{{ row.label }}{% endif %}<div class="small muted">{{ row.leaves_on|date:"j M Y" }}</div></td>
+            <td data-label="Held" class="num">{{ row.position.held|eur }}</td>
+            <td data-label="Status">{% badge row.position.badge_key row.position.status_label %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<form method="get" class="card mb-2" aria-label="Filter deposits">
+  <div class="row filters">
+    <div class="field"><label for="{{ filters.property.id_for_label }}">House</label>{{ filters.property }}</div>
+    <div class="field"><label for="{{ filters.status.id_for_label }}">Status</label>{{ filters.status }}</div>
+    <div class="field"><label for="{{ filters.year.id_for_label }}">Academic year</label>{{ filters.year }}</div>
+    <div class="row">
+      <button class="btn" type="submit">Filter</button>
+      {% if is_filtered %}<a href="{% url 'deposits:home' %}">Clear filters</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<section class="card flush" aria-labelledby="register-head">
+  <div class="card-head"><h2 id="register-head">Deposit register</h2><span class="muted small">{{ rows|length }} deposit{{ rows|length|pluralize }}</span></div>
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead>
+          <tr>
+            <th scope="col">Tenant</th>
+            <th scope="col">House</th>
+            <th scope="col" class="num">Due</th>
+            <th scope="col" class="num">Received</th>
+            <th scope="col" class="num">Held</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td data-label="Tenant">
+                <a class="row-link" href="{% url 'deposits:detail' row.member.pk %}">{{ row.member.tenant.full_name }}</a>
+                <div class="small muted">{{ row.member.tenancy.academic_year|default:row.member.tenancy.start_date.year }}</div>
+              </td>
+              <td data-label="House">{{ row.member.tenancy.property.name }}{% if row.member.room %}<div class="small muted">{{ row.member.room.name }}</div>{% endif %}</td>
+              <td data-label="Due" class="num">{{ row.due|eur }}</td>
+              <td data-label="Received" class="num">{{ row.paid|eur }}</td>
+              <td data-label="Held" class="num">{{ row.held|eur }}</td>
+              <td data-label="Status">{% badge row.badge_key row.status_label %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Total</td>
+            <td class="num" data-label="Due">{{ totals.due|eur }}</td>
+            <td class="num" data-label="Received">{{ totals.paid|eur }}</td>
+            <td class="num" data-label="Held">{{ totals.held|eur }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No deposits match these filters</h3>
+      <p><a href="{% url 'deposits:home' %}">Clear the filters</a> to see the whole register.</p>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

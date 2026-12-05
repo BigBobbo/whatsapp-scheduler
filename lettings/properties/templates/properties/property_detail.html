@@ -1,0 +1,181 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .grid + .card, .grid + .grid { margin-top: 16px; }
+  .inline-form { display: inline; }
+  .table th.group-heading { background: var(--surface-2); color: var(--ink); font-size: 0.86rem; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'properties:list' %}">Properties</a> › {{ prop.name }}</nav>
+{% endblock %}
+{% block page_title %}{{ prop.name }}{% if not prop.is_active %} {% badge "archived" "Archived" %}{% endif %}{% endblock %}
+{% block page_actions %}
+  {% if can_edit and prop.is_active %}
+    <a class="btn primary" href="{% url 'tenancies:create' %}?property={{ prop.pk }}">New tenancy</a>
+    <a class="btn" href="{% url 'properties:edit' prop.pk %}">Edit details and rooms</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not prop.is_active %}
+  <div class="callout mb-2">
+    <p class="mb-0">This property is archived. Its history is kept, but it doesn't appear in your lists or new tenancies.</p>
+    {% if can_edit %}
+      <form method="post" action="{% url 'properties:restore' prop.pk %}" class="mt-1">{% csrf_token %}
+        <button class="btn small" type="submit">Restore {{ prop.name }}</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="grid grid-3">
+  <div class="card stat">
+    <div class="label">Living there today</div>
+    <div class="value">{{ summary.occupied }}/{{ summary.rooms }}</div>
+    <div class="sub">{% if summary.rooms %}{{ summary.occupancy_percent }}% of rooms let{% else %}No rooms added yet{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Rent roll</div>
+    <div class="value">{{ summary.rent_roll|eur }}</div>
+    <div class="sub">a month, from current tenants</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Tenancies</div>
+    <div class="value">{{ groups.current|length }}</div>
+    <div class="sub">current · {{ groups.upcoming|length }} upcoming</div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <section class="card" aria-labelledby="address-heading">
+    <h2 id="address-heading">Address</h2>
+    <dl class="kv">
+      <dt>Address</dt><dd>{{ prop.full_address }}</dd>
+      <dt>Eircode</dt><dd>{{ prop.eircode|default:"—" }}</dd>
+      <dt>BER rating</dt><dd>{% if prop.ber_rating %}{{ prop.get_ber_rating_display }}{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      <dt>BER certificate</dt><dd>{% if prop.ber_number %}<span class="mono">{{ prop.ber_number }}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      {% if prop.notes %}<dt>Notes</dt><dd>{{ prop.notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="links-heading">
+    <h2 id="links-heading">Quick links</h2>
+    <ul class="list">
+      {% if can_edit and prop.is_active %}<li><a href="{% url 'tenancies:create' %}?property={{ prop.pk }}">Set up a tenancy for this house</a></li>{% endif %}
+      <li><a href="{% url 'tenancies:list' %}?property={{ prop.pk }}">All tenancies here</a></li>
+      {% if can_edit %}<li><a href="{% url 'properties:edit' prop.pk %}">Edit details and rooms</a></li>{% endif %}
+      {% if can_edit and prop.is_active %}
+        <li>
+          {% if has_live_tenancies %}
+            <span class="muted small">To archive this property, end or cancel its current and upcoming tenancies first.</span>
+          {% else %}
+            <form method="post" action="{% url 'properties:archive' prop.pk %}" class="inline-form" data-confirm="Archive {{ prop.name }}? You can restore it later.">{% csrf_token %}
+              <button class="link" type="submit">Archive this property</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endif %}
+      {% if can_edit and can_delete %}<li><a href="{% url 'properties:delete' prop.pk %}" class="small">Delete this property</a></li>{% endif %}
+    </ul>
+  </section>
+</div>
+
+<section class="card flush mt-2" aria-labelledby="rooms-heading">
+  <div class="card-head"><h2 id="rooms-heading">Rooms</h2>{% if can_edit and prop.is_active %}<a class="btn small" href="{% url 'properties:edit' prop.pk %}">Add or change rooms</a>{% endif %}</div>
+  {% if rooms %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Room</th>
+          <th scope="col">Living there now</th>
+          <th scope="col" class="num">Rent</th>
+          <th scope="col">Next</th>
+          <th scope="col" class="num">Default rent a month</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rooms %}
+        <tr>
+          <td data-label="Room">
+            <strong>{{ r.room.name }}</strong>{% if r.room.is_ensuite %} <span class="badge badge-info">En-suite</span>{% endif %}
+            {% if r.room.description %}<div class="muted small">{{ r.room.description }}</div>{% endif %}
+          </td>
+          <td data-label="Living there now">
+            <div>
+            {% for m in r.occupants %}
+              <div><a href="{% url 'tenancies:tenant_detail' m.tenant.pk %}">{{ m.tenant.full_name }}</a> <span class="muted small">until {{ m.end_date|date:"j M Y" }}</span></div>
+            {% empty %}
+              <span class="muted">Vacant</span>
+            {% endfor %}
+            </div>
+          </td>
+          <td data-label="Rent" class="num">
+            <div>{% for m in r.occupants %}<div>{{ m.rent_share|eur }} <span class="muted small">{{ m.tenancy.get_rent_frequency_display|lower }}</span></div>{% empty %}—{% endfor %}</div>
+          </td>
+          <td data-label="Next">
+            <div>
+            {% for m in r.upcoming %}
+              <div><a href="{% url 'tenancies:detail' m.tenancy_id %}">{{ m.tenant.full_name }}</a> <span class="muted small">from {{ m.start_date|date:"j M Y" }}</span></div>
+            {% empty %}
+              <span class="muted">—</span>
+            {% endfor %}
+            </div>
+          </td>
+          <td data-label="Default rent a month" class="num">{{ r.room.default_monthly_rent|eur }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No rooms yet</h3>
+    <p>Add the bedrooms you let so you can assign tenants to them.</p>
+    {% if can_edit and prop.is_active %}<a class="btn primary" href="{% url 'properties:edit' prop.pk %}">Add rooms</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if unassigned %}
+    <p class="small muted" style="padding: 0 20px 16px">Also living here, with no room set:
+      {% for m in unassigned %}<a href="{% url 'tenancies:tenant_detail' m.tenant.pk %}">{{ m.tenant.full_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+    </p>
+  {% endif %}
+  {% if archived_rooms %}
+    <div class="small muted" style="padding: 0 20px 16px">
+      Archived rooms:
+      {% for room in archived_rooms %}
+        {{ room.name }}{% if can_edit %} <form method="post" action="{% url 'properties:room_restore' prop.pk room.pk %}" class="inline-form">{% csrf_token %}<button class="link" type="submit">restore<span class="sr-only"> {{ room.name }}</span></button></form>{% endif %}{% if not forloop.last %} · {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<section class="card flush" aria-labelledby="tenancies-heading">
+  <div class="card-head"><h2 id="tenancies-heading">Tenancies</h2><a class="small" href="{% url 'tenancies:list' %}?property={{ prop.pk }}">See all</a></div>
+  {% if groups.current or groups.upcoming or groups.past %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Tenancy</th>
+          <th scope="col">When</th>
+          <th scope="col">Tenants</th>
+          <th scope="col" class="num">Rent</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      {% include "properties/_tenancy_rows.html" with heading="Current" tenancies=groups.current %}
+      {% include "properties/_tenancy_rows.html" with heading="Upcoming" tenancies=groups.upcoming %}
+      {% include "properties/_tenancy_rows.html" with heading="Past" tenancies=groups.past %}
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No tenancies yet</h3>
+    <p>Set up a joint lease for the whole house, or individual room leases.</p>
+    {% if can_edit and prop.is_active %}<a class="btn primary" href="{% url 'tenancies:create' %}?property={{ prop.pk }}">New tenancy</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if groups.cancelled %}<p class="small muted" style="padding: 0 20px 16px">{{ groups.cancelled|length }} cancelled tenanc{{ groups.cancelled|length|pluralize:"y,ies" }} not shown. <a href="{% url 'tenancies:list' %}?property={{ prop.pk }}&amp;status=cancelled">Show cancelled</a></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Rent and payments">
+  <a href="{% url 'ledger:overview' %}"{% if active_tab == "overview" %} class="active" aria-current="page"{% endif %}>Monthly rent</a>
+  <a href="{% url 'ledger:arrears' %}"{% if active_tab == "arrears" %} class="active" aria-current="page"{% endif %}>Arrears</a>
+  <a href="{% url 'ledger:payments' %}"{% if active_tab == "payments" %} class="active" aria-current="page"{% endif %}>Payments</a>
+</nav>

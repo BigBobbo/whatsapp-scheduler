@@ -1,0 +1,53 @@
+{% comment %}
+Statement of rent paid in a calendar year, for the Rent Tax Credit (HTML fragment).
+Context: ledger.pdf.rent_certificate_context(member, year).
+Included by the landlord page, the PDF (ledger/pdf/rent_certificate.html) and the tenant portal.
+{% endcomment %}
+<div class="doc" role="article" aria-label="Statement of rent paid in {{ year }}">
+  <table class="doc-header" role="presentation">
+    <tr>
+      <td class="doc-from">
+        <div class="doc-org">{{ organisation.name }}</div>
+        {% if organisation.address %}<div class="doc-muted">{{ organisation.address|linebreaksbr }}</div>{% endif %}
+        {% if organisation.contact_email %}<div class="doc-muted">{{ organisation.contact_email }}</div>{% endif %}
+        {% if organisation.contact_phone %}<div class="doc-muted">{{ organisation.contact_phone }}</div>{% endif %}
+      </td>
+      <td class="doc-right">
+        <div class="doc-title">Rent paid in {{ year }}</div>
+        <div>Statement for the Rent Tax Credit</div>
+        <div class="doc-muted">Issued {{ issued_on|date:"j F Y" }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <p class="doc-intro">This statement confirms the rent paid in {{ year }} for the tenancy below.</p>
+
+  <table class="doc-details">
+    <tr>
+      <th scope="row">Landlord</th>
+      <td>{{ organisation.name }}<br>{% if organisation.address %}{{ organisation.address|linebreaksbr }}{% else %}<span class="doc-muted">Address not recorded</span>{% endif %}</td>
+    </tr>
+    <tr><th scope="row">Tenant</th><td>{{ tenant.full_name }}</td></tr>
+    <tr><th scope="row">Rented property</th><td>{{ property.full_address }}{% if room %} ({{ room.name }}){% endif %}</td></tr>
+    <tr><th scope="row">RTB tenancy registration number</th><td>{{ tenancy.rtb_registration_number|default:"Not recorded" }}</td></tr>
+    <tr><th scope="row">Tenancy</th><td>{{ member.start_date|date:"j F Y" }} to {{ member.end_date|date:"j F Y" }}</td></tr>
+    <tr><th scope="row">Rent paid in {{ year }}</th><td class="doc-total">{{ summary.total|eur }}</td></tr>
+  </table>
+
+  <table class="doc-lines">
+    <thead>
+      <tr><th scope="col" class="doc-desc">Month received</th><th scope="col" class="doc-num">Rent paid</th></tr>
+    </thead>
+    <tbody>
+      {% for month, amount in summary.months %}
+      <tr><td class="doc-desc">{{ month|date:"F Y" }}</td><td class="doc-num">{% if amount %}{{ amount|eur }}{% else %}–{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td class="doc-desc">Total for {{ year }}</td><td class="doc-num">{{ summary.total|eur }}</td></tr>
+    </tfoot>
+  </table>
+
+  <p class="doc-note">Rent only: deposits, utility bills and other charges are not included. Each payment is counted in the month it was received{% if summary.first_period %}, and together they paid rent for {{ summary.first_period|date:"j M Y" }} to {{ summary.last_period|date:"j M Y" }}{% endif %}.</p>
+  <p class="doc-note">Tenants, or a parent paying rent for a student, can use this statement when claiming the Rent Tax Credit from Revenue.</p>
+</div>

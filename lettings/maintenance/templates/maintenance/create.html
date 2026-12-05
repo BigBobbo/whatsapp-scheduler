@@ -1,0 +1,33 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'maintenance:home' %}">Maintenance</a> › New request</nav>{% endblock %}
+{% block page_title %}Log a maintenance request{% endblock %}
+{% block content %}
+<div class="card form">
+  <p class="muted">Log a problem on behalf of a house, for example after a tenant rings you. Tenants can also report problems themselves in their portal.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="form-grid">
+      <div class="field">{{ form.property.as_field_group }}</div>
+      <div class="field">{{ form.room.as_field_group }}</div>
+      <div class="field full">{{ form.title.as_field_group }}</div>
+      <div class="field full">{{ form.description.as_field_group }}</div>
+      <div class="field">{{ form.category.as_field_group }}</div>
+      <div class="field">{{ form.urgent_issue.as_field_group }}</div>
+      <div class="field">{{ form.priority.as_field_group }}</div>
+      <div class="field">{{ form.reported_by_tenant.as_field_group }}</div>
+      <div class="field full">{{ form.assigned_to.as_field_group }}</div>
+      <div class="field full">{{ form.photos.as_field_group }}</div>
+      <div class="full stack">
+        {% include "maintenance/_checkbox.html" with field=form.access_permission %}
+        {% include "maintenance/_checkbox.html" with field=form.shared_with_house %}
+        {% include "maintenance/_checkbox.html" with field=form.notify_tenants %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Log request</button>
+      <a class="btn" href="{% url 'maintenance:home' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

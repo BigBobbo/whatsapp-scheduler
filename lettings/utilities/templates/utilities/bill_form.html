@@ -1,0 +1,46 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'utilities:home' %}">Utilities</a>
+  {% if bill %} › <a href="{% url 'utilities:bill_detail' bill.pk %}">{{ bill.get_kind_display }} · {{ bill.period_label }}</a>{% endif %}
+</nav>
+{% endblock %}
+{% block page_title %}{% if bill %}Edit bill{% else %}Add a bill{% endif %}{% endblock %}
+{% block content %}
+{% if not has_properties %}
+  <div class="card empty">
+    <h3>Add a house first</h3>
+    <p>Every bill belongs to a house. Add your properties, then come back to record bills.</p>
+    <a class="btn primary" href="{% url 'properties:list' %}">Go to properties</a>
+  </div>
+{% else %}
+<div class="card form">
+  {% if bill and bill.is_recharged %}
+    <p class="callout small">This bill has been recharged to tenants, so its amounts, dates and split are locked. You can still upload a copy of the bill or change the notes.</p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+      <div class="field full">{{ form.property.as_field_group }}</div>
+      <div class="field">{{ form.kind.as_field_group }}</div>
+      <div class="field">{{ form.supplier.as_field_group }}</div>
+      <div class="field">{{ form.period_start.as_field_group }}</div>
+      <div class="field">{{ form.period_end.as_field_group }}</div>
+      <div class="field">{{ form.amount.as_field_group }}</div>
+      <div class="field">{{ form.account_number.as_field_group }}</div>
+      <div class="field">{{ form.issued_on.as_field_group }}</div>
+      <div class="field">{{ form.due_date.as_field_group }}</div>
+      <div class="field full">{{ form.split_method.as_field_group }}</div>
+      <div class="field full">{{ form.document.as_field_group }}</div>
+      <div class="field full">{{ form.notes.as_field_group }}</div>
+    </div>
+    <p class="small muted mt-2">Recharge at cost only (CRU rules): tenants can't be charged more than the supplier charged you.</p>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">{% if bill %}Save changes{% else %}Save and preview the split{% endif %}</button>
+      <a class="btn ghost" href="{% if bill %}{% url 'utilities:bill_detail' bill.pk %}{% else %}{% url 'utilities:home' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

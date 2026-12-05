@@ -1,0 +1,205 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › Statement</nav>{% endblock %}
+{% block page_title %}{{ member.tenant.full_name }}{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}
+    <a class="btn primary" href="{% url 'ledger:payment_create' %}?member={{ member.pk }}">Record payment</a>
+    <a class="btn" href="{% url 'ledger:charge_create' member.pk %}">Add charge</a>
+  {% endif %}
+  <a class="btn" href="{% url 'ledger:rent_certificate' member.pk %}?year={{ certificate_year }}">Rent paid statement</a>
+  {% if message_url and can_edit %}<a class="btn" href="{{ message_url }}">Send message</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-2">
+  <div class="card stat{% if balance.outstanding > 0 %} bad{% else %} ok{% endif %}">
+    <div class="label">Owed now</div>
+    <div class="value">{{ balance.outstanding|eur }}</div>
+    <div class="sub">{% if balance.days_overdue %}{{ balance.days_overdue }} day{{ balance.days_overdue|pluralize }} overdue{% elif balance.outstanding > 0 %}Due today{% else %}Up to date{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Paid so far</div>
+    <div class="value">{{ balance.paid|eur }}</div>
+    <div class="sub">of {{ balance.charged|eur }} due to date</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Unallocated credit</div>
+    <div class="value">{{ balance.credit|eur }}</div>
+    <div class="sub">{% if balance.paid_ahead %}Plus {{ balance.paid_ahead|eur }} paid ahead{% else %}Money not yet put towards a charge{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Next charge</div>
+    {% if balance.next_charge %}
+      <div class="value">{{ balance.next_charge.amount_outstanding|eur }}</div>
+      <div class="sub">{{ balance.next_charge.description }}, due {{ balance.next_charge.due_date|date:"j M Y" }}</div>
+    {% else %}
+      <div class="value">—</div>
+      <div class="sub">Nothing else to pay</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-2">
+  <dl class="kv">
+    <dt>Property</dt>
+    <dd>{{ tenancy.property.name }}{% if member.room %} · {{ member.room.name }}{% endif %}</dd>
+    <dt>Tenancy</dt>
+    <dd>{{ tenancy.get_kind_display }}, {{ member.start_date|date:"j M Y" }} to {{ member.end_date|date:"j M Y" }} {% badge tenancy.status tenancy.get_status_display %}{% if tenancy_url %} · <a href="{{ tenancy_url }}">View tenancy</a>{% endif %}</dd>
+    <dt>Rent</dt>
+    <dd>{{ member.rent_share|eur }} {% if tenancy.rent_frequency == "monthly" %}a month{% elif tenancy.rent_frequency == "weekly" %}a week{% else %}in total, paid in instalments{% endif %}{% if is_custom %} · <a href="{% url 'ledger:instalments' tenancy.pk %}">Instalment plan</a>{% endif %}</dd>
+    <dt>Payment reference</dt>
+    <dd><span class="code-box">{{ member.payment_reference }}</span> <button class="btn small" type="button" data-copy="{{ member.payment_reference }}">Copy</button></dd>
+  </dl>
+</div>
+
+<section class="card flush" aria-labelledby="statement-heading">
+  <div class="card-head">
+    <h2 id="statement-heading">Statement</h2>
+    <span class="meta">Every charge and payment, oldest first. Greyed-out lines aren't due yet.</span>
+  </div>
+  {% if lines %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Statement for {{ member.tenant.full_name }} with running balance</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Details</th>
+          <th scope="col" class="num">Charged</th>
+          <th scope="col" class="num">Paid</th>
+          <th scope="col" class="num">Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in lines %}
+        <tr{% if line.upcoming %} class="upcoming"{% endif %}>
+          <td data-label="Date" class="nowrap">{{ line.date|date:"j M Y" }}</td>
+          <td data-label="Details">
+            {% if line.kind == "payment" %}<a href="{% url 'ledger:payment_detail' line.object.pk %}">{{ line.description }}</a>
+            {% elif line.kind == "paid_by" or line.kind == "paid_for" %}<a href="{% url 'ledger:payment_detail' line.object.payment_id %}">{{ line.description }}</a>
+            {% else %}{{ line.description }}{% endif %}
+            {% if line.upcoming %}<span class="sr-only">(not due yet)</span>{% endif %}
+          </td>
+          <td data-label="Charged" class="num">{% if line.debit %}{{ line.debit|eur }}{% endif %}</td>
+          <td data-label="Paid" class="num">{% if line.credit %}{{ line.credit|eur }}{% endif %}</td>
+          <td data-label="Balance" class="num">{{ line.abs_balance|eur }}{% if line.balance < 0 %} <span class="small">in credit</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>Nothing on this statement yet</h3>
+    <p>Charges appear when the tenancy is activated{% if is_custom %} or when you add instalments{% endif %}.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card flush" aria-labelledby="charges-heading" id="charges">
+  <div class="card-head">
+    <h2 id="charges-heading">Charges</h2>
+    {% if can_edit %}<a class="btn small" href="{% url 'ledger:charge_create' member.pk %}">Add charge</a>{% endif %}
+  </div>
+  {% if charges %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Charges for {{ member.tenant.full_name }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Due</th>
+          <th scope="col">Charge</th>
+          <th scope="col" class="num">Amount</th>
+          <th scope="col" class="num">Paid</th>
+          <th scope="col" class="num">Outstanding</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for charge in charges %}
+        <tr>
+          <td data-label="Due" class="nowrap">{{ charge.due_date|date:"j M Y" }}</td>
+          <td data-label="Charge">
+            {{ charge.description }}
+            <div class="muted small">{{ charge.get_kind_display }}{% if charge.is_waived %} · Waived{% if charge.waived_by %} by {{ charge.waived_by }}{% endif %}{% if charge.waived_at %} on {{ charge.waived_at|date:"j M Y" }}{% endif %}{% if charge.waived_reason %}: “{{ charge.waived_reason }}”{% endif %}{% endif %}</div>
+          </td>
+          <td data-label="Amount" class="num">{{ charge.amount|eur }}</td>
+          <td data-label="Paid" class="num">{{ charge.amount_paid|eur }}</td>
+          <td data-label="Outstanding" class="num">{{ charge.amount_outstanding|eur }}</td>
+          <td data-label="Status">{% badge charge.status %}</td>
+          <td data-label="Actions">
+            {% if can_edit %}
+            <div class="actions-cell">
+              {% if charge.is_waived %}
+                <form method="post" action="{% url 'ledger:charge_reinstate' charge.pk %}" data-confirm="Reinstate this charge? {{ member.tenant.first_name }} will owe it again.">{% csrf_token %}<button class="btn small" type="submit">Reinstate</button></form>
+              {% else %}
+                <a class="btn small" href="{% url 'ledger:charge_waive' charge.pk %}">Waive</a>
+              {% endif %}
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p>No charges yet.</p></div>
+  {% endif %}
+</section>
+
+<section class="card flush" aria-labelledby="payments-heading" id="payments">
+  <div class="card-head">
+    <h2 id="payments-heading">Payments</h2>
+    <a class="small" href="{% url 'ledger:payments' %}?member={{ member.pk }}">Search these payments</a>
+  </div>
+  {% if payments %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Payments from {{ member.tenant.full_name }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Received</th>
+          <th scope="col" class="num">Amount</th>
+          <th scope="col">Method</th>
+          <th scope="col">Reference</th>
+          <th scope="col">Paid towards</th>
+          <th scope="col" class="num">Unallocated</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td data-label="Received" class="nowrap"><a class="row-link" href="{% url 'ledger:payment_detail' payment.pk %}">{{ payment.received_on|date:"j M Y" }}</a></td>
+          <td data-label="Amount" class="num">{{ payment.amount|eur }}</td>
+          <td data-label="Method">{{ payment.get_method_display }}</td>
+          <td data-label="Reference">{{ payment.reference|default:"—" }}</td>
+          <td data-label="Paid towards">
+            {% for allocation in payment.allocations.all %}
+              <div class="small">{{ allocation.charge.description }}{% if allocation.charge.member_id != member.pk %} ({{ allocation.charge.member.tenant.full_name }}){% endif %}: {{ allocation.amount|eur }}</div>
+            {% empty %}<span class="muted">Not allocated</span>{% endfor %}
+          </td>
+          <td data-label="Unallocated" class="num">{% if payment.unallocated_total > 0 %}{{ payment.unallocated_total|eur }}{% else %}—{% endif %}</td>
+          <td data-label="Actions">
+            <div class="actions-cell">
+              <a class="btn small" href="{% url 'ledger:receipt' payment.pk %}">Receipt</a>
+              {% if can_edit and payment.allocated_total > 0 %}
+              <form method="post" action="{% url 'ledger:payment_unallocate' payment.pk %}" data-confirm="Unallocate this payment? The charges it paid will show as unpaid until you allocate it again.">{% csrf_token %}<button class="btn small" type="submit">Unallocate</button></form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>No payments from {{ member.tenant.first_name }} yet.</p>
+    {% if can_edit %}<a class="btn" href="{% url 'ledger:payment_create' %}?member={{ member.pk }}">Record a payment</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

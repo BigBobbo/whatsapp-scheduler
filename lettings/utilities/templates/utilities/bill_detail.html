@@ -1,0 +1,220 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card, .grid > .card + .callout { margin-top: 0; }
+  .share-input input { max-width: 9rem; margin-left: auto; text-align: right; }
+  .card-foot { padding: 14px 20px 18px; border-top: 1px solid var(--line); }
+  .card-foot .form-actions { margin-top: 10px; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'utilities:home' %}">Utilities</a> › {{ bill.property.name }}</nav>
+{% endblock %}
+{% block page_title %}{{ bill.get_kind_display }} · {{ bill.period_label }}{% endblock %}
+{% block page_actions %}
+  {% if bill.document %}<a class="btn" href="{% url 'utilities:bill_document' bill.pk %}">View the bill</a>{% endif %}
+  {% if can_edit and not bill.is_cancelled %}<a class="btn" href="{% url 'utilities:bill_edit' bill.pk %}">Edit</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="bill-facts">
+    <div class="card-head"><h2 id="bill-facts">{{ bill.property.name }}</h2>{% badge bill.badge_key bill.badge_label %}</div>
+    <dl class="kv">
+      <dt>Supplier</dt><dd>{{ bill.supplier|default:"—" }}</dd>
+      {% if bill.account_number %}<dt>Account number</dt><dd class="mono">{{ bill.account_number }}</dd>{% endif %}
+      <dt>Period</dt><dd>{{ bill.period_start|date:"j M Y" }} – {{ bill.period_end|date:"j M Y" }} <span class="muted">({{ bill.period_days }} days)</span></dd>
+      <dt>Bill total</dt><dd>{{ bill.amount|eur }}</dd>
+      {% if bill.issued_on %}<dt>Bill date</dt><dd>{{ bill.issued_on|date:"j M Y" }}</dd>{% endif %}
+      {% if not bill.landlord_pays %}<dt>Due from tenants</dt><dd>{{ bill.due_date|date:"j M Y"|default:"—" }}</dd>{% endif %}
+      <dt>Split</dt><dd>{{ bill.get_split_method_display }}</dd>
+      <dt>Copy of the bill</dt>
+      <dd>{% if bill.document %}<a href="{% url 'utilities:bill_document' bill.pk %}">View or download</a>{% else %}<span class="muted">Not uploaded yet</span>{% endif %}</dd>
+      {% if bill.created_by %}<dt>Added by</dt><dd>{{ bill.created_by }}, {{ bill.created_at|date:"j M Y" }}</dd>{% endif %}
+    </dl>
+    {% if bill.notes %}<p class="mt-2 mb-0">{{ bill.notes|linebreaksbr }}</p>{% endif %}
+  </section>
+
+  <section class="callout" aria-labelledby="cru-note">
+    <h2 id="cru-note">Recharge at cost only (CRU rules)</h2>
+    <p>When you pay a utility bill and pass it on to tenants, you can only charge what the supplier charged you: no mark-up, no extra fees.</p>
+    <p class="mb-0">{% if bill.document %}Tenants can see this bill in their portal once it's recharged.{% else %}Upload a copy of the bill so tenants can check it; they'll see it in their portal.{% endif %}
+      {% if bill.kind == "electricity" %}On prepay meters (PrepayPower, Pinergy, pay-as-you-go) tenants usually top up themselves, so take meter readings at move-in and move-out instead.{% endif %}</p>
+  </section>
+</div>
+
+{% if overlaps %}
+  <div class="alert warning mt-2" role="note">
+    Check this isn't a duplicate: {{ bill.property.name }} also has
+    {% for other in overlaps %}<a href="{% url 'utilities:bill_detail' other.pk %}">{{ other.get_kind_display|lower }} {{ other.period_label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+  </div>
+{% endif %}
+
+<section class="card flush mt-2" aria-labelledby="split-head">
+  {% if bill.is_cancelled %}
+    <div class="card-head"><h2 id="split-head">Cancelled</h2></div>
+    <div class="empty">
+      <p>This bill is cancelled, so it isn't charged to anyone and doesn't count towards your totals.</p>
+      {% if can_edit %}
+        <form method="post" action="{% url 'utilities:bill_restore' bill.pk %}">{% csrf_token %}
+          <button class="btn" type="submit">Restore as a draft</button>
+        </form>
+      {% endif %}
+    </div>
+
+  {% elif bill.landlord_pays and bill.is_draft %}
+    <div class="card-head"><h2 id="split-head">Paid by you</h2></div>
+    <div class="empty">
+      <p>Bills are included for this house, so nobody is charged. This bill counts towards your costs for the year.</p>
+      {% if can_edit %}<p>Want to recharge it after all? <a href="{% url 'utilities:bill_edit' bill.pk %}">Change how it's split</a>.</p>{% endif %}
+    </div>
+
+  {% elif bill.is_draft %}
+    <div class="card-head">
+      <h2 id="split-head">Preview the split</h2>
+      <span class="muted small">{{ bill.get_split_method_display }}</span>
+    </div>
+    {% if not lines %}
+      <div class="empty">
+        <h3>Nobody to split this with</h3>
+        <p>No tenants lived in {{ bill.property.name }} between {{ bill.period_start|date:"j M Y" }} and {{ bill.period_end|date:"j M Y" }}. Check the tenancy dates, or mark the bill as paid by you.</p>
+        {% if can_edit %}<a class="btn" href="{% url 'utilities:bill_edit' bill.pk %}">Edit the bill</a>{% endif %}
+      </div>
+
+    {% elif split_form %}
+      <form method="post" action="{% url 'utilities:bill_recharge' bill.pk %}">
+        {% csrf_token %}
+        {% if split_form.non_field_errors %}<div class="alert error" role="alert" style="margin: 0 20px 12px">{{ split_form.non_field_errors }}</div>{% endif %}
+        <div class="table-wrap">
+          <table class="table responsive">
+            <thead>
+              <tr>
+                <th scope="col">Tenant</th>
+                <th scope="col">In the house</th>
+                <th scope="col" class="num">Share (€)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for line, field in split_form.rows %}
+                <tr>
+                  <td data-label="Tenant">{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</td>
+                  <td data-label="In the house">{{ line.days }} of {{ bill.period_days }} days</td>
+                  <td data-label="Share (€)" class="num share-input">
+                    <label class="sr-only" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% if can_edit %}{{ field }}{% else %}{{ line.amount|eur }}{% endif %}
+                    {{ field.errors }}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr><td colspan="2">Bill total</td><td class="num">{{ bill.amount|eur }}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="card-foot">
+          <p class="small muted mb-0">Shares can add up to less than the bill if you're covering part of it, but never more. Each share becomes a charge “{{ charge_description }}” due {{ bill.due_date|date:"j M Y" }}.</p>
+          {% if can_edit %}
+            <div class="form-actions">
+              <button class="btn primary" type="submit" data-confirm="Add these shares to the tenants' rent statements?">Recharge these amounts</button>
+              <button class="btn" type="submit" formaction="{% url 'utilities:bill_save_split' bill.pk %}">Save for later</button>
+            </div>
+          {% endif %}
+        </div>
+      </form>
+
+    {% else %}
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead>
+            <tr>
+              <th scope="col">Tenant</th>
+              <th scope="col">In the house</th>
+              <th scope="col" class="num">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in lines %}
+              <tr>
+                <td data-label="Tenant">{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</td>
+                <td data-label="In the house">{{ line.days }} of {{ bill.period_days }} days{% if line.days < bill.period_days %} <span class="muted small">({{ line.start|date:"j M" }} – {{ line.end|date:"j M" }})</span>{% endif %}</td>
+                <td data-label="Share" class="num">{{ line.amount|eur }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Total</td><td class="num">{{ split_total|eur }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="card-foot">
+        <p class="small muted mb-0">Each tenant gets a charge “{{ charge_description }}” on their rent statement, due {{ bill.due_date|date:"j M Y" }}. You can undo this until someone pays.</p>
+        {% if can_edit %}
+          <form method="post" action="{% url 'utilities:bill_recharge' bill.pk %}" class="form-actions">
+            {% csrf_token %}
+            <input type="hidden" name="split_token" value="{{ split_token }}">
+            <button class="btn primary" type="submit">Recharge {{ split_total|eur }} to {{ lines|length }} tenant{{ lines|length|pluralize }}</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div class="card-head">
+      <h2 id="split-head">Tenants' shares</h2>
+      <span class="muted small">Recharged {{ bill.recharged_at|date:"j M Y" }}</span>
+    </div>
+    {% if share_rows %}
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead>
+            <tr>
+              <th scope="col">Tenant</th>
+              <th scope="col" class="num">Share</th>
+              <th scope="col" class="num">Paid</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in share_rows %}
+              <tr>
+                <td data-label="Tenant">{{ row.share.member.tenant.full_name }}{% if row.share.member.room %}<div class="small muted">{{ row.share.member.room.name }}</div>{% endif %}</td>
+                <td data-label="Share" class="num">{{ row.share.amount|eur }}</td>
+                <td data-label="Paid" class="num">{{ row.paid|eur }}</td>
+                <td data-label="Status">{% if row.status %}{% badge row.status %}{% else %}<span class="muted">Not charged</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              <td class="num">{{ shares_total|eur }}</td>
+              <td class="num">{{ paid_total|eur }}</td>
+              <td>{% if outstanding_total %}{{ outstanding_total|eur }} to pay{% else %}All paid{% endif %}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    {% endif %}
+    <div class="card-foot">
+      {% if landlord_covers %}<p class="small mb-0">You're covering {{ landlord_covers|eur }} of this bill.</p>{% endif %}
+      {% if can_edit %}
+        {% if any_paid %}
+          <p class="small muted mb-0">Tenants have started paying, so this recharge can't be undone. To correct a share, waive or adjust the charge in Rent &amp; payments.</p>
+        {% else %}
+          <form method="post" action="{% url 'utilities:bill_undo' bill.pk %}" class="form-actions">
+            {% csrf_token %}
+            <button class="btn danger" type="submit" data-confirm="Remove these charges from the tenants' rent statements?">Undo recharge</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+{% if can_edit and bill.is_draft %}
+  <form method="post" action="{% url 'utilities:bill_cancel' bill.pk %}" class="mt-2">
+    {% csrf_token %}
+    <button class="btn danger small" type="submit" data-confirm="Cancel this bill? It won't be charged or counted.">Cancel this bill</button>
+  </form>
+{% endif %}
+{% endblock %}

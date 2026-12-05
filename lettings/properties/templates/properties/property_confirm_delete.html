@@ -1,0 +1,17 @@
+{% extends "landlord/base.html" %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'properties:list' %}">Properties</a> › <a href="{% url 'properties:detail' prop.pk %}">{{ prop.name }}</a></nav>
+{% endblock %}
+{% block page_title %}Delete {{ prop.name }}?{% endblock %}
+{% block content %}
+<div class="card form">
+  <p>{{ prop.name }} and its rooms will be deleted for good. It has no tenancies or other records, so nothing else is affected.</p>
+  <p class="muted">If you might let it again, you can keep it instead: it only appears where you use it.</p>
+  <form method="post">{% csrf_token %}
+    <div class="form-actions">
+      <button class="btn danger" type="submit">Delete property</button>
+      <a class="btn" href="{% url 'properties:detail' prop.pk %}">Keep it</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

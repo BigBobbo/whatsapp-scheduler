@@ -1,0 +1,10 @@
+{% autoescape off %}{{ update.author_name|default:"A tenant" }} added an update to "{{ job.title }}" at {{ job.location }}{% if job.is_urgent %} (urgent){% endif %}:
+
+{{ update.body }}
+
+Status: {{ job.get_status_display }}
+Open the request: {{ url }}
+
+--
+Sent by Lettings
+{% endautoescape %}

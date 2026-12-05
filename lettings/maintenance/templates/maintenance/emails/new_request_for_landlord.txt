@@ -1,0 +1,20 @@
+{% autoescape off %}{% if job.is_urgent %}URGENT{% if job.flag_reason %}: {{ job.flag_reason }}{% endif %}
+
+{% endif %}A tenant has reported a problem at {{ job.location }}.
+
+{{ job.title }}
+{% if job.description %}
+{{ job.description }}
+{% endif %}
+Category: {{ job.get_category_display }}
+Reported by: {{ job.reporter_name|default:"a tenant" }}{% if job.reported_by_tenant.phone %} ({{ job.reported_by_tenant.phone }}){% endif %}
+Access: {% if job.access_permission %}a contractor can go in when nobody is home{% else %}arrange a time with the tenant first{% endif %}
+{% if job.photos.exists %}Photos: {{ job.photos.count }}
+{% endif %}
+Open the request: {{ url }}
+{% if job.is_urgent %}
+Problems like this make a home unfit to live in. Under the Housing (Standards for Rented Houses) Regulations 2019 the house must have working heating, hot and cold water and safe electrics, so please arrange a repair as soon as you can and let the tenant know what happens next.
+{% endif %}
+--
+Sent by Lettings
+{% endautoescape %}

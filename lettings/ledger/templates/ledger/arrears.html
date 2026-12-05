@@ -1,0 +1,86 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block page_title %}Rent &amp; payments{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'ledger:payment_create' %}">Record payment</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% include "ledger/_tabs.html" %}
+
+<div class="grid grid-3 mb-2">
+  <div class="card stat{% if total > 0 %} bad{% endif %}">
+    <div class="label">Owed today</div>
+    <div class="value">{{ total|eur }}</div>
+    <div class="sub">{% if selected_property %}At {{ selected_property.name }}{% else %}Across all properties{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Tenants in arrears</div>
+    <div class="value">{{ rows|length }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Longest overdue</div>
+    <div class="value">{{ longest }} day{{ longest|pluralize }}</div>
+  </div>
+</div>
+
+<section class="card flush" aria-labelledby="arrears-heading">
+  <div class="card-head">
+    <h2 id="arrears-heading">Who owes rent</h2>
+    {% if properties %}
+    <form method="get" class="row">
+      <label class="sr-only" for="property-filter">Property</label>
+      <select id="property-filter" name="property">
+        <option value="">All properties</option>
+        {% for prop in properties %}<option value="{{ prop.pk }}"{% if selected_property and prop.pk == selected_property.pk %} selected{% endif %}>{{ prop.name }}</option>{% endfor %}
+      </select>
+      <button class="btn small" type="submit">Filter</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Tenants who owe money, most overdue first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tenant</th>
+          <th scope="col">House</th>
+          <th scope="col">Room</th>
+          <th scope="col" class="num">Owed</th>
+          <th scope="col">Oldest unpaid</th>
+          <th scope="col" class="num">Days overdue</th>
+          <th scope="col">Last payment</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}{% with balance=row.balance member=row.balance.member %}
+        <tr>
+          <td data-label="Tenant"><a class="row-link" href="{% url 'ledger:member_statement' member.pk %}">{{ member.tenant.full_name }}</a></td>
+          <td data-label="House">{{ member.tenancy.property.name }}</td>
+          <td data-label="Room">{{ member.room.name|default:"—" }}</td>
+          <td data-label="Owed" class="num">{{ balance.outstanding|eur }}</td>
+          <td data-label="Oldest unpaid" class="nowrap">{{ balance.oldest_unpaid_due|date:"j M Y" }}</td>
+          <td data-label="Days overdue" class="num">{% if balance.days_overdue %}{% badge "overdue" balance.days_overdue %}{% else %}{% badge "due" "Due today" %}{% endif %}</td>
+          <td data-label="Last payment" class="nowrap">{% if row.last_payment %}{{ row.last_payment|date:"j M Y" }}{% else %}<span class="muted">None yet</span>{% endif %}</td>
+          <td data-label="Actions">
+            <div class="actions-cell">
+              {% if can_edit %}<a class="btn small" href="{% url 'ledger:payment_create' %}?member={{ member.pk }}">Record payment</a>{% endif %}
+              <a class="btn small" href="{% url 'ledger:member_statement' member.pk %}">Statement</a>
+              {% if row.reminder_url and can_edit %}<a class="btn small" href="{{ row.reminder_url }}">Send reminder</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No arrears</h3>
+    <p>Everyone is up to date{% if selected_property %} at {{ selected_property.name }}{% endif %}. Payments you record or import from the bank keep this list current.</p>
+    {% if can_edit %}<a class="btn" href="{% url 'ledger:payment_create' %}">Record a payment</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

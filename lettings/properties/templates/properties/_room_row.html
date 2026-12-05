@@ -1,0 +1,29 @@
+<tr data-formset-row>
+  <td data-label="Order">
+    {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+    <label class="sr-only" for="{{ row.ORDER.id_for_label }}">Order</label>{{ row.ORDER }}
+    <span class="move" data-js-only hidden>
+      <button type="button" class="btn small ghost" data-move="up" aria-label="Move up">↑</button>
+      <button type="button" class="btn small ghost" data-move="down" aria-label="Move down">↓</button>
+    </span>
+    {{ row.ORDER.errors }}
+  </td>
+  <td data-label="Room name">
+    <label class="sr-only" for="{{ row.name.id_for_label }}">Room name</label>{{ row.name }}{{ row.name.errors }}
+    {{ row.non_field_errors }}
+  </td>
+  <td data-label="Description">
+    <label class="sr-only" for="{{ row.description.id_for_label }}">Description</label>{{ row.description }}{{ row.description.errors }}
+  </td>
+  <td data-label="En-suite">
+    <label class="sr-only" for="{{ row.is_ensuite.id_for_label }}">En-suite</label>{{ row.is_ensuite }}
+  </td>
+  <td data-label="Default rent a month (€)">
+    <label class="sr-only" for="{{ row.default_monthly_rent.id_for_label }}">Default rent a month in euro</label>{{ row.default_monthly_rent }}{{ row.default_monthly_rent.errors }}
+  </td>
+  <td data-label="Remove">
+    {% if row.instance.pk %}
+      <label class="check"><input type="checkbox" name="{{ row.DELETE.html_name }}" id="{{ row.DELETE.id_for_label }}"{% if row.DELETE.value %} checked{% endif %}><span>Remove<span class="sr-only"> {{ row.instance.name }}</span></span></label>
+    {% else %}<span class="muted small">New</span>{% endif %}
+  </td>
+</tr>

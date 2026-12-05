@@ -5,5 +5,5 @@ from . import views
 app_name = "dashboard"
 
 urlpatterns = [
-    path("", views.HomePlaceholder.as_view(), name="home"),
+    path("", views.HomeView.as_view(), name="home"),
 ]

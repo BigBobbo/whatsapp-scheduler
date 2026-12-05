@@ -1,0 +1,163 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .grid.align-start { align-items: start; }
+  .hero-figure { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .progress.lg { height: 12px; }
+  .list.padded > li { padding-left: 20px; padding-right: 20px; }
+  .list .who { display: flex; flex-direction: column; min-width: 0; }
+  .list .who a { font-weight: 600; text-decoration: none; color: var(--ink); }
+  .list .who a:hover { color: var(--brand); text-decoration: underline; }
+  .card-foot { padding: 12px 20px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+  .checklist { list-style: none; margin: 16px 0 0; padding: 0; }
+  .checklist li { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .checklist li:last-child { border-bottom: 0; }
+  .checklist li > div { flex: 1 1 220px; }
+  .checklist h3 { margin: 0 0 2px; }
+  .checklist p { margin: 0; }
+  .step-mark { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--surface-2); color: var(--muted); flex: none; }
+  .checklist li.done .step-mark { background: var(--ok-bg); color: var(--ok); }
+  .checklist li.done h3 { color: var(--muted); }
+  .attention-text { display: flex; flex-direction: column; gap: 2px; }
+</style>
+{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_actions %}
+  {% for action in quick_actions %}<a class="btn{% if action.primary %} primary{% endif %}" href="{{ action.url }}">{{ action.label }}</a>{% endfor %}
+{% endblock %}
+{% block content %}
+{% if not data.has_tenancies %}
+<section class="card" aria-labelledby="setup-heading">
+  <h2 id="setup-heading">Welcome to Lettings</h2>
+  <p class="muted mb-0">Three quick steps and you'll see who has paid, who owes rent and what's coming up.</p>
+  <ol class="checklist">
+    {% for step in data.setup_steps %}
+    <li{% if step.done %} class="done"{% endif %}>
+      <span class="step-mark" aria-hidden="true">{% if step.done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div>
+        <h3>{{ step.title }}</h3>
+        <p class="muted small">{{ step.description }}</p>
+      </div>
+      {% if step.done %}
+        {% badge "done" "Done" %}
+      {% elif step.url and can_edit %}
+        <a class="btn{% if forloop.counter0 == data.next_setup_step %} primary{% endif %}" href="{{ step.url }}">{{ step.title }}</a>
+      {% else %}
+        {% badge "pending" "To do" %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% else %}
+
+{% if not data.setup_steps.0.done %}
+<div class="callout mb-2" role="note">
+  Tenants can't see where to pay until you add your bank details.
+  {% if can_edit %}<a href="{% url 'accounts:organisation' %}">Add bank details</a>{% endif %}
+</div>
+{% endif %}
+
+<section class="card mb-2" aria-labelledby="collection-heading">
+  <div class="card-head">
+    <h2 id="collection-heading">Rent for {{ data.on|date:"F Y" }}</h2>
+    <a class="small" href="{% url 'ledger:overview' %}">See who has paid</a>
+  </div>
+  <div class="row between">
+    <div><span class="hero-figure">{{ data.collection.collected|eur }}</span> <span class="muted">collected of {{ data.collection.expected|eur }} due</span></div>
+    <strong>{{ data.collection.percent_collected }}% collected</strong>
+  </div>
+  <div class="progress lg mt-1" role="progressbar" aria-label="Rent collected this month" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ data.collection.percent_collected }}"><span style="width: {{ data.collection.percent_collected }}%"></span></div>
+  {% if data.collection.outstanding > 0 %}<p class="small muted mt-1 mb-0">{{ data.collection.outstanding|eur }} of this month's rent is still to come in.</p>{% endif %}
+</section>
+
+<div class="grid grid-4 mb-2">
+  <a class="card stat{% if data.arrears_total > 0 %} bad{% endif %}" href="{% url 'ledger:arrears' %}" style="text-decoration: none; color: inherit;">
+    <div class="label">Owed today</div>
+    <div class="value">{{ data.arrears_total|eur }}</div>
+    <div class="sub">All unpaid charges that are due</div>
+  </a>
+  <a class="card stat" href="{% url 'ledger:arrears' %}" style="text-decoration: none; color: inherit;">
+    <div class="label">Tenants in arrears</div>
+    <div class="value">{{ data.arrears_count }}</div>
+    <div class="sub">{% if data.arrears_count %}See the arrears list{% else %}Everyone is up to date{% endif %}</div>
+  </a>
+  <div class="card stat">
+    <div class="label">Occupancy</div>
+    <div class="value">{{ data.occupancy_percent }}%</div>
+    <div class="sub">{{ data.rooms_occupied }} of {{ data.rooms_total }} room{{ data.rooms_total|pluralize }} let</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Due in the next {{ due_soon_days }} days</div>
+    <div class="value">{{ data.due_soon_total|eur }}</div>
+    <div class="sub">{% if data.due_soon_count %}From {{ data.due_soon_count }} tenant{{ data.due_soon_count|pluralize }}{% else %}No rent due this week{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid grid-2 align-start mb-2">
+  <section class="card flush" aria-labelledby="arrears-heading">
+    <div class="card-head"><h2 id="arrears-heading">Biggest arrears</h2></div>
+    {% if data.top_arrears %}
+    <ul class="list padded">
+      {% for balance in data.top_arrears %}
+      <li>
+        <div class="who">
+          <a href="{% url 'ledger:member_statement' balance.member.pk %}">{{ balance.member.tenant.full_name }}</a>
+          <span class="muted small">{{ balance.member.tenancy.property.name }}{% if balance.member.room %} · {{ balance.member.room.name }}{% endif %} · {% if balance.days_overdue %}{{ balance.days_overdue }} day{{ balance.days_overdue|pluralize }} overdue{% else %}due today{% endif %}</span>
+        </div>
+        <strong class="num">{{ balance.outstanding|eur }}</strong>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="card-foot"><a href="{% url 'ledger:arrears' %}">All arrears ({{ data.arrears_count }})</a></div>
+    {% else %}
+    <div class="empty"><p>No arrears. Everyone is up to date.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card flush" aria-labelledby="payments-heading">
+    <div class="card-head"><h2 id="payments-heading">Recent payments</h2></div>
+    {% if data.recent_payments %}
+    <ul class="list padded">
+      {% for payment in data.recent_payments %}
+      <li>
+        <div class="who">
+          <a href="{% url 'ledger:payment_detail' payment.pk %}">{% if payment.member %}{{ payment.member.tenant.full_name }}{% else %}{{ payment.payer_name|default:"Unknown payer" }}{% endif %}</a>
+          <span class="muted small">{{ payment.received_on|date:"j M" }}{% if payment.member %} · {{ payment.member.tenancy.property.name }}{% elif payment.tenancy %} · {{ payment.tenancy.property.name }}{% endif %} · {{ payment.get_method_display }}</span>
+        </div>
+        <span class="num"><strong>{{ payment.amount|eur }}</strong>{% if payment.unallocated_total > 0 %}<br>{% badge "pending" "Unallocated" %}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="card-foot"><a href="{% url 'ledger:payments' %}">All payments</a></div>
+    {% else %}
+    <div class="empty">
+      <p>No payments yet. Record them as they come in, or import your bank statement.</p>
+      {% if can_edit %}<a class="btn" href="{% url 'ledger:payment_create' %}">Record a payment</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card flush" aria-labelledby="attention-heading">
+  <div class="card-head"><h2 id="attention-heading">Tenancies needing attention</h2></div>
+  {% if attention %}
+  <ul class="list padded">
+    {% for item in attention %}
+    <li>
+      <div class="attention-text">
+        <span>{% badge item.status item.label %} <strong>{{ item.tenancy.property.name }}{% if item.tenancy.academic_year %} · {{ item.tenancy.academic_year }}{% endif %}</strong></span>
+        <span>{{ item.message }}</span>
+      </div>
+      {% if item.url %}<a class="btn small" href="{{ item.url }}" aria-label="Open {{ item.tenancy.property.name }}: {{ item.label }}">Open</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if attention_more %}<div class="card-foot muted">And {{ attention_more }} more.</div>{% endif %}
+  {% else %}
+  <div class="empty"><p>Nothing needs your attention right now.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

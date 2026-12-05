@@ -1,0 +1,98 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .occupancy { min-width: 96px; }
+  .occupancy .progress { margin-top: 6px; }
+</style>
+{% endblock %}
+{% block page_title %}Properties{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn primary" href="{% url 'properties:create' %}">Add a property</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not archived and summaries %}
+<div class="grid grid-3 mb-2">
+  <div class="card stat">
+    <div class="label">Properties</div>
+    <div class="value">{{ totals.properties }}</div>
+    <div class="sub">{{ totals.rooms }} room{{ totals.rooms|pluralize }} in total</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Rooms let today</div>
+    <div class="value">{{ totals.occupied }}/{{ totals.rooms }}</div>
+    <div class="sub">{% if totals.vacant %}{{ totals.vacant }} vacant{% else %}Fully let{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Rent roll</div>
+    <div class="value">{{ totals.rent_roll|eur }}</div>
+    <div class="sub">a month, from current tenants</div>
+  </div>
+</div>
+{% endif %}
+
+<nav class="tabs" aria-label="Which properties to show">
+  <a href="{% url 'properties:list' %}"{% if not archived %} class="active" aria-current="page"{% endif %}>Active ({{ counts.active }})</a>
+  <a href="{% url 'properties:list' %}?show=archived"{% if archived %} class="active" aria-current="page"{% endif %}>Archived ({{ counts.archived }})</a>
+</nav>
+
+{% if summaries %}
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">{% if archived %}Archived properties{% else %}Your properties, with who is living in them today{% endif %}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Property</th>
+          <th scope="col">Town</th>
+          <th scope="col" class="num">Rooms</th>
+          <th scope="col">Occupied now</th>
+          <th scope="col">Tenancy</th>
+          <th scope="col" class="num">Rent roll a month</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summaries %}
+        <tr>
+          <td data-label="Property">
+            <a class="row-link" href="{% url 'properties:detail' s.property.pk %}">{{ s.property.name }}</a>
+            {% if s.property.eircode %}<div class="muted small">{{ s.property.eircode }}</div>{% endif %}
+          </td>
+          <td data-label="Town">{{ s.property.town }}</td>
+          <td data-label="Rooms" class="num">{{ s.rooms }}</td>
+          <td data-label="Occupied now">
+            <div class="occupancy">
+              <span class="nowrap">{{ s.occupied }}/{{ s.rooms }}</span>
+              <div class="progress" aria-hidden="true"><span style="width: {{ s.occupancy_percent }}%"></span></div>
+            </div>
+          </td>
+          <td data-label="Tenancy">
+            <div>
+              {% if s.current %}
+                {% badge "active" %} <span class="small">{{ s.lease_summary }}</span>
+                {% if s.next %}<div class="muted small">Next: {{ s.next.get_status_display|lower }} from {{ s.next.start_date|date:"j M Y" }}</div>{% endif %}
+              {% elif s.next %}
+                {% badge s.next.status %} <span class="small">from {{ s.next.start_date|date:"j M Y" }}</span>
+              {% else %}
+                <span class="muted">No tenancy</span>
+              {% endif %}
+            </div>
+          </td>
+          <td data-label="Rent roll a month" class="num">{{ s.rent_roll|eur }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif archived %}
+<div class="card empty">
+  <h3>No archived properties</h3>
+  <p>When you stop letting a house, archive it to keep its history without it cluttering your lists.</p>
+</div>
+{% else %}
+<div class="card empty">
+  <h3>No properties yet</h3>
+  <p>Add your first house and its rooms. Then you can set up tenancies and invite your tenants.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'properties:create' %}">Add a property</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

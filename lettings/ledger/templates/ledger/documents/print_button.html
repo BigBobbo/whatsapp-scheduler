@@ -1,0 +1,8 @@
+{% comment %}A Print button that only appears when JavaScript can use it. Include inside page actions.{% endcomment %}
+<button class="btn" type="button" data-print-page hidden>Print</button>
+<script>
+  document.querySelectorAll("[data-print-page]").forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener("click", function () { window.print(); });
+  });
+</script>

@@ -1,0 +1,96 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .callout.danger { background: var(--bad-bg); }
+  .callout.danger h2 { color: var(--bad); }
+  .callout ul { margin: 6px 0 8px; padding-left: 20px; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .filters .field { flex: 1 1 170px; }
+  .filters .actions { display: flex; gap: 8px; }
+  tr.is-urgent td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
+  .group-empty { padding: 4px 20px 16px; }
+</style>
+{% endblock %}
+{% block page_title %}Maintenance{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn primary" href="{% url 'maintenance:create' %}">Log a request</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-2">
+  <div class="card stat"><div class="label">Open</div><div class="value">{{ summary.active }}</div><div class="sub">open, in progress or waiting</div></div>
+  <div class="card stat{% if summary.urgent %} bad{% endif %}"><div class="label">Urgent</div><div class="value">{{ summary.urgent }}</div><div class="sub">emergencies and urgent repairs</div></div>
+  <div class="card stat"><div class="label">Waiting</div><div class="value">{{ summary.waiting }}</div><div class="sub">on parts or a contractor</div></div>
+  <div class="card stat ok"><div class="label">Resolved</div><div class="value">{{ summary.resolved_recently }}</div><div class="sub">in the last 30 days</div></div>
+</div>
+
+{% if summary.urgent_requests %}
+<section class="callout danger mb-2" aria-labelledby="urgent-head">
+  <h2 id="urgent-head" class="mb-0">{{ summary.urgent }} urgent problem{{ summary.urgent|pluralize }} need{{ summary.urgent|pluralize:"s," }} attention</h2>
+  <ul>
+    {% for job in summary.urgent_requests %}
+      <li><a href="{{ job.get_absolute_url }}">{{ job.title }}</a> at {{ job.location }}{% if job.flag_reason %} ({{ job.flag_reason|lower }}){% endif %}, reported {{ job.created_at|timesince }} ago</li>
+    {% endfor %}
+  </ul>
+  <p class="small mb-0">Landlords must keep rented homes in good repair, with working heating, hot and cold water and safe electrics. Arrange a repair as soon as you can and keep the tenants updated.</p>
+</section>
+{% endif %}
+
+{% if has_any %}
+<form method="get" class="card mb-2" role="search" aria-label="Filter maintenance requests">
+  <div class="filters">
+    <div class="field"><label for="{{ form.property.id_for_label }}">House</label>{{ form.property }}</div>
+    <div class="field"><label for="{{ form.priority.id_for_label }}">Priority</label>{{ form.priority }}</div>
+    <div class="field"><label for="{{ form.status.id_for_label }}">Status</label>{{ form.status }}</div>
+    <div class="field"><label for="{{ form.q.id_for_label }}">Search</label>{{ form.q }}</div>
+    <div class="actions">
+      <button class="btn" type="submit">Filter</button>
+      {% if filtered %}<a class="btn ghost" href="{% url 'maintenance:home' %}">Clear</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+{% for group in groups %}
+<section class="card flush" aria-labelledby="group-{{ group.status }}">
+  <div class="card-head">
+    <h2 id="group-{{ group.status }}">{{ group.label }} <span class="muted small">({{ group.total }})</span></h2>
+    {% if group.truncated %}<a class="small" href="{{ group.show_all_url }}">Show all {{ group.total }}</a>{% endif %}
+  </div>
+  {% if group.requests %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr><th scope="col">Problem</th><th scope="col">Where</th><th scope="col">Priority</th><th scope="col">{% if group.status == "resolved" or group.status == "closed" %}Resolved{% else %}Reported{% endif %}</th><th scope="col">Contractor</th></tr>
+      </thead>
+      <tbody>
+        {% for job in group.requests %}
+        <tr{% if job.is_urgent and job.is_active %} class="is-urgent"{% endif %}>
+          <td data-label="Problem">
+            <a class="row-link" href="{{ job.get_absolute_url }}">{{ job.title }}</a>
+            {% if job.is_urgent and job.is_active %}<div>{% badge "urgent" job.flag_reason|default:"Urgent" %}</div>{% endif %}
+            <div class="muted small">{{ job.get_category_display }}{% if job.photo_count %} · {{ job.photo_count }} photo{{ job.photo_count|pluralize }}{% endif %}</div>
+          </td>
+          <td data-label="Where">{{ job.location }}</td>
+          <td data-label="Priority">{% badge job.priority_badge job.get_priority_display %}</td>
+          <td data-label="{% if job.resolved_at %}Resolved{% else %}Reported{% endif %}">
+            {% if job.resolved_at %}{{ job.resolved_at|date:"j M Y" }}{% else %}{{ job.created_at|date:"j M" }} <span class="muted small">({{ job.created_at|timesince }} ago)</span>{% endif %}
+            {% if job.reporter_name %}<div class="muted small">{{ job.reporter_name }}</div>{% endif %}
+          </td>
+          <td data-label="Contractor">{{ job.assigned_to|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted small group-empty">{% if filtered %}Nothing matches your filters.{% else %}Nothing here.{% endif %}</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% else %}
+<div class="card empty">
+  <h3>No maintenance requests yet</h3>
+  <p>When a tenant reports a problem in their portal it appears here, urgent ones first. You can also log a problem yourself, for example after a phone call.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'maintenance:create' %}">Log a request</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

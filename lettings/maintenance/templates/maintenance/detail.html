@@ -1,0 +1,144 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .split > div > .card + .card, .split > aside > .card + .card { margin-top: 16px; }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  .callout.danger { background: var(--bad-bg); }
+  .callout.danger h2 { color: var(--bad); }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--surface-2); }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline > li { border-left: 3px solid var(--line); padding: 2px 0 14px 14px; }
+  .timeline > li.internal { border-left-color: var(--warn); }
+  .timeline > li.tenant { border-left-color: var(--info); }
+  .timeline .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .timeline .body { margin-top: 4px; overflow-wrap: anywhere; }
+  .description { overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'maintenance:home' %}">Maintenance</a> › {{ job.property.name }}</nav>{% endblock %}
+{% block page_title %}{{ job.title }}{% endblock %}
+{% block content %}
+<div class="row mb-2">
+  {% badge job.status_badge job.get_status_display %}
+  {% badge job.priority_badge job.get_priority_display %}
+  <span class="muted">{{ job.location }} · {{ job.get_category_display }}</span>
+</div>
+
+{% if job.is_urgent and job.is_active %}
+<section class="callout danger mb-2" aria-labelledby="urgent-head">
+  <h2 id="urgent-head">Urgent{% if job.flag_reason %}: {{ job.flag_reason|lower }}{% endif %}</h2>
+  <p>{{ standards_note }} Arrange a repair as soon as you can and keep the tenant updated here.</p>
+  {% if advice %}<p class="small mb-0"><strong>Advice for the tenant:</strong> {{ advice }}</p>{% endif %}
+</section>
+{% endif %}
+
+<div class="split">
+  <div>
+    <section class="card" aria-labelledby="problem-head">
+      <h2 id="problem-head">The problem</h2>
+      <div class="description">{% if job.description %}{{ job.description|linebreaks }}{% else %}<p class="muted">No details given.</p>{% endif %}</div>
+      {% if photos %}
+        <h3 class="mt-2">Photos</h3>
+        <div class="photos">
+          {% for photo in photos %}
+            <a href="{% url 'maintenance:photo' photo.pk %}" target="_blank" rel="noopener">
+              <img src="{% url 'maintenance:photo' photo.pk %}" alt="Photo {{ forloop.counter }} of {{ photos|length }}, added {{ photo.created_at|date:'j M Y' }}" loading="lazy" width="{{ photo.width|default:120 }}" height="{{ photo.height|default:120 }}">
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="timeline-head">
+      <h2 id="timeline-head">Timeline</h2>
+      <ol class="timeline">
+        <li{% if job.reported_by_tenant_id %} class="tenant"{% endif %}>
+          <div class="meta">
+            <strong>{{ job.reporter_name|default:"Logged" }}</strong>
+            {% if job.reported_by_tenant_id %}<span class="badge badge-info">Tenant</span>{% endif %}
+            <time class="muted small" datetime="{{ job.created_at|date:'c' }}">{{ job.created_at|date:"j M Y, H:i" }}</time>
+          </div>
+          <div class="body">Reported the problem.</div>
+        </li>
+        {% for update in updates %}
+          <li class="{% if update.is_internal %}internal{% elif update.is_from_tenant %}tenant{% endif %}">
+            <div class="meta">
+              <strong>{{ update.author_name|default:"Someone" }}</strong>
+              {% if update.is_from_tenant %}<span class="badge badge-info">Tenant</span>{% endif %}
+              {% if update.is_internal %}<span class="badge badge-warn">Internal note</span>{% endif %}
+              <time class="muted small" datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:"j M Y, H:i" }}</time>
+            </div>
+            {% if update.status_change %}<div class="small">Status changed from {{ update.get_previous_status_display|default:"—" }} to <strong>{{ update.get_status_change_display }}</strong>.</div>{% endif %}
+            {% if update.body %}<div class="body">{{ update.body|linebreaksbr }}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+
+      {% if can_edit %}
+      <form method="post" action="{% url 'maintenance:add_update' job.pk %}" class="mt-2" aria-labelledby="update-head">
+        {% csrf_token %}
+        <h3 id="update-head">Add an update</h3>
+        {% if update_form.non_field_errors %}<div class="alert error mb-1" role="alert">{{ update_form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="field">{{ update_form.body.as_field_group }}</div>
+        <div class="form-grid mt-1">
+          <div class="field">{{ update_form.new_status.as_field_group }}</div>
+          <div class="field" style="justify-content: flex-end">{% include "maintenance/_checkbox.html" with field=update_form.is_internal %}</div>
+        </div>
+        <p class="helptext mt-1">Updates that aren't internal are emailed to {% if job.reported_by_tenant %}{{ job.reported_by_tenant.full_name }}{% else %}the tenants it affects{% endif %} and shown in their portal.</p>
+        <div class="form-actions"><button class="btn primary" type="submit">Post update</button></div>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" aria-labelledby="details-head">
+      <h2 id="details-head">Details</h2>
+      <dl class="kv">
+        <dt>House</dt><dd>{{ job.property.name }}{% if job.room %} · {{ job.room.name }}{% endif %}</dd>
+        <dt>Reported</dt><dd>{{ job.created_at|date:"j M Y, H:i" }}</dd>
+        <dt>By</dt><dd>{{ job.reporter_name|default:"—" }}
+          {% if job.reported_by_tenant.phone %}<div class="small"><a href="tel:{{ job.reported_by_tenant.phone }}">{{ job.reported_by_tenant.phone }}</a></div>{% endif %}
+          {% if job.reported_by_tenant.email %}<div class="small"><a href="mailto:{{ job.reported_by_tenant.email }}">{{ job.reported_by_tenant.email }}</a></div>{% endif %}
+        </dd>
+        <dt>Access</dt><dd>{% if job.access_permission %}Contractors can go in when nobody is home{% else %}Arrange a time with the tenant first{% endif %}</dd>
+        <dt>Contractor</dt><dd>{{ job.assigned_to|default:"Not assigned yet" }}</dd>
+        <dt>Visible to</dt><dd>{% if job.shared_with_house %}Everyone in the house{% elif job.reported_by_tenant %}{{ job.reported_by_tenant.full_name }}{% if job.room %} and whoever has {{ job.room.name }}{% endif %}{% elif job.room %}Whoever has {{ job.room.name }}{% else %}Only you{% endif %}</dd>
+        {% if job.resolved_at %}<dt>Resolved</dt><dd>{{ job.resolved_at|date:"j M Y, H:i" }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    {% if can_edit %}
+    <section class="card" aria-labelledby="manage-head">
+      <h2 id="manage-head">Manage</h2>
+      <form method="post" action="{% url 'maintenance:change_details' job.pk %}">
+        {% csrf_token %}
+        {% if details_form.non_field_errors %}<div class="alert error mb-1" role="alert">{{ details_form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="stack">
+          <div class="field">{{ details_form.priority.as_field_group }}</div>
+          <div class="field">{{ details_form.urgent_issue.as_field_group }}</div>
+          <div class="field">{{ details_form.category.as_field_group }}</div>
+          <div class="field">{{ details_form.assigned_to.as_field_group }}</div>
+          {% include "maintenance/_checkbox.html" with field=details_form.access_permission %}
+          {% include "maintenance/_checkbox.html" with field=details_form.shared_with_house %}
+        </div>
+        <p class="helptext mt-1">Changes are noted on the timeline as internal notes.</p>
+        <div class="form-actions"><button class="btn" type="submit">Save details</button></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="photos-head">
+      <h2 id="photos-head">Add photos</h2>
+      <form method="post" action="{% url 'maintenance:add_photos' job.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field">{{ photo_form.photos.as_field_group }}</div>
+        <p class="helptext mt-1">Up to 6 at a time. Location data is removed from photos.</p>
+        <div class="form-actions"><button class="btn" type="submit">Upload</button></div>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

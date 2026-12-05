@@ -1,0 +1,28 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:payment_detail' payment.pk %}">Payment</a> › Delete</nav>{% endblock %}
+{% block page_title %}Delete this payment?{% endblock %}
+{% block content %}
+<div class="card form">
+  <p><strong>{{ payment.amount|eur }}</strong> received on {{ payment.received_on|date:"j F Y" }}{% if payment.member %} from {{ payment.member.tenant.full_name }}{% endif %}{% if payment.reference %} (reference {{ payment.reference }}){% endif %}.</p>
+  {% if links %}
+    <div class="alert warning" role="alert">This payment is linked to a {{ links.0 }}, so it can't be deleted here. Undo the match where it was made instead.</div>
+    <div class="form-actions"><a class="btn" href="{% url 'ledger:payment_detail' payment.pk %}">Back to the payment</a></div>
+  {% else %}
+    <p>Only delete a payment that was recorded by mistake. {% if allocations %}These charges will show as unpaid again:{% endif %}</p>
+    {% if allocations %}
+    <ul>
+      {% for allocation in allocations %}<li>{{ allocation.charge.description }} – {{ allocation.charge.member.tenant.full_name }} ({{ allocation.amount|eur }})</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="muted small">Any receipt you've already sent for it will no longer be valid.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button class="btn danger" type="submit">Delete payment</button>
+        <a class="btn" href="{% url 'ledger:payment_detail' payment.pk %}">Keep it</a>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

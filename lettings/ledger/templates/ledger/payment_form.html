@@ -1,0 +1,55 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › Record a payment</nav>{% endblock %}
+{% block page_title %}Record a payment{% endblock %}
+{% block content %}
+{% if prefill_member %}
+<div class="callout mb-2" role="note">
+  <strong>{{ prefill_member.tenant.full_name }}</strong>
+  <span class="muted">({{ prefill_member.tenancy.property.name }}{% if prefill_member.room %}, {{ prefill_member.room.name }}{% endif %})</span>
+  {% if prefill_balance.outstanding > 0 %}
+    owes <strong>{{ prefill_balance.outstanding|eur }}</strong>{% if prefill_balance.oldest_unpaid_due %}, unpaid since {{ prefill_balance.oldest_unpaid_due|date:"j M Y" }}{% endif %}.
+  {% else %}
+    is up to date{% if prefill_balance.credit > 0 %} and has {{ prefill_balance.credit|eur }} unallocated credit{% endif %}.
+  {% endif %}
+  Their payment reference is <span class="mono">{{ prefill_member.payment_reference }}</span>.
+</div>
+{% endif %}
+
+<div class="card form">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+      {% include "ledger/_field.html" with field=form.member full=True %}
+      {% include "ledger/_field.html" with field=form.amount %}
+      {% include "ledger/_field.html" with field=form.received_on %}
+      {% include "ledger/_field.html" with field=form.method %}
+      {% include "ledger/_field.html" with field=form.payer_name %}
+      {% include "ledger/_field.html" with field=form.reference full=True %}
+      {% include "ledger/_field.html" with field=form.notes full=True %}
+    </div>
+    {% if has_joint %}
+    <fieldset class="box">
+      <legend>Paying for housemates?</legend>
+      <div class="check mb-1">
+        {{ form.whole_house }}
+        <div>
+          <label for="{{ form.whole_house.id_for_label }}">{{ form.whole_house.label }}</label>
+          <div class="helptext" id="{{ form.whole_house.auto_id }}_helptext">{{ form.whole_house.help_text }}</div>
+          {{ form.whole_house.errors }}
+        </div>
+      </div>
+      <div class="form-grid mb-2">
+        {% include "ledger/_field.html" with field=form.house_month %}
+      </div>
+    </fieldset>
+    {% endif %}
+    <p class="helptext mt-2">The payment is put towards the tenant's oldest unpaid charges first. You can change this afterwards.</p>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Record payment</button>
+      <a class="btn" href="{% if prefill_member %}{% url 'ledger:member_statement' prefill_member.pk %}{% else %}{% url 'ledger:overview' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:member_statement' member.pk %}">{{ member.tenant.full_name }}</a> › Add a charge</nav>{% endblock %}
+{% block page_title %}Add a charge for {{ member.tenant.full_name }}{% endblock %}
+{% block content %}
+<div class="card form">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+      {% include "ledger/_field.html" with field=form.kind %}
+      {% include "ledger/_field.html" with field=form.amount %}
+      {% include "ledger/_field.html" with field=form.description full=True %}
+      {% include "ledger/_field.html" with field=form.due_date %}
+    </div>
+    <p class="helptext mt-2">The tenant sees this charge in their portal. Any credit they have is used towards it straight away.{% if member.tenancy.rent_frequency == "custom" %} To set up several instalments at once, use the <a href="{% url 'ledger:instalments' member.tenancy_id %}">instalment plan</a>.{% endif %}</p>
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Add charge</button>
+      <a class="btn" href="{% url 'ledger:member_statement' member.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

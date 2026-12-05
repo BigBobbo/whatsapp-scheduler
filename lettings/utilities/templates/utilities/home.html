@@ -1,0 +1,187 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card, .grid > .callout + .card { margin-top: 0; }
+  .filters { align-items: flex-end; }
+  .filters .field { min-width: 160px; }
+</style>
+{% endblock %}
+{% block page_title %}Utilities{% endblock %}
+{% block page_actions %}
+  {% if can_edit and has_properties %}
+    <a class="btn" href="{% url 'utilities:reading_create' %}">Add a meter reading</a>
+    <a class="btn primary" href="{% url 'utilities:bill_create' %}">Add a bill</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not has_properties %}
+  <div class="card empty">
+    <h3>Add a house first</h3>
+    <p>Bills and meter readings belong to a house. Add your properties, then come back to record bills.</p>
+    <a class="btn primary" href="{% url 'properties:list' %}">Go to properties</a>
+  </div>
+{% else %}
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat">
+    <div class="label">Bills to recharge</div>
+    <div class="value">{{ stats.to_recharge_count }}</div>
+    <div class="sub">{{ stats.to_recharge_amount|eur }} in draft bills</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Recharged to tenants</div>
+    <div class="value">{{ stats.recharged|eur }}</div>
+    <div class="sub">{{ year_label }}</div>
+  </div>
+  <div class="card stat{% if stats.outstanding %} bad{% endif %}">
+    <div class="label">Shares not yet paid</div>
+    <div class="value">{{ stats.outstanding|eur }}</div>
+    <div class="sub">owed by tenants</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Paid by you</div>
+    <div class="value">{{ stats.landlord|eur }}</div>
+    <div class="sub">bills included or not recharged</div>
+  </div>
+</div>
+
+<form method="get" class="card mb-2" aria-label="Filter bills">
+  <div class="row filters">
+    <div class="field"><label for="{{ filters.year.id_for_label }}">Academic year</label>{{ filters.year }}</div>
+    <div class="field"><label for="{{ filters.property.id_for_label }}">House</label>{{ filters.property }}</div>
+    <div class="field"><label for="{{ filters.status.id_for_label }}">Status</label>{{ filters.status }}</div>
+    <div class="row">
+      <button class="btn" type="submit">Show bills</button>
+      {% if is_filtered %}<a href="{% url 'utilities:home' %}">Clear filters</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+{% for property, items in groups %}
+  <section class="card flush" aria-labelledby="house-{{ property.pk }}">
+    <div class="card-head">
+      <h2 id="house-{{ property.pk }}">{{ property.name }}</h2>
+      <div class="small">
+        <a href="{% url 'utilities:readings' property.pk %}">Meter readings</a>
+        {% if can_edit %} · <a href="{% url 'utilities:bill_create' %}?property={{ property.pk }}">Add a bill</a>{% endif %}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead>
+          <tr>
+            <th scope="col">Bill</th>
+            <th scope="col">Period</th>
+            <th scope="col" class="num">Amount</th>
+            <th scope="col">Split</th>
+            <th scope="col">Tenants paid</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in items %}
+            <tr>
+              <td data-label="Bill">
+                <a class="row-link" href="{% url 'utilities:bill_detail' row.bill.pk %}">{{ row.bill.get_kind_display }}</a>
+                {% if row.bill.supplier %}<div class="small muted">{{ row.bill.supplier }}</div>{% endif %}
+              </td>
+              <td data-label="Period">{{ row.bill.period_label }}</td>
+              <td data-label="Amount" class="num">{{ row.bill.amount|eur }}</td>
+              <td data-label="Split">{{ row.bill.get_split_method_display }}</td>
+              <td data-label="Tenants paid">
+                {% if row.sharers %}
+                  {{ row.paid_count }} of {{ row.sharers }}{% if row.outstanding %} <span class="muted small">· {{ row.outstanding|eur }} owed</span>{% endif %}
+                {% else %}<span class="muted">—</span>{% endif %}
+              </td>
+              <td data-label="Status">{% badge row.bill.badge_key row.bill.badge_label %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% empty %}
+  <div class="card empty">
+    {% if is_filtered %}
+      <h3>No bills match these filters</h3>
+      <p><a href="{% url 'utilities:home' %}">Clear the filters</a> to see every bill for {{ year_label }}.</p>
+    {% else %}
+      <h3>No bills for {{ year_label }} yet</h3>
+      <p>Add an electricity, gas or broadband bill to split it fairly between housemates. Each share is added to their rent statement.</p>
+      {% if can_edit %}<a class="btn primary" href="{% url 'utilities:bill_create' %}">Add a bill</a>{% endif %}
+    {% endif %}
+  </div>
+{% endfor %}
+
+<div class="grid grid-2 mt-2">
+  <section class="card flush" aria-labelledby="kind-totals">
+    <div class="card-head"><h2 id="kind-totals">Totals by kind</h2><span class="muted small">{{ year_label }}</span></div>
+    {% if kind_totals %}
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead>
+            <tr>
+              <th scope="col">Kind</th>
+              <th scope="col" class="num">Billed</th>
+              <th scope="col" class="num">Recharged</th>
+              <th scope="col" class="num">Paid by you</th>
+              <th scope="col" class="num">To recharge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for total in kind_totals %}
+              <tr>
+                <td data-label="Kind">{{ total.label }} <span class="muted small">({{ total.bills }})</span></td>
+                <td data-label="Billed" class="num">{{ total.billed|eur }}</td>
+                <td data-label="Recharged" class="num">{{ total.recharged|eur }}</td>
+                <td data-label="Paid by you" class="num">{{ total.landlord|eur }}</td>
+                <td data-label="To recharge" class="num">{{ total.to_recharge|eur }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><p>Totals for each kind of bill appear here once you add bills.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card flush" aria-labelledby="latest-readings">
+    <div class="card-head">
+      <h2 id="latest-readings">Latest meter readings</h2>
+      {% if can_edit %}<a class="btn small" href="{% url 'utilities:reading_create' %}">Add a reading</a>{% endif %}
+    </div>
+    {% if readings %}
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead>
+            <tr>
+              <th scope="col">House</th>
+              <th scope="col">Meter</th>
+              <th scope="col" class="num">Reading</th>
+              <th scope="col">Usage since previous</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in readings %}
+              <tr>
+                <td data-label="House"><a class="row-link" href="{% url 'utilities:readings' row.reading.property_id %}">{{ row.reading.property.name }}</a></td>
+                <td data-label="Meter">{{ row.reading.get_kind_display }}<div class="small muted">{{ row.reading.read_on|date:"j M Y" }}</div></td>
+                <td data-label="Reading" class="num">{{ row.reading.reading|floatformat:"-2" }} {{ row.reading.unit }}</td>
+                <td data-label="Usage since previous">
+                  {% if row.looks_wrong %}{% badge "failed" "Lower than last reading" %}
+                  {% elif row.usage is not None %}{{ row.usage|floatformat:"-2" }} {{ row.reading.unit }} in {{ row.days }} day{{ row.days|pluralize }}{% if row.per_day is not None %} <span class="muted small">({{ row.per_day }} a day)</span>{% endif %}
+                  {% else %}<span class="muted">First reading</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><p>No meter readings yet. Take a reading (with a photo) at move-in and move-out so final bills are fair.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .card + form, form > .card + .card { margin-top: 16px; }
+  .rooms-table input.order-input { width: 4.5em; min-width: 4.5em; }
+  .rooms-table td { vertical-align: top; }
+  .rooms-table .move { display: inline-flex; gap: 2px; margin-left: 4px; }
+  .rooms-table input[type="checkbox"] { margin-top: 10px; }
+  @media (max-width: 640px) { .rooms-table td > :not(label.sr-only) { max-width: 65%; } }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'properties:list' %}">Properties</a>{% if not creating %} › <a href="{% url 'properties:detail' prop.pk %}">{{ prop.name }}</a>{% endif %}
+</nav>
+{% endblock %}
+{% block page_title %}{% if creating %}Add a property{% else %}Edit {{ prop.name }}{% endif %}{% endblock %}
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.errors or rooms.total_error_count %}
+    <div class="alert error mb-2" role="alert">Some details need fixing. They're marked below.</div>
+  {% endif %}
+  {{ form.non_field_errors }}
+
+  <section class="card" aria-labelledby="details-heading">
+    <h2 id="details-heading">Details</h2>
+    <div class="form-grid">
+      <div class="field full">{{ form.name.as_field_group }}</div>
+      <div class="field">{{ form.address_line1.as_field_group }}</div>
+      <div class="field">{{ form.address_line2.as_field_group }}</div>
+      <div class="field">{{ form.town.as_field_group }}</div>
+      <div class="field">{{ form.county.as_field_group }}</div>
+      <div class="field">{{ form.eircode.as_field_group }}</div>
+      <div class="field">{{ form.ber_rating.as_field_group }}</div>
+      <div class="field">{{ form.ber_number.as_field_group }}</div>
+      <div class="field full">{{ form.notes.as_field_group }}</div>
+    </div>
+  </section>
+
+  <section class="card flush" aria-labelledby="rooms-heading">
+    <div class="card-head">
+      <h2 id="rooms-heading">Rooms</h2>
+      <span class="muted small">The bedrooms you let. Change the order numbers{% if not creating %} or use the arrows{% endif %} to rearrange them.</span>
+    </div>
+    {{ rooms.management_form }}
+    {% if rooms.non_form_errors %}<div class="alert error" role="alert">{{ rooms.non_form_errors }}</div>{% endif %}
+    <div class="table-wrap">
+      <table class="table responsive rooms-table">
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Room name</th>
+            <th scope="col">Description</th>
+            <th scope="col">En-suite</th>
+            <th scope="col">Default rent a month (€)</th>
+            <th scope="col">Remove</th>
+          </tr>
+        </thead>
+        <tbody id="rooms-rows">
+          {% for row in rooms %}{% include "properties/_room_row.html" %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <template id="rooms-empty">{% include "properties/_room_row.html" with row=rooms.empty_form %}</template>
+    <div class="row" style="padding: 12px 20px 18px">
+      <button type="button" class="btn" data-formset-add="rooms" data-js-only hidden>Add another room</button>
+      <span class="helptext">Removing a room that has had tenants archives it instead, so its history is kept.</span>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn primary" type="submit">{% if creating %}Add property{% else %}Save changes{% endif %}</button>
+    <a class="btn" href="{% if creating %}{% url 'properties:list' %}{% else %}{% url 'properties:detail' prop.pk %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{% include "properties/_formset_script.html" %}{% endblock %}

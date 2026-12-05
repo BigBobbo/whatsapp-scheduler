@@ -1,0 +1,16 @@
+{% autoescape off %}Hello,
+
+{{ job.organisation.name }} has logged a maintenance request for {{ job.location }}:
+
+{{ job.title }}
+{% if job.description %}
+{{ job.description }}
+{% endif %}
+You can follow progress and add details or photos in your tenant portal:
+{{ url }}
+
+If anything gets worse, or it's an emergency, contact {{ job.organisation.name }}{% if job.organisation.contact_phone %} on {{ job.organisation.contact_phone }}{% endif %} straight away.
+
+--
+Sent by Lettings for {{ job.organisation.name }}
+{% endautoescape %}

@@ -1,0 +1,24 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › <a href="{% url 'ledger:member_statement' member.pk %}">{{ member.tenant.full_name }}</a> › Waive a charge</nav>{% endblock %}
+{% block page_title %}Waive a charge{% endblock %}
+{% block content %}
+<div class="card form">
+  <dl class="kv mb-2">
+    <dt>Charge</dt><dd>{{ charge.description }}</dd>
+    <dt>Tenant</dt><dd>{{ member.tenant.full_name }}</dd>
+    <dt>Due</dt><dd>{{ charge.due_date|date:"j F Y" }}</dd>
+    <dt>Amount</dt><dd>{{ charge.amount|eur }}</dd>
+    {% if charge.amount_paid > 0 %}<dt>Already paid</dt><dd>{{ charge.amount_paid|eur }}</dd>{% endif %}
+  </dl>
+  <p>{{ member.tenant.first_name }} won't owe this charge any more.{% if charge.amount_paid > 0 %} The {{ charge.amount_paid|eur }} already paid towards it goes back to the payer as credit and is used for their other unpaid charges.{% endif %} You can reinstate it later from the statement.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="djform">{% include "ledger/_field.html" with field=form.reason %}</div>
+    <div class="form-actions">
+      <button class="btn danger" type="submit">Waive charge</button>
+      <a class="btn" href="{% url 'ledger:member_statement' member.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "ledger/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'ledger:overview' %}">Rent &amp; payments</a> › Instalments</nav>{% endblock %}
+{% block page_title %}Rent instalments · {{ tenancy.property.name }}{% endblock %}
+{% block page_actions %}{% if tenancy_url %}<a class="btn" href="{{ tenancy_url }}">View tenancy</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid grid-3 mb-2">
+  <div class="card stat">
+    <div class="label">Total rent for the agreement</div>
+    <div class="value">{{ tenancy.rent_amount|eur }}</div>
+    <div class="sub">{{ tenancy.start_date|date:"j M Y" }} to {{ tenancy.end_date|date:"j M Y" }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Scheduled so far</div>
+    <div class="value">{{ scheduled|eur }}</div>
+  </div>
+  <div class="card stat{% if unscheduled > 0 %} bad{% endif %}">
+    <div class="label">Not yet scheduled</div>
+    <div class="value">{{ unscheduled|eur }}</div>
+  </div>
+</div>
+
+<section class="card flush" aria-labelledby="tenants-heading">
+  <div class="card-head"><h2 id="tenants-heading">Tenants on this agreement</h2><span class="meta">{{ tenancy.get_kind_display }} {% badge tenancy.status tenancy.get_status_display %}</span></div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Tenants and their share of the rent</caption>
+      <thead><tr><th scope="col">Tenant</th><th scope="col">Room</th><th scope="col" class="num">Total rent share</th></tr></thead>
+      <tbody>
+        {% for member in members %}
+        <tr>
+          <td data-label="Tenant"><a class="row-link" href="{% url 'ledger:member_statement' member.pk %}">{{ member.tenant.full_name }}</a></td>
+          <td data-label="Room">{{ member.room.name|default:"—" }}</td>
+          <td data-label="Total rent share" class="num">{{ member.rent_share|eur }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="muted">No tenants on this agreement yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card flush" aria-labelledby="existing-heading">
+  <div class="card-head"><h2 id="existing-heading">Instalments</h2></div>
+  {% if existing %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <caption class="sr-only">Rent instalments already scheduled</caption>
+      <thead><tr><th scope="col">Due</th><th scope="col">Instalment</th><th scope="col">Tenant</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for charge in existing %}
+        <tr>
+          <td data-label="Due" class="nowrap">{{ charge.due_date|date:"j M Y" }}</td>
+          <td data-label="Instalment">{{ charge.description }}</td>
+          <td data-label="Tenant"><a href="{% url 'ledger:member_statement' charge.member_id %}">{{ charge.member.tenant.full_name }}</a></td>
+          <td data-label="Amount" class="num">{{ charge.amount|eur }}</td>
+          <td data-label="Status">{% badge charge.status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>No instalments yet</h3>
+    <p>{% if can_plan %}Set them up below. Tenants see each instalment in their portal with its due date.{% else %}This tenancy doesn't use instalments.{% endif %}</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if not can_plan %}
+<div class="card mt-2">
+  {% if tenancy.rent_frequency != "custom" %}
+    <p class="mb-0">This tenancy's rent is charged {{ tenancy.get_rent_frequency_display|lower }} automatically, so there's no instalment plan to set up.</p>
+  {% else %}
+    <p class="mb-0">This tenancy has {{ tenancy.get_status_display|lower }}, so new instalments can't be added.</p>
+  {% endif %}
+</div>
+{% elif can_edit %}
+<section class="card" aria-labelledby="plan-heading">
+  <div class="card-head">
+    <h2 id="plan-heading">Add instalments</h2>
+    <form method="get" class="row">
+      <label for="rows-input" class="small">How many?</label>
+      <input id="rows-input" type="number" name="rows" min="1" max="{{ max_rows }}" value="{{ row_count }}" style="width: 5.5em">
+      <button class="btn small" type="submit">Update</button>
+    </form>
+  </div>
+
+  {% if plan_error %}<div class="alert error mb-2" role="alert">{{ plan_error }}</div>{% endif %}
+  {% if formset.non_form_errors %}<div class="alert error mb-2" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    <fieldset class="box mt-0 mb-2">
+      <legend>{{ mode_form.mode.label }}</legend>
+      <ul class="radio-list">
+        {% for radio in mode_form.mode %}<li><label for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label></li>{% endfor %}
+      </ul>
+      {{ mode_form.mode.errors }}
+    </fieldset>
+    <div class="table-wrap">
+      <table class="table responsive">
+        <caption class="sr-only">Instalment due dates and amounts</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Due date</th><th scope="col">% or €</th></tr></thead>
+        <tbody>
+          {% for form in formset %}
+          <tr>
+            <td data-label="Instalment">{{ forloop.counter }}</td>
+            <td data-label="Due date">
+              <label class="sr-only" for="{{ form.due_date.id_for_label }}">Instalment {{ forloop.counter }} due date</label>
+              {{ form.due_date }}{{ form.due_date.errors }}
+            </td>
+            <td data-label="% or €">
+              <label class="sr-only" for="{{ form.value.id_for_label }}">Instalment {{ forloop.counter }} percentage or amount</label>
+              {{ form.value }}{{ form.value.errors }}
+              {{ form.non_field_errors }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="helptext">Leave a row blank to skip it. Percentages are of each tenant's total rent share and must add up to 100. Euro amounts are for the whole agreement and are shared between the tenants in proportion to their rent shares.</p>
+
+    {% if preview %}
+    <div class="callout mt-2" aria-live="polite">
+      <h3>Preview</h3>
+      <div class="table-wrap">
+        <table class="table responsive">
+          <caption class="sr-only">What each tenant will be charged</caption>
+          <thead><tr><th scope="col">Due</th><th scope="col">Instalment</th><th scope="col">Per tenant</th><th scope="col" class="num">Total</th></tr></thead>
+          <tbody>
+            {% for line in preview %}
+            <tr>
+              <td data-label="Due" class="nowrap">{{ line.due_date|date:"j M Y" }}</td>
+              <td data-label="Instalment">{{ line.description }}</td>
+              <td data-label="Per tenant">{% for member, amount in line.amounts %}<div class="small">{{ member.tenant.full_name }}: {{ amount|eur }}</div>{% endfor %}</td>
+              <td data-label="Total" class="num">{{ line.total|eur }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button class="btn" type="submit" name="preview" value="1">Preview</button>
+      <button class="btn primary" type="submit" name="save" value="1">Add instalments</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
