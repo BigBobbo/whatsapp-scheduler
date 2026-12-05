@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% comment %}
+Tenant portal layout: mobile-first, single column, bottom tab bar on phones.
+Context set by TenantRequiredMixin/tenant_required: request.tenant_member (current tenancy membership).
+{% endcomment %}
+{% block body %}
+<header class="portal-top">
+  <div class="inner">
+    <div>
+      <div class="home-name">{% if request.tenant_member %}{{ request.tenant_member.tenancy.property.name }}{% else %}My home{% endif %}</div>
+      {% if request.tenant_member %}<div class="muted small">{{ request.tenant_member.tenancy.organisation.name }}{% if request.tenant_member.room %} · {{ request.tenant_member.room.name }}{% endif %}</div>{% endif %}
+    </div>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost" type="submit">Log out</button></form>
+  </div>
+  <nav class="portal-nav" aria-label="Tenant navigation">
+    {% for item in portal_nav %}
+      <a href="{{ item.url }}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<main class="portal-main" id="content">
+  {% include "core/_messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

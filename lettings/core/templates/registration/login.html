@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title"><a href="{% url 'home' %}" style="color:inherit;text-decoration:none">Lettings</a></div>
+    <h1>Log in</h1>
+    {% include "core/_messages.html" %}
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert error">Your email and password didn't match. Try again.</div>{% endif %}
+      <div class="field"><label for="id_username">Email</label><input type="email" name="username" id="id_username" autocomplete="email" required value="{{ form.username.value|default:'' }}"></div>
+      <div class="field mt-2"><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="form-actions"><button class="btn primary block" type="submit">Log in</button></div>
+    </form>
+    <p class="mt-2 small"><a href="{% url 'password_reset' %}">Forgotten your password?</a></p>
+    <p class="small muted">New landlord? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+  </div>
+</div>
+{% endblock %}

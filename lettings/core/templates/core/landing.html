@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Lettings · rent, tenants and messages for student landlords{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>Run your student houses without the spreadsheet.</h1>
+    <p class="muted">See who has paid, send reminders by WhatsApp or email, split bills and keep every lease, deposit and receipt in one place.</p>
+    <div class="form-actions">
+      <a class="btn primary" href="{% url 'accounts:signup' %}">Create a landlord account</a>
+      <a class="btn" href="{% url 'login' %}">Log in</a>
+    </div>
+    <p class="muted small mt-2">Tenants: use the invitation link your landlord sent you.</p>
+  </div>
+</div>
+{% endblock %}

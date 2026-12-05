@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% comment %}
+Landlord layout. Blocks: page_title, page_actions, breadcrumbs, content.
+Every landlord page extends this.
+{% endcomment %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="brand">
+      <a href="{% url 'home' %}">Lettings</a>
+      {% if request.organisation %}<span class="org">{{ request.organisation.name }}</span>{% endif %}
+    </div>
+    <nav class="nav">
+      {% for item in landlord_nav %}
+        <a href="{{ item.url }}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div>{{ request.user.get_full_name|default:request.user.email }}</div>
+      <div class="mt-1"><a href="{% url 'accounts:organisation' %}">Business details</a> ·
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link" type="submit">Log out</button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    {% block breadcrumbs %}{% endblock %}
+    <header class="topbar">
+      <button class="btn small menu-btn" type="button" data-toggle-sidebar aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <h1>{% block page_title %}{{ title }}{% endblock %}</h1>
+      <div class="actions">{% block page_actions %}{% endblock %}</div>
+    </header>
+    <main class="content" id="content">
+      {% include "core/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

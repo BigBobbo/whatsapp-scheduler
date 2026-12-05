@@ -1,0 +1,10 @@
+{% extends "landlord/base.html" %}
+{% block page_title %}Business details{% endblock %}
+{% block content %}
+<div class="card form">
+  <form method="post">{% csrf_token %}
+    <div class="djform">{{ form }}</div>
+    <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</div>
+{% endblock %}
