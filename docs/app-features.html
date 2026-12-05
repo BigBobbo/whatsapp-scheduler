@@ -129,7 +129,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 .venv/bin/python manage.py runserver</pre>
 <p>Landlord: <code>landlord@example.com</code> · Tenant: <code>aoife@example.com</code> · password for both: <code>lettings-demo-2026</code></p>
 </div>
-<p class="note">Built with Django 6.1. 687 automated tests pass. Rates and rules as researched on 5 December 2026; not legal advice.</p>
+<p class="note">Built with Django 6.1. 699 automated tests pass. Rates and rules as researched on 5 December 2026; not legal advice.</p>
 </div></main>
 <script>
 {
@@ -137,7 +137,7 @@ const AREAS = [
  ["Getting started", [["Landlord sign-up and email login","b"],["Business details with IBAN check","b"],["Team roles: owner, manager, read-only","b"],["Demo data for three houses","b"]]],
  ["Houses and leases", [["Houses and rooms","b"],["Joint or room-by-room leases","b"],["Academic-year dates, rent split per tenant","b"],["Replace a housemate mid-year, pro rata","b"],["Tenants, guarantors, emergency contacts","b"],["Portal invites by email or WhatsApp link","b"],["Deposit-cap and RTB-number warnings","b"],["Monthly-billing, rent-setting-notice and 6-month warnings","b"],["Rent-setting notice generator and notice tracking","d"]]],
  ["Rent", [["Monthly or weekly schedules","b"],["Personal payment reference per tenant","b"],["Who has and hasn't paid; arrears","b"],["One payment for the whole house","b"],["Waivers and instalments","b"],["PDF receipts","b"],["Rent Tax Credit statements","b"],["Landlord dashboard","b"],["Collect rent by direct debit or pay-by-bank","d"],["Semester billing","x"],["Fees to tenants for paying rent","x"],["Holding rent or deposits in the app","x"]]],
- ["Bank of Ireland", [["365 Online and Business On Line statement upload","b"],["Automatic matching to tenants","b"],["Review queue, learned payers, undo","b"],["Payment-received message","b"],["Live bank feed via a licensed provider","p"],["Own open-banking licence","x"]]],
+ ["Bank of Ireland", [["365 Online and Business On Line statement upload","b"],["Automatic matching to tenants","b"],["Review queue, learned payers, undo","b"],["Payment-received message","b"],["Live bank feed via Enable Banking","p"],["Own open-banking licence","x"]]],
  ["Messaging", [["WhatsApp (official Cloud API)","p"],["Email","b"],["SMS via Twilio","p"],["Tenant, house, everyone or arrears","b"],["Scheduled sends and quiet hours","b"],["Rent reminders and weekly rules","b"],["STOP, I've paid, Report a problem","b"],["Opt-in records","b"],["Landlord's own WhatsApp number","d"],["Posting into WhatsApp groups","x"],["WhatsApp Web automation","x"]]],
  ["Bills and deposits", [["Bills split equally or by days in the house","b"],["Meter readings with photos","b"],["Deposit register and itemised returns","b"],["Smart-meter or prepay data","d"]]],
  ["Repairs and documents", [["Problem reports with photos","b"],["Urgent-issue detection","b"],["Document library with access checks","b"],["E-signing with audit trail and certificate","b"],["Check-in and check-out inventories","d"],["Qualified e-signature provider","d"]]],
@@ -146,7 +146,7 @@ const AREAS = [
 ];
 const CONNECT = [
  ["WhatsApp","Cloud API sending, 7 built-in utility templates with buttons, signed webhook for delivery status and replies, opt-in records, email fallback. Messages go to the console until configured.","A Meta business portfolio and WhatsApp number, the 7 templates approved in WhatsApp Manager, then five settings (access token, phone number ID, account ID, app secret, webhook token). Business verification lifts the 250-a-day starting limit."],
- ["Live Bank of Ireland feed","A provider interface, consent pages (connect and return), banking_sync limited to 4 refreshes a day, consent-expiry warnings, and the same matching as uploads.","A contract with a licensed provider that covers BOI 365 and Business On Line (TrueLayer, Yapily, Salt Edge or Enable Banking; prices are by quote), then a small adapter for its API."],
+ ["Live Bank of Ireland feed (Enable Banking)","Full Enable Banking connection: signed API requests, connect and disconnect at the bank (365 Online or Business On Line), credits-only fetching, 4 refreshes a day, consent-expiry warnings, the same matching as uploads.","An Enable Banking account and application key. Free in restricted mode for testing with your own accounts; a paid production contract (quote) before other landlords connect."],
  ["SMS","Twilio sending for tenants who prefer SMS.","A Twilio account and a sender name registered with ComReg's SMS Sender ID Registry, otherwise phones label messages \"Likely Scam\"."],
  ["Email","Every notice, invite, receipt link and reminder can go by email.","An email service (e.g. Postmark or Amazon SES) and its SMTP settings. In development, email prints to the console."],
 ];
@@ -187,7 +187,7 @@ document.getElementById("board").innerHTML = AREAS.map(([area, items]) =>
 const all = AREAS.flatMap(a => a[1]);
 const count = k => all.filter(i => i[1] === k).length;
 document.getElementById("figs").innerHTML = [["b","features built and tested"],["p","ready to connect"],["d","considered, later"],["x","left out on purpose"]]
-  .map(([k,t]) => `<div class="fig"><b>${count(k)}</b><span>${t}</span></div>`).join("") + `<div class="fig"><b>687</b><span>automated tests passing</span></div>`;
+  .map(([k,t]) => `<div class="fig"><b>${count(k)}</b><span>${t}</span></div>`).join("") + `<div class="fig"><b>699</b><span>automated tests passing</span></div>`;
 const rows = (id, data, heads) => document.getElementById(id).innerHTML = data.map(r =>
   `<tr>${r.map((c,i) => `<td data-l="${heads[i]}">${esc(c)}</td>`).join("")}</tr>`).join("");
 rows("connect-rows", CONNECT, ["Feature","What's built","To switch on"]);

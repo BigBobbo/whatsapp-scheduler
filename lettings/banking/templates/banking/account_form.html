@@ -25,10 +25,19 @@
       </dl>
       <p class="mt-2">Banks let us check for new payments up to four times a day and ask you to renew access every 180 days.</p>
       {% if provider.is_configured %}
-        <form method="post" action="{% url 'banking:connect' account.pk %}">
-          {% csrf_token %}
-          <button class="btn primary" type="submit">{% if account.consent_expires_at %}Renew bank access{% else %}Connect to the bank{% endif %}</button>
-        </form>
+        <p class="small muted">You'll log in at your bank and approve read-only access through Enable Banking, a licensed open-banking provider. We only keep money coming in. Business On Line users: your administrator must allow open banking first.</p>
+        <div class="row">
+          <form method="post" action="{% url 'banking:connect' account.pk %}">
+            {% csrf_token %}
+            <button class="btn primary" type="submit">{% if account.consent_expires_at %}Renew bank access{% else %}Connect to the bank{% endif %}</button>
+          </form>
+          {% if account.external_account_id %}
+          <form method="post" action="{% url 'banking:disconnect' account.pk %}" data-confirm="Stop fetching payments from this bank account?">
+            {% csrf_token %}
+            <button class="btn" type="submit">Disconnect</button>
+          </form>
+          {% endif %}
+        </div>
       {% else %}
         <div class="callout">Automatic bank feeds aren't switched on yet. Upload a CSV statement instead; matching works the same way.</div>
       {% endif %}

@@ -548,6 +548,23 @@ def consent_return(request, pk):
         messages.error(request, str(exc))
         return redirect("banking:account_edit", pk=account.pk)
     account.consent_expires_at = provider.consent_expiry(account)
-    account.save(update_fields=["external_account_id", "consent_expires_at", "updated_at"])
+    account.save(update_fields=["external_account_id", "external_session_id", "consent_expires_at", "updated_at"])
     messages.success(request, "Bank connected. New payments will be fetched up to four times a day.")
     return redirect("banking:accounts")
+
+
+@landlord_required
+@require_POST
+def disconnect(request, pk):
+    """Stop the bank feed for an account and forget its connection."""
+    account = get_object_or_404(BankAccount, pk=pk, organisation=request.organisation)
+    provider = get_provider(account)
+    if hasattr(provider, "disconnect"):
+        provider.disconnect(account)
+    else:
+        account.external_account_id = ""
+        account.consent_expires_at = None
+    account.external_session_id = ""
+    account.save(update_fields=["external_account_id", "external_session_id", "consent_expires_at", "updated_at"])
+    messages.success(request, "Bank feed disconnected. You can still upload statements.")
+    return redirect("banking:account_edit", pk=account.pk)

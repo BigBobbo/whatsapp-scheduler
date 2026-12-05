@@ -159,6 +159,17 @@ WHATSAPP = {
     "WEBHOOK_VERIFY_TOKEN": os.environ.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN", ""),
     "GRAPH_API_VERSION": os.environ.get("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
 }
+# --- Bank feeds -------------------------------------------------------------------------
+# Enable Banking (licensed open-banking provider). See banking/providers/enable_banking.py.
+ENABLE_BANKING = {
+    "APPLICATION_ID": os.environ.get("ENABLE_BANKING_APPLICATION_ID", ""),
+    "PRIVATE_KEY_PATH": os.environ.get("ENABLE_BANKING_PRIVATE_KEY_PATH", ""),
+    "PRIVATE_KEY": os.environ.get("ENABLE_BANKING_PRIVATE_KEY", ""),
+}
+BANKING_AGGREGATOR_PROVIDER = os.environ.get(
+    "BANKING_AGGREGATOR_PROVIDER", "banking.providers.enable_banking.EnableBankingProvider"
+)
+
 # Quiet hours (Europe/Dublin) during which scheduled reminders are held back.
 MESSAGING_QUIET_HOURS = (int(os.environ.get("QUIET_HOURS_START", "21")), int(os.environ.get("QUIET_HOURS_END", "9")))
 

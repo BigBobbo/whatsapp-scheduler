@@ -73,6 +73,23 @@ python manage.py banking_sync
 Use cron, a systemd timer (like the WhatsApp reminder script in this repository), or a worker
 process (`python manage.py messaging_worker`).
 
+### Bank feeds (Enable Banking)
+
+Automatic Bank of Ireland feeds use [Enable Banking](https://enablebanking.com), a licensed
+open-banking provider. Its API is free in "restricted" mode, which reads only accounts you link
+yourself (for testing or personal use); serving other landlords needs a paid production contract.
+
+1. Sign in at https://enablebanking.com/sign-in/, register an application (Sandbox first), and
+   whitelist your redirect URL(s): `https://<your-domain>/bank/accounts/<id>/connected/`.
+   The browser downloads `<application id>.pem`; keep it out of git.
+2. Set `ENABLE_BANKING_APPLICATION_ID` and `ENABLE_BANKING_PRIVATE_KEY_PATH`.
+3. Check the bank names: `python manage.py banking_aspsps --country IE`.
+4. In the app: Bank > Accounts > edit the account > "Open banking connection" > Connect.
+   Business On Line users need their administrator to allow open banking first.
+
+`banking_sync` then fetches new payments up to 4 times a day, and the app warns 14 days before
+the bank's consent (up to 180 days) runs out.
+
 ## Configuration
 
 Settings come from environment variables (see `.env.example`). For production set at least

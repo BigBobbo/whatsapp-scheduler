@@ -13,19 +13,23 @@ ALLOWED_EXTENSIONS = (".csv", ".txt")
 class BankAccountForm(forms.ModelForm):
     class Meta:
         model = BankAccount
-        fields = ["name", "bank", "iban_last4", "provider", "is_active"]
+        fields = ["name", "bank", "account_type", "iban_last4", "provider", "is_active"]
 
     def __init__(self, *args, organisation, **kwargs):
         super().__init__(*args, **kwargs)
         self.organisation = organisation
         self.fields["iban_last4"].widget.attrs.update({"maxlength": 4, "autocomplete": "off", "inputmode": "text"})
+        self.fields["account_type"].required = False
         choices = [(BankAccount.Provider.UPLOAD, "Statement upload (CSV)")]
         if aggregator_available() or self.instance.provider == BankAccount.Provider.AGGREGATOR:
             choices.append((BankAccount.Provider.AGGREGATOR, "Open banking connection"))
         self.fields["provider"].choices = choices
         self.fields["provider"].label = "How transactions arrive"
         if len(choices) == 1:
-            self.fields["provider"].help_text = "Automatic bank feeds are coming. For now, upload a CSV statement."
+            self.fields["provider"].help_text = "Bank feeds aren't set up on this installation yet (see Enable Banking in the README). Upload a CSV statement for now."
+
+    def clean_account_type(self):
+        return self.cleaned_data.get("account_type") or BankAccount.AccountType.PERSONAL
 
     def clean_iban_last4(self):
         return self.cleaned_data.get("iban_last4", "").replace(" ", "").upper()

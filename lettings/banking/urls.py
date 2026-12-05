@@ -22,4 +22,5 @@ urlpatterns = [
     path("accounts/<int:pk>/edit/", views.account_edit, name="account_edit"),
     path("accounts/<int:pk>/connect/", views.connect, name="connect"),
     path("accounts/<int:pk>/connected/", views.consent_return, name="consent_return"),
+    path("accounts/<int:pk>/disconnect/", views.disconnect, name="disconnect"),
 ]

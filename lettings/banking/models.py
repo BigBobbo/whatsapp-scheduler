@@ -52,8 +52,20 @@ class BankAccount(models.Model):
     is_active = models.BooleanField("in use", default=True, help_text="Untick to hide this account from uploads.")
     last_synced_at = models.DateTimeField(null=True, blank=True)
     consent_expires_at = models.DateTimeField(null=True, blank=True)
-    # Opaque identifier of the account at the aggregator (never a secret or an access token).
+    class AccountType(models.TextChoices):
+        PERSONAL = "personal", "Personal (e.g. 365 Online)"
+        BUSINESS = "business", "Business (e.g. Business On Line)"
+
+    account_type = models.CharField(
+        max_length=20,
+        choices=AccountType.choices,
+        default=AccountType.PERSONAL,
+        help_text="Which online banking you log in to. Used when connecting a bank feed.",
+    )
+    # Opaque identifiers at the aggregator (never secrets or access tokens): the account and the
+    # authorised session it belongs to. They are useless without this installation's private key.
     external_account_id = models.CharField(max_length=200, blank=True)
+    external_session_id = models.CharField(max_length=200, blank=True)
     # Remembered CSV column mapping: {"headers": [...], "map": {...}} (see parsers.ColumnMap).
     column_map = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
