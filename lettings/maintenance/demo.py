@@ -62,8 +62,7 @@ def seed(organisation) -> int:
             notify=False,
         )
         _at(update, now - timedelta(hours=19))
-        note = services.change_details(job, author=landlord, assigned_to="Murphy Heating · 087 555 0142")
-        _at(note, now - timedelta(hours=19))
+        _at(_assign(job, landlord, "Murphy Heating · 087 555 0142"), now - timedelta(hours=19))
         note = services.add_update(
             job,
             landlord,
@@ -145,8 +144,7 @@ def seed(organisation) -> int:
             notify=False,
         )
         _at(update, start + timedelta(days=1))
-        note = services.change_details(job, author=landlord, assigned_to="Corrib Roofing & Gutters · 091 555 0177")
-        _at(note, start + timedelta(days=1, minutes=5))
+        _at(_assign(job, landlord, "Corrib Roofing & Gutters · 091 555 0177"), start + timedelta(days=1, minutes=5))
         created += 1
     return created
 
@@ -166,8 +164,15 @@ def _exists(organisation, house, title) -> bool:
     return MaintenanceRequest.objects.filter(organisation=organisation, property=house, title=title).exists()
 
 
+def _assign(job, landlord, contractor):
+    if landlord is None:
+        MaintenanceRequest.objects.filter(pk=job.pk).update(assigned_to=contractor)
+        return None
+    return services.change_details(job, author=landlord, assigned_to=contractor)
+
+
 def _at(obj, when):
-    """Backdate a demo row (and its request's timestamps) so the timeline reads naturally."""
+    """Backdate a demo row so the timeline reads naturally."""
     if obj is None:
         return
     type(obj).objects.filter(pk=obj.pk).update(created_at=when)

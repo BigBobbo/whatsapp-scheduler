@@ -1,0 +1,84 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+  .filters .field { flex: 1 1 180px; }
+</style>
+{% endblock %}
+{% block page_title %}Tenancies{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'tenancies:create' %}">New tenancy</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% include "tenancies/_tabs.html" with active_tab="tenancies" %}
+
+<form method="get" class="filters" role="search" aria-label="Filter tenancies">
+  <div class="field">{{ filters.status.as_field_group }}</div>
+  <div class="field">{{ filters.year.as_field_group }}</div>
+  <div class="field">{{ filters.property.as_field_group }}</div>
+  <div class="row">
+    <button class="btn" type="submit">Filter</button>
+    {% if filtered %}<a class="btn ghost" href="{% url 'tenancies:list' %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% if page.object_list %}
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Property</th>
+          <th scope="col">Type</th>
+          <th scope="col">Dates</th>
+          <th scope="col">Tenants</th>
+          <th scope="col" class="num">Rent</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in page %}
+        <tr>
+          <td data-label="Property">
+            <div>
+              <a class="row-link" href="{% url 'tenancies:detail' t.pk %}">{{ t.property.name }}</a>
+              {% if t.academic_year %}<div class="muted small">{{ t.academic_year }}</div>{% endif %}
+            </div>
+          </td>
+          <td data-label="Type">{% if t.kind == "joint" %}Joint lease{% else %}Room lease{% endif %}</td>
+          <td data-label="Dates"><span class="nowrap">{{ t.start_date|date:"j M Y" }} – {{ t.end_date|date:"j M Y" }}</span></td>
+          <td data-label="Tenants">
+            <div>
+              {% with members=t.members.all %}
+                {% for m in members|slice:":3" %}{{ m.tenant.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">None yet</span>{% endfor %}{% if members|length > 3 %} and {{ members|length|add:"-3" }} more{% endif %}
+              {% endwith %}
+            </div>
+          </td>
+          <td data-label="Rent" class="num">{{ t.rent_amount|eur }} <span class="muted small">{{ t.get_rent_frequency_display|lower }}</span></td>
+          <td data-label="Status">{% badge t.badge_status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "tenancies/_pagination.html" %}
+{% elif filtered %}
+<div class="card empty">
+  <h3>No tenancies match</h3>
+  <p>Try a different status, year or property.</p>
+  <a class="btn" href="{% url 'tenancies:list' %}">Show all tenancies</a>
+</div>
+{% else %}
+<div class="card empty">
+  <h3>No tenancies yet</h3>
+  {% if has_properties %}
+    <p>Set up a joint lease for a whole house, or individual room leases. Dates are filled in for the academic year.</p>
+    {% if can_edit %}<a class="btn primary" href="{% url 'tenancies:create' %}">New tenancy</a>{% endif %}
+  {% else %}
+    <p>Add a property and its rooms first, then set up a tenancy for it.</p>
+    {% if can_edit %}<a class="btn primary" href="{% url 'properties:create' %}">Add a property</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

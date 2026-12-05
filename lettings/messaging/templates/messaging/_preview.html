@@ -1,0 +1,44 @@
+{% if preview %}
+  <p class="mb-1">
+    <strong>{{ preview.count }} recipient{{ preview.count|pluralize }}</strong>{% if preview.channel_counts %}:
+    {% for label, n in preview.channel_counts.items %}{{ n }} by {{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
+  </p>
+
+  {% if preview.unreachable %}
+  <div class="alert warning mb-1">
+    {{ preview.unreachable|length }} can't be reached:
+    <ul class="mb-0">{% for tenant, reason in preview.unreachable %}<li>{{ reason }}</li>{% endfor %}</ul>
+    Add an email address, or record their WhatsApp opt-in.
+  </div>
+  {% endif %}
+
+  {% if preview.body %}
+    <p class="muted small mb-1">How it looks for {{ preview.first.tenant.first_name }}:</p>
+    {% if preview.subject %}<p class="small mb-1"><strong>Email subject:</strong> {{ preview.subject }}</p>{% endif %}
+    <div class="bubble">{{ preview.body }}</div>
+  {% else %}
+    <p class="muted">Choose a template or write a message to see the wording.</p>
+  {% endif %}
+
+  {% for note in preview.notes %}<div class="alert info mt-2">{{ note }}</div>{% endfor %}
+
+  {% if preview.fallbacks %}
+  <details class="mt-2">
+    <summary>{{ preview.fallbacks|length }} will get it another way</summary>
+    <ul class="small">{% for tenant, note in preview.fallbacks %}<li>{{ tenant.full_name }}: {{ note }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+
+  {% if preview.whatsapp_cost %}
+  <p class="muted small mt-2">WhatsApp charges about {{ preview.whatsapp_cost|eur }} for these (tenants who messaged you in the last 24 hours are free).</p>
+  {% endif %}
+
+  <details class="mt-2">
+    <summary>Who gets it</summary>
+    <ul class="small">
+      {% for r in preview.recipients %}<li>{{ r.tenant.full_name }}{% if r.member %} · {{ r.member.tenancy.property.name }}{% endif %}</li>{% endfor %}
+    </ul>
+  </details>
+{% else %}
+  <p class="muted mb-0">Choose who to send to, then a template or your own words, and the preview appears here.</p>
+{% endif %}
