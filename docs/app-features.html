@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lettings Feature Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a scope document a founder checks, then decides from
+   IDEA a transit-authority network board: every feature a stop, coloured by whether the train runs there yet
+   PICTURE the feature board: one line per area, each stop a chip coloured built / needs an account / later / left out
+   COLOUR deep green #00463c ground for the board, signal lime-white #e6f5c8 for built, coral #ff6f59 for left out; white below, night #0b1512
+   TYPE Inter Tight 700 for headings + Inter for text
+   LAYOUT finding and figures across the top of the green band, the board full width beneath; tables in one column below; phone stacks everything */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1512);--ink:light-dark(#10211d,#e4efe9);--muted:light-dark(#4f625c,#9db3aa);--rule:light-dark(#dbe5e1,#22332d);--soft:light-dark(#f2f7f4,#12201b);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--acc:light-dark(#00695a,#7fd8b9)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.board{background:var(--green);color:#fff}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 12px;max-width:20ch;text-wrap:balance}
+.dek{font-size:clamp(17px,1.5vw,19px);max-width:66ch;margin:0 0 22px;color:#d9ece5}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;border-top:1px solid rgba(255,255,255,.25);border-bottom:1px solid rgba(255,255,255,.25);margin-bottom:26px}
+.fig{padding:12px 14px 12px 0}
+.fig b{display:block;font:700 clamp(28px,3vw,36px)/1.1 "Inter Tight",Inter,sans-serif}
+.fig span{font-size:14px;color:#cfe5dc}
+.lines{display:grid;gap:4px}
+.line{display:grid;grid-template-columns:12em minmax(0,1fr);gap:16px;align-items:start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.line h3{margin:4px 0 0;font:600 15px/1.3 Inter,sans-serif;color:#fff}
+.stops{display:flex;flex-wrap:wrap;gap:6px}
+.stop{font-size:14px;line-height:1.3;padding:6px 10px;border-radius:999px;border:1.5px solid transparent}
+.s-b{background:var(--lime);color:#0d2a23}
+.s-p{background:transparent;border-color:var(--lime);color:var(--lime)}
+.s-d{background:rgba(255,255,255,.08);color:#c4d8d0;border-style:dashed;border-color:rgba(255,255,255,.35)}
+.s-x{background:transparent;border-color:var(--coral);color:#ffc2b8;text-decoration:line-through;text-decoration-thickness:1px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;color:#d9ece5}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+.legend .stop{padding:2px 10px;font-size:13px}
+nav.toc{position:relative;z-index:2;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--soft);color:var(--acc);outline:none}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+main h2{font:700 clamp(24px,2.6vw,30px)/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:48px 0 10px;padding-top:16px;border-top:2px solid var(--ink);max-width:40ch}
+main h2:first-child{margin-top:0}
+main p,main ul{max-width:72ch}
+main li{margin:4px 0}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:8px}
+.how section{background:var(--soft);border-radius:12px;padding:18px 20px}
+.how h3{margin:0 0 6px;font:600 18px/1.3 Inter,sans-serif}
+.how ol{margin:0;padding-left:20px}
+.tbl{overflow-x:auto;border-top:1.5px solid var(--ink);margin:12px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--ink);vertical-align:bottom}
+td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:600;width:28%}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.t-b{background:#d8f0c4;color:#14402f}.t-p{background:#e3eefc;color:#163e86}.t-d{background:#eceff1;color:#45525a}.t-x{background:#ffe1db;color:#8a2416}
+.try{background:var(--soft);border-radius:12px;padding:16px 20px;max-width:72ch}
+pre{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:12px;overflow-x:auto;font:14px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
+.note{color:var(--muted);font-size:14px}
+@media(max-width:700px){.line{grid-template-columns:minmax(0,1fr);gap:6px}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:2px 0;width:auto}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted);font-weight:600}}
+</style>
+</head>
+<body>
+<header class="band board">
+<div class="wrap">
+<h1>What's in the Lettings app</h1>
+<p class="dek">The first version is built and tested: a landlord app and a tenant portal for Irish student houses, including both of your must-haves. Matching rent to Bank of Ireland statements works today; live bank feeds and real WhatsApp sending each need an outside account to switch on.</p>
+<div class="figs" id="figs"></div>
+<div class="lines" id="board" role="list" aria-label="Features by area"></div>
+<p class="legend"><span><i class="stop s-b">Built</i> built and tested</span><span><i class="stop s-p">Ready to connect</i> code done, needs an outside account</span><span><i class="stop s-d">Later</i> considered, deferred</span><span><i class="stop s-x">Left out</i> left out on purpose</span></p>
+</div>
+</header>
+<nav class="toc" aria-label="Sections"><div class="scroll">
+<a href="#must-haves">The two must-haves</a><a href="#connect">Ready to connect</a><a href="#later">Considered, later</a><a href="#left-out">Left out</a><a href="#gaps">Known gaps</a><a href="#try">Try it</a>
+</div></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="must-haves">How the two must-haves work</h2>
+<div class="how">
+<section>
+<h3>Has the rent landed in Bank of Ireland?</h3>
+<ol>
+<li>Each tenant gets a short personal payment reference (e.g. RK7M3QX), shown in their portal with your IBAN.</li>
+<li>You upload your Bank of Ireland 365 Online or Business On Line statement (CSV). Only money coming in is kept.</li>
+<li>Credits are matched in four steps: reference (tolerates a typo or spaces), payers you've confirmed before, name + amount + date, then amount alone.</li>
+<li>Sure matches are recorded automatically and the tenant gets a "payment received" message. Unsure ones wait in a review queue, and every match can be undone.</li>
+</ol>
+<p class="note">Why upload first: Bank of Ireland only lets licensed providers read accounts. Its feed gives just a text description per payment, no payer field, so the reference does the work either way. A live feed slots into the same matching once a provider is signed.</p>
+</section>
+<section>
+<h3>Messaging tenants, on a schedule</h3>
+<ol>
+<li>Send to one tenant, a whole house, everyone, or everyone in arrears, by WhatsApp, email or SMS.</li>
+<li>Schedule a message, or set rules: "3 days before rent is due at 10:00", "3 days overdue", "every Tuesday: bins out".</li>
+<li>Nothing goes out between 21:00 and 09:00. Tenants without WhatsApp opt-in get email instead.</li>
+<li>Tenants can reply STOP, tap "I've paid" (flagged on your dashboard) or "Report a problem".</li>
+</ol>
+<p class="note">WhatsApp uses Meta's official Cloud API: about €0.014 per reminder to an Irish number (Dec 2026 rates). A "house message" goes to each housemate 1:1, because the WhatsApp Groups API isn't available to new businesses.</p>
+</section>
+</div>
+
+<h2 id="connect">Ready to connect: what switching them on needs</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Feature</th><th>What's built</th><th>What you need to switch it on</th></tr></thead><tbody id="connect-rows"></tbody></table></div>
+
+<h2 id="later">Considered, but later</h2>
+<p>Each of these came up in the research. They're left for a later version because they add cost, need a partner, or aren't needed to prove the product.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Feature</th><th>Why not now</th><th>When to revisit</th></tr></thead><tbody id="later-rows"></tbody></table></div>
+
+<h2 id="left-out">Left out on purpose</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Feature</th><th>Why</th></tr></thead><tbody id="out-rows"></tbody></table></div>
+
+<h2 id="gaps">Known gaps in what's built</h2>
+<ul id="gaps-list"></ul>
+
+<h2 id="try">Try it</h2>
+<div class="try">
+<p>The app is in <code>lettings/</code> on the <code>ccr-b2180974-prepd3</code> branch, with demo data for three fictional houses in Cork, Galway and Limerick.</p>
+<pre>cd lettings
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/python manage.py migrate &amp;&amp; .venv/bin/python manage.py seed_demo
+.venv/bin/python manage.py runserver</pre>
+<p>Landlord: <code>landlord@example.com</code> · Tenant: <code>aoife@example.com</code> · password for both: <code>lettings-demo-2026</code></p>
+</div>
+<p class="note">Built with Django 6.1. 685 automated tests pass. Rates and rules as researched on 5 December 2026; not legal advice.</p>
+</div></main>
+<script>
+{
+const AREAS = [
+ ["Getting started", [["Landlord sign-up and email login","b"],["Business details with IBAN check","b"],["Team roles: owner, manager, read-only","b"],["Demo data for three houses","b"]]],
+ ["Houses and leases", [["Houses and rooms","b"],["Joint or room-by-room leases","b"],["Academic-year dates, rent split per tenant","b"],["Replace a housemate mid-year, pro rata","b"],["Tenants, guarantors, emergency contacts","b"],["Portal invites by email or WhatsApp link","b"],["Deposit-cap and RTB-number warnings","b"],["6-month clock and rent-setting notice","d"]]],
+ ["Rent", [["Monthly or weekly schedules","b"],["Personal payment reference per tenant","b"],["Who has and hasn't paid; arrears","b"],["One payment for the whole house","b"],["Waivers and instalments","b"],["PDF receipts","b"],["Rent Tax Credit statements","b"],["Landlord dashboard","b"],["Collect rent by direct debit or pay-by-bank","d"],["Semester billing","x"],["Fees to tenants for paying rent","x"],["Holding rent or deposits in the app","x"]]],
+ ["Bank of Ireland", [["365 Online and Business On Line statement upload","b"],["Automatic matching to tenants","b"],["Review queue, learned payers, undo","b"],["Payment-received message","b"],["Live bank feed via a licensed provider","p"],["Own open-banking licence","x"]]],
+ ["Messaging", [["WhatsApp (official Cloud API)","p"],["Email","b"],["SMS via Twilio","p"],["Tenant, house, everyone or arrears","b"],["Scheduled sends and quiet hours","b"],["Rent reminders and weekly rules","b"],["STOP, I've paid, Report a problem","b"],["Opt-in records","b"],["Landlord's own WhatsApp number","d"],["Posting into WhatsApp groups","x"],["WhatsApp Web automation","x"]]],
+ ["Bills and deposits", [["Bills split equally or by days in the house","b"],["Meter readings with photos","b"],["Deposit register and itemised returns","b"],["Smart-meter or prepay data","d"]]],
+ ["Repairs and documents", [["Problem reports with photos","b"],["Urgent-issue detection","b"],["Document library with access checks","b"],["E-signing with audit trail and certificate","b"],["Check-in and check-out inventories","d"],["Qualified e-signature provider","d"]]],
+ ["Tenant portal", [["What I owe and how to pay","b"],["Statement, receipts, tax statements","b"],["Bills, deposit, documents, signing","b"],["Repairs and WhatsApp settings","b"],["Native phone app","d"]]],
+ ["Letting and admin", [["Listings, applications, viewings","d"],["Referencing and ID checks","d"],["Accounting export (Xero, QuickBooks)","d"],["AI assistant","d"],["Automatic RTB filing","x"]]],
+];
+const CONNECT = [
+ ["WhatsApp","Cloud API sending, 7 built-in utility templates with buttons, signed webhook for delivery status and replies, opt-in records, email fallback. Messages go to the console until configured.","A Meta business portfolio and WhatsApp number, the 7 templates approved in WhatsApp Manager, then five settings (access token, phone number ID, account ID, app secret, webhook token). Business verification lifts the 250-a-day starting limit."],
+ ["Live Bank of Ireland feed","A provider interface, consent pages (connect and return), banking_sync limited to 4 refreshes a day, consent-expiry warnings, and the same matching as uploads.","A contract with a licensed provider that covers BOI 365 and Business On Line (TrueLayer, Yapily, Salt Edge or Enable Banking; prices are by quote), then a small adapter for its API."],
+ ["SMS","Twilio sending for tenants who prefer SMS.","A Twilio account and a sender name registered with ComReg's SMS Sender ID Registry, otherwise phones label messages \"Likely Scam\"."],
+ ["Email","Every notice, invite, receipt link and reminder can go by email.","An email service (e.g. Postmark or Amazon SES) and its SMTP settings. In development, email prints to the console."],
+];
+const LATER = [
+ ["Collecting rent in the app (direct debit, pay-by-bank, a bank account per tenant)","Statement matching already answers \"has it landed?\" without fees or a payments partner. If the app ever touched the money it would need a payment-institution licence, so this must go through Stripe Connect or similar with the landlord as the merchant.","If landlords want certainty on day one or fewer manual transfers. Stripe direct debit is about €0.35 per payment."],
+ ["6-month clock, rent-setting notice and termination-notice tracking","New rules since 1 March 2026 (rent-setting notice with 3 RTB comparables for every new tenancy; RTB copy of a termination notice within 7 days). Worth getting the legal detail checked first.","Next build: high value, as missing them can mean RTB fines."],
+ ["Landlord's own WhatsApp number","Needs Meta Tech Provider approval (app review and business verification) and each landlord to set up a Meta account and card.","When landlords ask for messages to come from their own number."],
+ ["Check-in and check-out inventories","Photos already attach to repairs and meter readings; a full room-by-room inventory is a bigger feature.","Before the first end-of-year deposit returns, as deposit disputes are 19% of RTB cases."],
+ ["Referencing, ID checks, guarantor services","Landlords of student houses rely mostly on parents as guarantors; ID-check providers charge per check.","If landlords ask; Housing Hand offers Irish guarantors from €43 a month."],
+ ["Listings, applications and viewings","Daft.ie, university registers and the bed shortage mean landlords rarely struggle to find tenants.","Possibly never; integrate rather than build."],
+ ["Accounting export","Xero won't share unreconciled bank lines, so it's no help for rent matching, but exporting the ledger is useful at tax time.","After launch, for landlords using Xero, QuickBooks or Sage."],
+ ["Native iPhone and Android apps","The web app works on phones; app stores add cost and review cycles.","If push notifications or an installed app become important."],
+ ["Smart-meter and prepay data","ESB Networks smart-meter data isn't open to third-party apps yet; prepay meters vary by supplier.","If a data-access route opens."],
+ ["AI assistant","Not needed for the core jobs; WhatsApp rules on AI also shift.","Later, e.g. drafting replies or triaging repairs."],
+];
+const OUT = [
+ ["WhatsApp Web automation (like the current Selenium script)","Breaks WhatsApp's terms; numbers get banned, and WhatsApp says it takes legal action against unauthorised automated messaging. Fine for a personal reminder, not for a product."],
+ ["Posting into WhatsApp groups","The Groups API is limited to businesses with the blue tick and 8 members per group. Messaging each housemate 1:1 costs the same and keeps numbers private."],
+ ["Semester or termly billing","Irish law (RTA 2004 s.19B) bars requiring more than one month's rent in advance during a tenancy, except student-specific accommodation run with tuition. Private houses bill monthly."],
+ ["Fees to tenants for paying rent","Bank transfers are free and tenants resent fees; surcharging SEPA payments and consumer cards isn't allowed in the EU."],
+ ["Holding rent or deposits in the app","Receiving and forwarding tenants' money is regulated (payment institution licence). The landlord holds deposits; Ireland's deposit protection scheme was never started."],
+ ["Own open-banking licence","Registering as an account information provider with the Central Bank costs time, capital and insurance; licensed providers already cover Bank of Ireland."],
+ ["Automatic RTB filing","The RTB has no API. The app keeps the RTB number and prepares the details; landlords file on the RTB portal."],
+];
+const GAPS = [
+ "Custom instalment plans can be set up but don't yet warn that private houses must bill monthly.",
+ "Whole-house automatic splits only work on joint leases; on room leases each payment is assigned by hand.",
+ "One WhatsApp number serves every landlord, so replies are matched to the right landlord by best guess.",
+ "E-signing is a simple electronic signature: the emailed link is the identity check, and links don't expire.",
+ "Email delivery and bounces aren't tracked; uploaded files aren't virus-scanned.",
+ "Receipt numbers are the payment ID, not a per-landlord sequence.",
+ "Not yet tested on real Bank of Ireland exports: the Business On Line CSV layout isn't published, so the first upload may need you to pick the columns.",
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const label = {b:"Built",p:"Ready to connect",d:"Later",x:"Left out"};
+document.getElementById("board").innerHTML = AREAS.map(([area, items]) =>
+  `<div class="line" role="listitem"><h3>${esc(area)}</h3><div class="stops">${items.map(([n,s]) =>
+  `<span class="stop s-${s}" title="${label[s]}"><span class="sr-only">${label[s]}: </span>${esc(n)}</span>`).join("")}</div></div>`).join("");
+const all = AREAS.flatMap(a => a[1]);
+const count = k => all.filter(i => i[1] === k).length;
+document.getElementById("figs").innerHTML = [["b","features built and tested"],["p","ready to connect"],["d","considered, later"],["x","left out on purpose"]]
+  .map(([k,t]) => `<div class="fig"><b>${count(k)}</b><span>${t}</span></div>`).join("") + `<div class="fig"><b>685</b><span>automated tests passing</span></div>`;
+const rows = (id, data, heads) => document.getElementById(id).innerHTML = data.map(r =>
+  `<tr>${r.map((c,i) => `<td data-l="${heads[i]}">${esc(c)}</td>`).join("")}</tr>`).join("");
+rows("connect-rows", CONNECT, ["Feature","What's built","To switch on"]);
+rows("later-rows", LATER, ["Feature","Why not now","When to revisit"]);
+rows("out-rows", OUT, ["Feature","Why"]);
+document.getElementById("gaps-list").innerHTML = GAPS.map(g => `<li>${esc(g)}</li>`).join("");
+}
+</script>
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
+</body>
+</html>
