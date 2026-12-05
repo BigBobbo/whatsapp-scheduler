@@ -11,7 +11,7 @@ Rent, tenants and messages for Irish landlords who let rooms to students.
   reports.
 
 The research behind the product decisions (competitors, Bank of Ireland open banking, WhatsApp
-rules and costs, Irish tenancy law) is in [`../docs/research/`](../docs/research/).
+rules and costs, Irish tenancy law) is in [`../docs/research/`](../docs/research/) (report: `student-lettings-research-2026-12.md`; feature map: `../docs/app-features.html`).
 
 ## Quick start
 

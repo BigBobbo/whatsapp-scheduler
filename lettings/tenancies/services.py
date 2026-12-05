@@ -10,7 +10,7 @@ that is safe to show to the user as-is.
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -22,7 +22,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from core.utils import academic_year_label, daterange_overlap, money, split_amount, today
+from core.utils import add_months, academic_year_label, daterange_overlap, money, split_amount, today
 
 from .models import Tenancy, TenancyMember, Tenant, TenantInvitation
 
@@ -664,7 +664,48 @@ def compliance_warnings(tenancy):
             )
     if tenancy.status == ACTIVE and not tenancy.rtb_registration_number:
         warnings.append("No RTB registration number recorded. Tenancies must be registered with the RTB.")
+    warnings.extend(_irish_rule_warnings(tenancy, members))
     return warnings
+
+
+# Rules for tenancies created on or after 1 March 2026 (Residential Tenancies (Miscellaneous
+# Provisions) Act 2026). Sources and caveats: docs/research/ (B4a notes and verification).
+NEW_REGIME_START = date(2026, 3, 1)
+
+
+def _irish_rule_warnings(tenancy, members, on=None):
+    from ledger.models import Charge
+
+    on = on or today()
+    out = []
+    if tenancy.rent_frequency == Tenancy.Frequency.CUSTOM:
+        for m in members:
+            dues = sorted(
+                Charge.objects.filter(member=m, kind=Charge.Kind.RENT, is_waived=False).values_list("due_date", flat=True)
+            )
+            gaps = [(b - a).days for a, b in zip(dues, dues[1:])]
+            if (dues and len(dues) == 1 and (tenancy.end_date - tenancy.start_date).days > 35) or any(g > 35 for g in gaps):
+                out.append(
+                    f"{m.tenant.full_name}'s instalments cover more than a month at a time. Irish law (RTA 2004 s.19B) "
+                    "doesn't allow requiring more than one month's rent in advance, except in student-specific "
+                    "accommodation where the student chooses to prepay. Bill private houses monthly."
+                )
+                break
+    if tenancy.start_date >= NEW_REGIME_START and tenancy.status in (
+        Tenancy.Status.DRAFT, Tenancy.Status.AWAITING_SIGNATURE, ACTIVE
+    ) and on <= tenancy.start_date + timedelta(days=31):
+        out.append(
+            "New tenancies need a rent-setting notice for the tenant at the start (with 3 comparable rents from the "
+            "RTB Rent Register), and a copy to the RTB within one month."
+        )
+    if tenancy.status == ACTIVE and tenancy.start_date >= NEW_REGIME_START:
+        six_months = add_months(tenancy.start_date, 6)
+        if on <= six_months <= on + timedelta(days=60):
+            out.append(
+                f"This tenancy reaches 6 months on {six_months:%d %B %Y}. After that the tenants get security of "
+                "tenure, and ending it needs a statutory ground. Check notice periods before then if needed."
+            )
+    return out
 
 
 def occupancy_warnings(tenancy):

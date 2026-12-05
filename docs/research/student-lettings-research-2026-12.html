@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Lettings Research</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research report a founder reads, then acts on
+   IDEA a landlord's ruled rent ledger: ticks in columns, one line still unwritten
+   PICTURE the gap ledger: closest products against the must-haves, the last line is the opening
+   COLOUR white ground, ink #14110f, ultramarine #1d2bd8 for the opening, cool grey rules; night #0d0e18
+   TYPE Spectral 500 for headings + Inter for text and tables
+   LAYOUT title and verdict across the top, ledger full width beneath; one reading column below with wide tables breaking out; phone stacks title, ledger (scrolls sideways), text */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--muted:light-dark(#575b66,#a7abbd);--rule:light-dark(#dcdee5,#2b2e42);--soft:light-dark(#f4f5f9,#151829);--acc:light-dark(#1d2bd8,#9aa3ff);--accsoft:light-dark(#e9ebfd,#1b2050)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{border-bottom:1px solid var(--rule)}
+.hero h1{font:500 clamp(32px,4.6vw,50px)/1.05 Spectral,Georgia,serif;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch;text-wrap:balance}
+.dek{font-size:clamp(17px,1.6vw,19px);line-height:1.5;max-width:68ch;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 26px}
+.ledger{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.ledger table{width:100%;min-width:760px;border-collapse:collapse;font-size:14px}
+.ledger th,.ledger td{border-bottom:1px solid var(--rule);padding:10px 8px;vertical-align:middle}
+.ledger thead th{font-weight:600;text-align:center;font-size:13px;line-height:1.3;color:var(--muted);vertical-align:bottom}
+.ledger thead th:first-child{text-align:left}
+.ledger tbody th{text-align:left;font-weight:400;width:24%;position:sticky;left:0;background:var(--bg);z-index:1}
+.ledger tbody th b{display:block;font-weight:600}
+.ledger tbody th small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.ledger td{text-align:center}
+.ledger tr.opp th,.ledger tr.opp td{background:var(--accsoft);border-bottom:0}
+.ledger tr.opp th b{color:var(--acc)}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle}
+.dot.y{background:var(--ink)}
+.dot.p{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%);box-shadow:inset 0 0 0 2px var(--ink)}
+.dot.n{box-shadow:inset 0 0 0 2px var(--rule)}
+.dot.u{box-shadow:inset 0 0 0 2px var(--muted);background:radial-gradient(circle,var(--muted) 2px,transparent 2.5px)}
+.opp .dot.y{background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--muted);font-size:13px;margin:12px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend .dot{width:13px;height:13px}
+.toc{position:relative;z-index:3;background:var(--bg);border-bottom:1px solid var(--rule)}
+.toc .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);white-space:nowrap}
+.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{background:var(--soft);outline:none;color:var(--acc)}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.doc{max-width:1240px;margin:0 auto}
+.doc h2{font:500 clamp(26px,3vw,34px)/1.1 Spectral,Georgia,serif;letter-spacing:-.015em;margin:56px 0 14px;padding-top:18px;border-top:2px solid var(--ink);max-width:40ch;text-wrap:balance}
+.doc h3{font:600 19px/1.3 Inter,system-ui,sans-serif;margin:32px 0 8px;max-width:60ch}
+.doc h4{font:600 16.5px/1.35 Inter,system-ui,sans-serif;margin:22px 0 6px}
+.doc p,.doc ul,.doc ol,.doc blockquote,.doc pre{max-width:72ch}
+.doc li{margin:4px 0}
+.doc li::marker{color:var(--muted)}
+.doc strong{font-weight:650}
+.doc a{color:var(--acc);text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}
+.doc blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--acc);background:var(--soft)}
+.doc hr{border:0;border-top:1px solid var(--rule);margin:36px 0}
+.doc code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.doc pre{background:var(--soft);padding:14px;border-radius:8px;overflow-x:auto}
+.doc pre code{background:none;padding:0}
+.scroll{overflow-x:auto}
+.tbl{margin:16px 0 22px;border-top:1.5px solid var(--ink)}
+.tbl table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.45}
+.tbl table.wide{min-width:980px;font-size:13.5px}
+.tbl th{text-align:left;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--ink);vertical-align:bottom}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tbody tr:hover td{background:var(--soft)}
+.foot{color:var(--muted);font-size:14px;border-top:1px solid var(--rule)}
+.foot p{max-width:72ch;margin:0 auto 0 0}
+@media(max-width:600px){body{font-size:16px}.ledger table{font-size:13px}.tbl table{font-size:13px}th,td{padding:6px 4px}.stack{min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left;flex:0 0 38%;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.opp td .dot{animation:ink .9s ease-out both}.opp td:nth-child(3) .dot{animation-delay:.08s}.opp td:nth-child(4) .dot{animation-delay:.16s}.opp td:nth-child(5) .dot{animation-delay:.24s}.opp td:nth-child(6) .dot{animation-delay:.32s}.opp td:nth-child(7) .dot{animation-delay:.4s}.opp td:nth-child(8) .dot{animation-delay:.48s}}
+@keyframes ink{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<h1>No app yet combines Bank of Ireland rent matching, per-student shares and scheduled WhatsApp</h1>
+<p class="dek">Research on landlord and lease-management software for Irish student houses, with Bank of Ireland integration and WhatsApp messaging in depth. Both must-haves are feasible: Bank of Ireland through a licensed open-banking provider, WhatsApp through Meta&#x27;s official platform at about €0.014 per reminder.</p>
+<p class="meta">Research as of 5 December 2026 · 11 research areas, each fact-checked against primary sources · not legal or financial advice</p>
+<div class="ledger" role="region" aria-label="Gap ledger" tabindex="0">
+<table>
+<thead><tr><th scope="col">Closest products</th><th scope="col">Works in Ireland (EUR)</th><th scope="col">Bank of Ireland rent matching</th><th scope="col">Room-by-room / split rent</th><th scope="col">Tenant portal</th><th scope="col">E-sign leases</th><th scope="col">WhatsApp to tenants</th><th scope="col">Scheduled reminders</th></tr></thead>
+<tbody><tr><th scope="row"><b>TenantSync</b><small>Irish, agents &amp; landlords, €20–199/mo</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr><th scope="row"><b>Tenabl</b><small>Irish, WhatsApp-first AI agent, free beta</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr><th scope="row"><b>Rentalize</b><small>Irish, agents &amp; housing bodies, from €695/mo</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot u" role="img" aria-label="Unclear"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr><th scope="row"><b>propdesk.ie</b><small>Irish, landlord ledger, free–€12/mo</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr><th scope="row"><b>SmartRent.ie</b><small>Irish, self-managing landlords, €29–89/mo</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot u" role="img" aria-label="Unclear"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot u" role="img" aria-label="Unclear"></span></td><td><span class="dot u" role="img" aria-label="Unclear"></span></td></tr><tr><th scope="row"><b>ZenRent</b><small>UK, landlords incl. HMOs, £19.99/mo with WhatsApp</small></th><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr><th scope="row"><b>COHO</b><small>UK, HMO &amp; co-living, £30/mo then £2.50/unit</small></th><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td></tr><tr><th scope="row"><b>Arthur Online</b><small>UK, landlords &amp; agents, from £82.50/mo</small></th><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td></tr><tr><th scope="row"><b>Landlord Vision</b><small>UK, landlords, £39.97/mo for 15 tenancies</small></th><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot u" role="img" aria-label="Unclear"></span></td></tr><tr><th scope="row"><b>TurboTenant</b><small>US, DIY landlords, free–$999/yr</small></th><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot n" role="img" aria-label="No"></span></td><td><span class="dot p" role="img" aria-label="Partly"></span></td></tr><tr class="opp"><th scope="row"><b>The gap</b><small>what the founder&#x27;s app targets: all seven</small></th><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td><td><span class="dot y" role="img" aria-label="Yes"></span></td></tr></tbody>
+</table>
+</div>
+<p class="legend"><span><span class="dot y" role="img" aria-label="Yes"></span> Yes</span><span><span class="dot p" role="img" aria-label="Partly"></span> Partly</span><span><span class="dot n" role="img" aria-label="No"></span> No</span><span><span class="dot u" role="img" aria-label="Unclear"></span> Unclear</span><span>Vendor claims as published; TenantSync&#x27;s bank matching is unconfirmed.</span></p>
+</div>
+</header>
+<nav class="toc" aria-label="Sections"><div class="scroll"><a href="#executive-summary">Executive summary</a><a href="#competitor-landscape-what-existing-apps-do">Competitor landscape</a><a href="#customers-and-market">Customers and market</a><a href="#bank-of-ireland-integration">Bank of Ireland integration</a><a href="#confirming-rent-payment-matching-and-collection-rails">Confirming rent</a><a href="#messaging-whatsapp-and-alternatives">Messaging</a><a href="#irish-rules-that-shape-the-product">Irish rules that shape the product</a><a href="#supporting-building-blocks">Supporting building blocks</a><a href="#where-the-app-can-win">Where the app can win</a><a href="#open-questions-and-next-validation-steps">Open questions and next validation steps</a><a href="#sources-and-method">Sources and method</a></div></nav>
+<main class="band"><article class="doc">
+<p><em>Research as of 5 December 2026. Eleven research areas, each independently fact-checked against primary sources. Not legal or financial advice.</em></p>
+<h2 id="executive-summary">1. Executive summary</h2>
+<p><strong>Bottom line:</strong> Build it, but the gap is narrow: no product combines Bank of Ireland (BOI) rent matching, per-student rent shares and scheduled WhatsApp for Irish landlords. BOI works through a licensed open-banking aggregator; WhatsApp works through Meta's official platform at about €0.014 per reminder (prices Dec 2026).</p>
+<ul>
+<li><strong>What competitors do:</strong> Irish tools cover RTB compliance and rent ledgers; UK tools model rooms and HMOs but only in GBP with UK banks; US tools run on US payment rails. Of the Irish, UK, US, Australian and student-housing products reviewed, none combines BOI rent matching, per-student shares on a joint lease and scheduled WhatsApp to tenants (§2).</li>
+<li><strong>Closest competitor: TenantSync</strong> (Irish) claims open-banking rent matching with BOI, AIB, PTSB, EBS, Revolut and N26 every 6 hours, but only from €99/month; its €20 Starter plan has none. Its student module already gives each room a payment reference matched by open banking and lets a parent be the payer. Tenant reminders go by email; WhatsApp is for repair reports only, from €149/month. The BOI claim is unconfirmed and there are no public reviews (<a href="https://tenantsync.ie/property-management-software-ireland" target="_blank" rel="noopener">TenantSync</a>) (<a href="https://tenantsync.ie/pricing" target="_blank" rel="noopener">TenantSync pricing</a>).</li>
+<li><strong>Other near rivals:</strong> <a href="https://tenabl.app/" target="_blank" rel="noopener">Tenabl</a> (Irish, free beta) chases late rent on WhatsApp but relies on tenants confirming payment; <a href="https://www.zenrent.co.uk/pricing" target="_blank" rel="noopener">ZenRent</a> (UK) sells WhatsApp rent reminders from £19.99/month; <a href="https://rentalize.com/landlord-software/" target="_blank" rel="noopener">Rentalize</a> (Irish) offers bank reconciliation only on its €2,450/month tier.</li>
+<li><strong>BOI integration is possible, through a licensed aggregator.</strong> BOI's PSD2 account API (365 Online and Business On Line) is free, but only licensed providers may call it (<a href="https://www.bankofireland.com/api/developer/help/" target="_blank" rel="noopener">BOI API FAQ</a>). TrueLayer (Central Bank of Ireland-authorised), Plaid and Salt Edge list both BOI channels as live (<a href="https://auth.truelayer.com/api/providers?country=ie" target="_blank" rel="noopener">TrueLayer</a>). No aggregator publishes prices; a non-Irish benchmark implies about €2.60-€3 per connected landlord per month at 100 landlords (€1.30-€1.50 at 1,000) (<a href="https://www.finapi.io/en/prices/" target="_blank" rel="noopener">finAPI</a>).</li>
+<li><strong>Recommended route:</strong> TrueLayer first, with Yapily, Salt Edge and Enable Banking as alternatives. GoCardless Bank Account Data, once the cheap option, is closed to new sign-ups (GoCardless's notice is undated; a third-party source dates this to July 2025), and GoCardless is now part of Mollie (<a href="https://bankaccountdata.gocardless.com/new-signups-disabled" target="_blank" rel="noopener">GoCardless</a>). Your own AISP registration needs ≥€150k insurance cover and 6-18+ months (§4).</li>
+<li><strong>Design constraints:</strong> BOI allows only 4 unattended data refreshes a day, so rent shows within hours, not seconds. Landlords must re-consent every 180 days (BOI's AIS API pages; Yapily and Enable Banking docs) or 90 days (BOI's customer page and developer FAQ; TrueLayer and Tink docs) (<a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-and-transaction" target="_blank" rel="noopener">BOI AIS</a>). Physical-key-only BOI users and credit-union accounts cannot connect.</li>
+<li><strong>Payment matching:</strong> BOI's API leaves payer name, IBAN and reference fields empty and sends only a free-text narrative (<a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-information-services-api-40/minor/4.0/pages/Account%20and%20Transaction%20Information%20Examples/" target="_blank" rel="noopener">BOI examples</a>). Use a fixed 8-10 character letters-and-digits reference per tenant (BOI saves one reference per payee), learned payer names for parents and a landlord review queue, with CSV/PDF upload as fallback. The narrative format for incoming credits is unpublished: test before building (§5, §10).</li>
+<li><strong>Option for certainty:</strong> collect through a regulated provider with the landlord as merchant (Stripe Connect). SEPA Direct Debit costs €0.35 per payment but can be reclaimed for 8 weeks; Pay by Bank costs €3.75 on €700 and covers BOI, PTSB and Revolut, not AIB (<a href="https://docs.stripe.com/payments/pay-by-bank" target="_blank" rel="noopener">Stripe</a>). Never hold rent in the platform's own account (§5).</li>
+<li><strong>WhatsApp is possible, but only via the official WhatsApp Business Platform.</strong> A utility reminder to an Irish number costs €0.0142 (unchanged on the 1 Jan 2027 card) and has been charged even inside the 24-hour reply window since 1 Oct 2026 (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" target="_blank" rel="noopener">Meta pricing</a>): about €5.70/month for 50 tenants receiving 8 messages each.</li>
+<li><strong>WhatsApp caveats:</strong> there is no built-in scheduling, so the app schedules. The Groups API needs a blue-tick account and caps groups at 8, so house notices go out as one-to-one messages (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/" target="_blank" rel="noopener">Meta Groups</a>). Start with one platform number; add landlords' own numbers later (10 new accounts a week until verified). The founder's Selenium/WhatsApp Web script breaches WhatsApp's terms and must not be productised (<a href="https://faq.whatsapp.com/5957850900902049/?locale=en_US" target="_blank" rel="noopener">WhatsApp</a>).</li>
+<li><strong>Fallback channels:</strong> SMS costs about €0.06-€0.08 per message through ComReg-compliant providers and needs a registered sender ID (free; unregistered IDs are relabelled "Likely Scam") (<a href="https://www.comreg.ie/industry/electronic-communications/nuisance-communications/sms-sender-id-registry/" target="_blank" rel="noopener">ComReg</a>). Email carries statutory notices (§6).</li>
+<li><strong>Irish rules that shape the product:</strong> bill rent monthly; deposit and advance rent are capped at one month each, and no tenancy agreement may require more than one month's rent in advance, so no semester billing (the only exception: an SSA tenant who chooses to prepay where rent and tuition go to the same provider) (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19B/revised/en/html" target="_blank" rel="noopener">RTA s.19B</a>). Since 1 Mar 2026, landlords can end a new tenancy for any reason only in its first 6 months, and every new tenancy needs a rent-setting notice with 3 RTB Rent Register comparables (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/12/revised/en/html" target="_blank" rel="noopener">RTA s.12</a>) (<a href="https://rtb.ie/renting/rental-law-changes-from-1-march/" target="_blank" rel="noopener">RTB</a>). RTB registration costs €40 per tenancy per year (§7).</li>
+<li><strong>Open legal question:</strong> whether separate room leases in an ordinary shared house count as separate tenancies towards the 4-tenancy "large landlord" test is unresolved; the RTB's one-building answer covers self-contained units. Default to joint leases until a solicitor confirms (§7).</li>
+<li><strong>Tax hook:</strong> parents can claim the Rent Tax Credit for a student child (€1,000 per person per year, 2024-2028; €1,150 proposed for 2027-2028, not yet law) and should quote the tenancy's RTB number where applicable (a claim can proceed without it, but Revenue may withdraw the credit) (<a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rent-credit/used-by-child.aspx" target="_blank" rel="noopener">Revenue</a>), so automatic receipts and annual statements are cheap, high-value features.</li>
+<li><strong>Market realism:</strong> Ireland has 104,925 private landlords (Q3 2026) (<a href="https://rtb.ie/wp-content/uploads/2026/12/RTB-Directors-Quarterly-Update-Dec-2026.pdf" target="_blank" rel="noopener">RTB</a>), but the student house-share niche is an estimated 7,000-12,000 dwellings, worth about €1.3m-€4.3m a year at full penetration. Plan to sell to all room-let landlords (28,814 hold 2-5 tenancies) and digs hosts (§3).</li>
+<li><strong>Biggest risks:</strong> TenantSync already claims the BOI must-have; aggregator prices are unknown; Meta may reject one number serving many landlords or reclassify reminders as marketing; Gardaí warn students off landlords who communicate only through WhatsApp, and Gardaí and the CCPC advise against paying by bank transfer (<a href="https://www.ccpc.ie/news-and-media/news/article/2026/09/09/student-accommodation--how-can-i-tell-the-genuine-from-a-scam" target="_blank" rel="noopener">CCPC</a>), so the app must look verified (§9, §10).</li>
+</ul>
+<h2 id="competitor-landscape-what-existing-apps-do">2. Competitor landscape: what existing apps do</h2>
+<p><strong>Bottom line:</strong> Every capability the founder wants exists somewhere, but never together and never for Irish student houses. Irish tools lack room splits and WhatsApp; UK tools lack euro and Irish banks; US tools rely on US payment rails. TenantSync is the only Irish product claiming BOI rent matching.</p>
+<p><strong>2.1 Irish products</strong> (prices checked Dec 2026)</p>
+<div class="scroll tbl"><table class="wide">
+<thead>
+<tr>
+<th>Product</th>
+<th>Target</th>
+<th>Price</th>
+<th>Rent confirmation</th>
+<th>Tenant messaging</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://tenantsync.ie/pricing" target="_blank" rel="noopener">TenantSync</a></td>
+<td>Letting agents; Starter plan for landlords</td>
+<td>€20/mo (≤10 units, no open banking); €99 (≤100 units, 1 bank account); €149; €199</td>
+<td>Claims PSD2 matching (AIB, BOI, PTSB, EBS, Revolut, N26) every 6 h, with a review queue for unclear items; provider not named; claim unconfirmed</td>
+<td>Email (bulk from €99); branded rent-reminder emails on Growth (€149) and above; tenants report repairs on WhatsApp from €149 (<a href="https://tenantsync.ie/tools/best-letting-agent-software-ireland" target="_blank" rel="noopener">comparison page</a>)</td>
+<td>Student module: per-room payment reference, parent as payer, 41-week terms (<a href="https://tenantsync.ie/for-student-accommodation" target="_blank" rel="noopener">student page</a>); no public reviews; app seller is an individual (<a href="https://apps.apple.com/app/tenantsync/id6752671566" target="_blank" rel="noopener">App Store</a>)</td>
+</tr>
+<tr>
+<td><a href="https://tenabl.app/" target="_blank" rel="noopener">Tenabl</a></td>
+<td>All landlords</td>
+<td>Free (invite-only beta)</td>
+<td>Tenant confirms payment in chat; no bank link</td>
+<td>WhatsApp-first AI agent; "sends the reminders for you"</td>
+<td>No broadcasts or landlord-scheduled messages; WhatsApp API route not disclosed</td>
+</tr>
+<tr>
+<td><a href="https://rentalize.com/landlord-software/" target="_blank" rel="noopener">Rentalize</a></td>
+<td>Agents, housing bodies, councils, student operators</td>
+<td>From €695/mo; bank reconciliation only on the €2,450/mo tier</td>
+<td>GoCardless Direct Debit and Pay by Bank from €695</td>
+<td>Tenant app; automated payment reminders; no WhatsApp</td>
+<td>Small-landlord product <a href="https://rentalize.com/rentalize-360/" target="_blank" rel="noopener">Rentalize 360</a> not launched; rent entered manually</td>
+</tr>
+<tr>
+<td><a href="https://propdesk.ie/" target="_blank" rel="noopener">propdesk.ie</a></td>
+<td>Self-managing landlords</td>
+<td>Free (1 property); €12/mo billed yearly</td>
+<td>Manual entry</td>
+<td>Email reminders before rent is due</td>
+<td>Still uses pre-2026 "RPZ" rent rules</td>
+</tr>
+<tr>
+<td><a href="https://smartrent.ie/pricing" target="_blank" rel="noopener">SmartRent.ie</a></td>
+<td>Self-managing landlords</td>
+<td>€29/mo (1-3 properties); €89 (4-10)</td>
+<td>Tenants pay landlord's account with a unique reference; detection method not stated</td>
+<td>Not stated</td>
+<td>E-sign; RTB form drafts; Stripe Connect for trades</td>
+</tr>
+<tr>
+<td><a href="https://irish-property-saas.web.app/" target="_blank" rel="noopener">NestHub</a></td>
+<td>Irish landlords</td>
+<td>€5-€99/mo; €149 open-banking tier is a waitlist</td>
+<td>Bank-statement CSV reconciler (from €39)</td>
+<td>Email automation</td>
+<td>No company name or address published (low confidence)</td>
+</tr>
+<tr>
+<td><a href="https://tech.eu/2026/10/27/lette-raises-65m-to-scale-ai-automation-for-uk-rental-operators/" target="_blank" rel="noopener">Lette</a></td>
+<td>Build-to-rent and student-housing operators</td>
+<td>Demo only</td>
+<td>n/a</td>
+<td>AI agents on WhatsApp, SMS, email and voice</td>
+<td>$6.5M seed (Oct 2026); enterprise, not small landlords</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Agent tools exist but do not fit small landlords: <a href="https://www.letman.ie/pricing" target="_blank" rel="noopener">Letman</a> from €250/month ex VAT (≤100 units); <a href="https://images.propertycrm.ie/resources/docs/pcrm_brochure.pdf" target="_blank" rel="noopener">Property CRM</a> €100/month plus €50 per extra user on a 2-year contract, with bulk SMS and WhatsApp listed as a "future development".</li>
+<li>Accounting packages are how most Irish landlords see BOI transactions today: Xero Ireland's BOI feeds come via Tink (<a href="https://www.xero.com/ie/pricing-plans/" target="_blank" rel="noopener">Xero IE</a>) and QuickBooks' via Intuit Ireland (<a href="https://quickbooks.intuit.com/ie/bank-feeds/" target="_blank" rel="noopener">QuickBooks IE</a>). They do not confirm rent per tenant, and Xero will not expose unreconciled lines to other apps (§4).</li>
+</ul>
+<p><strong>2.2 Closest overseas analogues</strong> (prices checked Dec 2026)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Product</th>
+<th>Market</th>
+<th>Price</th>
+<th>What to learn</th>
+<th>Usable in Ireland?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.zenrent.co.uk/pricing" target="_blank" rel="noopener">ZenRent</a></td>
+<td>UK landlords incl. HMOs</td>
+<td>Free (1-2 properties); £19.99/mo incl. VAT with WhatsApp</td>
+<td>WhatsApp inbox to "send automated rent reminders, maintenance updates, and important notices" (<a href="https://www.zenrent.co.uk/" target="_blank" rel="noopener">homepage</a>); open banking</td>
+<td>✗ UK only</td>
+</tr>
+<tr>
+<td><a href="https://coho.life/management/pricing" target="_blank" rel="noopener">COHO</a></td>
+<td>UK HMOs, co-living</td>
+<td>£30/mo for ≤12 units, then £2.50 per unit, + VAT</td>
+<td>Each room has its own tenancy, rent and deposit; "student groups can sign one contract together"; scheduled house messages in its own app</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><a href="https://www.arthuronline.co.uk/solutions/student-housing-management-software" target="_blank" rel="noopener">Arthur Online</a></td>
+<td>UK landlords and agents</td>
+<td>£82.50/mo incl. 55 units, billed yearly (<a href="https://www.arthuronline.co.uk/pricing" target="_blank" rel="noopener">pricing</a>)</td>
+<td>Property &gt; room hierarchy; "scheduled reminders, like weekly bin reminders"; rent aligned to student-finance dates; SMS, e-sign and bank feed are paid add-ons</td>
+<td>✗ GBP only</td>
+</tr>
+<tr>
+<td><a href="https://www.landlordvision.co.uk/banking-integration.html" target="_blank" rel="noopener">Landlord Vision</a></td>
+<td>UK landlords</td>
+<td>£39.97/mo ex VAT (15 tenancies)</td>
+<td>Rooms per property with a rent schedule per tenant; joint tenancy counted once</td>
+<td>✗ its "Bank of Ireland" feed is BOI UK (BIC BOFIGB2B)</td>
+</tr>
+<tr>
+<td><a href="https://www.usehammock.com/" target="_blank" rel="noopener">Hammock</a></td>
+<td>UK landlords</td>
+<td>£8-£31.50/mo + VAT</td>
+<td>Open-banking feed reconciles rent; arrears per tenant; late-payment alerts to the landlord</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><a href="https://www.openrent.co.uk/rentcollection/about" target="_blank" rel="noopener">OpenRent</a></td>
+<td>UK landlords</td>
+<td>£10/mo per tenancy</td>
+<td>A unique bank account per tenancy; payout the same working day</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><a href="https://support.turbotenant.com/en/articles/17076628-how-to-split-a-charge-between-tenants" target="_blank" rel="noopener">TurboTenant</a></td>
+<td>US DIY landlords</td>
+<td>Free; $149-$999/yr</td>
+<td>"Split a charge": each tenant pays, and is reminded about, only their own share (Oct 2026, web only)</td>
+<td>✗ US rails</td>
+</tr>
+<tr>
+<td><a href="https://www.rentmanager.com/student-housing/" target="_blank" rel="noopener">Rent Manager</a></td>
+<td>US student housing</td>
+<td>Quote only</td>
+<td>Roommates pay separately or one covers another; parents log in to pay and view charges</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><a href="https://www.propertyme.com.au/features" target="_blank" rel="noopener">PropertyMe</a></td>
+<td>Australian agencies</td>
+<td>A$145+ per 100 properties</td>
+<td>Unique payment details per tenant, so "each payment matches itself to the right property"</td>
+<td>✗</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>2.3 Capability matrix</strong> (✓ yes; ◐ partly, limited or vendor-claimed; ✗ not offered or not found on vendor pages; ? unclear. Scheduled reminders: ✓ = landlord-scheduled custom messages such as bin day; ◐ = automatic rent reminders only. Checked 5 Dec 2026)</p>
+<div class="scroll tbl"><table class="wide">
+<thead>
+<tr>
+<th>Product</th>
+<th>Ireland (EUR)</th>
+<th>BOI rent match</th>
+<th>Rooms / split rent</th>
+<th>Tenant portal</th>
+<th>E-sign</th>
+<th>WhatsApp to tenants</th>
+<th>Scheduled reminders</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TenantSync</td>
+<td>✓</td>
+<td>◐ claimed, €99+</td>
+<td>◐ per-room reference</td>
+<td>✓</td>
+<td>✓</td>
+<td>◐ repairs only, €149+</td>
+<td>◐ email</td>
+</tr>
+<tr>
+<td>Tenabl</td>
+<td>✓</td>
+<td>✗ tenant-confirmed</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>◐ late rent</td>
+</tr>
+<tr>
+<td>Rentalize</td>
+<td>✓</td>
+<td>◐ €2,450 tier</td>
+<td>? add-on</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>◐</td>
+</tr>
+<tr>
+<td>propdesk.ie</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+<td>◐ email</td>
+</tr>
+<tr>
+<td>SmartRent.ie</td>
+<td>✓</td>
+<td>?</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+<td>?</td>
+<td>?</td>
+</tr>
+<tr>
+<td>ZenRent</td>
+<td>✗</td>
+<td>✗</td>
+<td>◐ HMO</td>
+<td>✓</td>
+<td>✗</td>
+<td>✓</td>
+<td>◐</td>
+</tr>
+<tr>
+<td>COHO</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Arthur Online</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+<td>◐ add-on</td>
+<td>✗</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Landlord Vision</td>
+<td>✗</td>
+<td>✗ BOI UK only</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>?</td>
+</tr>
+<tr>
+<td>TurboTenant</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>◐</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>2.4 Table stakes, differentiators and gaps</strong>
+- <strong>Table stakes:</strong> tenant portal or app, rent schedule and arrears view, automatic rent reminders (email, push or SMS), e-sign, repair tickets, document storage, and broadcasts to a whole property (<a href="https://help.rentredi.com/en/articles/6140260-automatic-rent-reminders" target="_blank" rel="noopener">RentRedi reminders</a>; <a href="https://www.doorloop.com/features/communication-tools" target="_blank" rel="noopener">DoorLoop messaging</a>).
+- <strong>Differentiators few products have:</strong>
+  - per-tenant shares on a joint lease (TurboTenant since Oct 2026; RentRedi via separate charges per roommate (<a href="https://help.rentredi.com/en/articles/9615565-creating-charges-for-roommates-joint-and-separate" target="_blank" rel="noopener">RentRedi</a>));
+  - room-level units for small landlords (COHO, Arthur, Landlord Vision);
+  - bank feed matched to the right tenant (Hammock, PropertyMe);
+  - landlord-scheduled custom messages (Arthur, COHO);
+  - a parent payer login (Rent Manager);
+  - utility charges split with the bill attached (<a href="https://help.rentredi.com/en/articles/3879219-how-to-automatically-collect-for-utilities" target="_blank" rel="noopener">RentRedi utilities</a>).
+- <strong>Gap: WhatsApp in mainstream long-let software.</strong> Re-checks of 25+ products (Buildium, Arthur, DoorLoop, StarRez, AppFolio, RentRedi, Reapit and others) found no WhatsApp feature. Exceptions: ZenRent and Tenabl (rent reminders), Lanten and Lettie (repairs; a G2 listing also credits Lanten with rent reminders, unconfirmed), Street (estate-agent sales notifications), Lette (enterprise) and India's RentOk (<a href="https://rentok.com/blogs/property-management/rentok-genie-the-best-whatsapp-automation-tool-for-rentals" target="_blank" rel="noopener">WhatsApp rent reminders</a>).
+- <strong>Objection to answer:</strong> Landlord Studio calls WhatsApp "a personal messaging app, not a property management tool" (<a href="https://www.landlordstudio.com/uk/features/tenant-communication" target="_blank" rel="noopener">Landlord Studio</a>). An official API channel with a delivery log answers this.
+- <strong>Trends:</strong>
+  - consolidation: TurboTenant bought TenantCloud (announced 18 Aug 2026) (<a href="https://llrpartners.com/turbotenant-acquires-tenantcloud-expanding-its-property-management-solution" target="_blank" rel="noopener">LLR Partners</a>);
+  - AI agents answering tenants: DoorLoop 2.0, 12 Oct 2026 (<a href="https://www.doorloop.com/blog/doorloop-launches-doorloop-2-0-rebuilding-property-management-software-for-what-comes-next" target="_blank" rel="noopener">DoorLoop</a>);
+  - MCP connectors that let ChatGPT or Claude ask "who hasn't paid" and message tenants after confirmation (<a href="https://www.hemlane.com/features/mcp/" target="_blank" rel="noopener">Hemlane</a>).
+- <strong>Student housing systems</strong> (StarRez, Kinetic Kx at UCD and TCD, Ireland's TCAS Online, Yardi, Entrata) handle academic-year bed leasing but are enterprise, demo-priced and email/SMS-only (<a href="https://www.starrez.com/features/communications" target="_blank" rel="noopener">StarRez</a>). Irish purpose-built supply has consolidated: Greystar (Canvas) runs 2,171 beds in 5 properties (<a href="https://www.greystar.com/business/about-greystar/newsroom/greystar-expands-irish-student-accommodation-portfolio-with-acquisition-of-265-bed-property-in-cork" target="_blank" rel="noopener">Greystar</a>); Yugo bills "monthly in advance in 8 equal payments" (<a href="https://yugo.com/en-gb/frequently-asked-questions-in-ireland-601962" target="_blank" rel="noopener">Yugo FAQ</a>).
+- <strong>Marketplaces bring demand, not operations:</strong> HousingAnywhere charges 8% of contract value + VAT (<a href="https://answers.housinganywhere.com/en/articles/2267534-commission-fee-for-landlords" target="_blank" rel="noopener">HousingAnywhere</a>); Spotahome 8%, 10% or 15% (<a href="https://plans.spotahome.com/" target="_blank" rel="noopener">Spotahome</a>); Daft's student section has no booking or payments (<a href="https://www.daft.ie/student-accommodation" target="_blank" rel="noopener">Daft</a>). With a shortfall of at least 38,900 student beds (§3), landlords need operations tools, not leads.</p>
+<p><strong>2.5 What users praise and punish</strong> (Trustpilot anecdotes; small samples, illustrative only)
+- <strong>Payment holds and frozen accounts:</strong> TurboTenant, Baselane, Buildium (<a href="https://www.trustpilot.com/review/turbotenant.com" target="_blank" rel="noopener">TurboTenant reviews</a>).
+- <strong>Account suspended because a tenant paid from someone else's account</strong> (Landlord Studio): relevant because parents pay student rent (<a href="https://uk.trustpilot.com/review/www.landlordstudio.com" target="_blank" rel="noopener">reviews</a>).
+- <strong>Reminders sent after payment, or every day:</strong> PayProp (only 5 reviews), RentRedi (<a href="https://www.trustpilot.com/review/www.payprop.com" target="_blank" rel="noopener">PayProp</a>; <a href="https://www.trustpilot.com/review/rentredi.com" target="_blank" rel="noopener">RentRedi</a>).
+- <strong>Fees to pay rent:</strong> AppFolio renters object to "$2.49" per bank debit (<a href="https://www.trustpilot.com/review/appfolio.com" target="_blank" rel="noopener">AppFolio</a>).
+- <strong>Praised:</strong> "you let me know when it has cleared my bank" (TenantCloud tenant) (<a href="https://uk.trustpilot.com/review/www.tenantcloud.com" target="_blank" rel="noopener">TenantCloud</a>).</p>
+<h2 id="customers-and-market">3. Customers and market</h2>
+<p><strong>Bottom line:</strong> Student house-shares are a small niche (an estimated 7,000-12,000 dwellings), so the business case needs all room-let landlords and digs hosts too. Landlords' pain is chasing and proving rent, deposits and compliance; the payer is often a parent; and students are told to distrust WhatsApp-only landlords.</p>
+<p><strong>3.1 Market size</strong></p>
+<div class="scroll tbl"><table class="plain">
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Private landlords / private tenancies (Q3 2026)</td>
+<td>104,925 / 240,394</td>
+<td><a href="https://rtb.ie/wp-content/uploads/2026/12/RTB-Directors-Quarterly-Update-Dec-2026.pdf" target="_blank" rel="noopener">RTB quarterly update, Dec 2026</a></td>
+</tr>
+<tr>
+<td>Small landlords (1-3 tenancies)</td>
+<td>88% of landlords, 44% of tenancies; 69,444 have exactly one tenancy</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Landlords with 2-5 / 6-10 tenancies</td>
+<td>28,814 / 4,131</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Student-specific accommodation tenancies (end-2025)</td>
+<td>39,705</td>
+<td><a href="https://rtb.ie/wp-content/uploads/2026/11/RTB-Annual-Report-2025.pdf" target="_blank" rel="noopener">RTB Annual Report 2025</a></td>
+</tr>
+<tr>
+<td>Full-time students (2024/25)</td>
+<td>215,585</td>
+<td><a href="https://sherryfitz.ie/news/shortage-of-at-least-38900-student-bedspaces-across-dublin-and-the-three-regional-centres-of-cork-galway-and-limerick-at-the-end-of-2025" target="_blank" rel="noopener">Sherry FitzGerald</a>, citing HEA</td>
+</tr>
+<tr>
+<td>Purpose-built student beds (end-2025) / shortfall</td>
+<td>47,600 / at least 38,900 in Dublin, Cork, Galway and Limerick</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Students living with parents in term time</td>
+<td>48%</td>
+<td><a href="https://hea.ie/assets/uploads/2026/09/Eurostudent-9-Report-September-2026-FINAL.pdf" target="_blank" rel="noopener">Eurostudent 9</a></td>
+</tr>
+<tr>
+<td>Room listings, 12 months to Oct 2026 / rooms available on 1 Nov 2026</td>
+<td>~36,700 / 2,806</td>
+<td><a href="https://www.daft.ie/report/rental/daft-ie-rental-report-2026q3-update.pdf" target="_blank" rel="noopener">Daft Q3 2026</a></td>
+</tr>
+<tr>
+<td>Rent-a-room (digs) relief claimants</td>
+<td>18,180 in 2024 (9,310 in 2020)</td>
+<td><a href="https://www.irishtimes.com/ireland/2026/10/11/will-rent-a-room-scheme-increase-encourage-more-landlords-to-participate/" target="_blank" rel="noopener">Irish Times, Oct 2026</a></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Room rents, Q3 2026</strong> (house-share, no en-suite, single / double per month): Dublin City Centre €823 / €965; Cork City €680 / €789; Galway City €671 / €735; Limerick City €647 / €717; Waterford City €579 / €640. National average €834, up 6.6% a year (<a href="https://www.daft.ie/report/rental/daft-ie-rental-report-2026q3-update.pdf" target="_blank" rel="noopener">Daft</a>).</li>
+<li><strong>Sizing estimate (research inference, not a published figure):</strong> about 35,000-50,000 students in private shared rentals means 7,000-12,000 houses and a rent pool of about €285m a year. Software at €15-€30 per house per month would be €1.3m-€4.3m a year at 100% penetration.</li>
+<li>Caveat: Eurostudent's "student accommodation" share is self-reported, so the subtraction behind this estimate is uncertain.</li>
+<li>The often-quoted "&gt;100,000 students in private rentals" is an Irish Times reporter's framing (2024), not a Threshold statistic.</li>
+<li><strong>Adjacent segments:</strong> 28,814 landlords with 2-5 tenancies; ~36,700 room listings a year; 18,180 digs hosts, plus a Government target of 10,000 more digs beds by 2035 (<a href="https://www.irishtimes.com/ireland/education/2026/03/24/after-two-year-delay-government-announces-plan-for-42000-new-beds-for-students" target="_blank" rel="noopener">Irish Times, Mar 2026</a>).</li>
+</ul>
+<p><strong>3.2 How rent is paid today</strong>
+- <strong>Bank transfer dominates:</strong> 89% of private tenants pay by transfer and 9% in cash; among 19-24 year-olds, 16% pay cash. 66% pay the landlord directly; 2% pay a housemate (6% of those renting under a year) (<a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Tenants-Research-Survey-2023-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">RTB tenant survey</a>; fieldwork 2022-23, all tenants, not students only).
+- <strong>Most small landlords self-manage:</strong> 22% of landlords with 1-2 properties use an agent; 31% of those with 3-20 do. "Too much hassle or time" is the top reason medium landlords give for selling (47%) (<a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Summary-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">RTB landlord surveys</a>).
+- <strong>Parents often pay:</strong> others (parents, partners) pay roughly two-thirds or more of full-time undergraduates' accommodation costs; the Eurostudent tables and text conflict on the exact share (<a href="https://hea.ie/assets/uploads/2026/09/Eurostudent-9-Report-September-2026-FINAL.pdf" target="_blank" rel="noopener">Eurostudent 9</a>). Payer names on transfers will often differ from tenant names.
+- <strong>Income arrives monthly:</strong> SUSI pays maintenance grants in nine monthly instalments, 10 Sep 2026 to 6 May 2027 (<a href="https://www.susi.ie/payments/" target="_blank" rel="noopener">SUSI</a>).
+- <strong>Lease pattern:</strong> 9-month (Sept-May) joint leases are common near colleges (forum evidence only; unconfirmed).</p>
+<p><strong>3.3 Pain points and what they imply</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Pain</th>
+<th>Evidence</th>
+<th>Product response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scams and trust</td>
+<td>Garda: 399 accommodation-fraud reports in 2025 (€680k lost), 230+ in Jan-Jul 2026; disengage if someone "only communicates through Messenger or WhatsApp"; "Never transfer money directly" (<a href="https://www.southernstar.ie/news/an-garda-siochana-issues-student-fraud-warning-ahead-of-cao-offers-4372862" target="_blank" rel="noopener">Southern Star</a>). CCPC: "Do not pay by bank transfer or instant payment" (<a href="https://www.ccpc.ie/news-and-media/news/article/2026/09/09/student-accommodation--how-can-i-tell-the-genuine-from-a-scam" target="_blank" rel="noopener">CCPC</a>)</td>
+<td>Verified business sender; RTB-registered badge; card or pay-by-bank option for the first payment</td>
+</tr>
+<tr>
+<td>Deposits</td>
+<td>1,937 deposit-retention disputes in 2025 (18.74% of 10,334 RTB applications); no deposit protection scheme in force (<a href="https://rtb.ie/wp-content/uploads/2026/11/RTB-Annual-Report-2025.pdf" target="_blank" rel="noopener">RTB Annual Report 2025</a>)</td>
+<td>Per-tenant deposit ledger; inventory with dated photos</td>
+</tr>
+<tr>
+<td>Receipts and tax</td>
+<td>Rent Tax Credit requires RTB registration where needed and the RT number "where applicable" (<a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rent-credit/qualifying-conditions.aspx" target="_blank" rel="noopener">Revenue</a>)</td>
+<td>Automatic receipts; annual statements</td>
+</tr>
+<tr>
+<td>Bills</td>
+<td>Service-charge disputes: a Galway complex raised its charge from €28 to €50 a week (<a href="https://www.irishtimes.com/ireland/housing-planning/2025/09/30/galway-students-face-18-rise-in-accommodation-costs" target="_blank" rel="noopener">Irish Times</a>); DCU budgets about €173 a month for bills (<a href="https://www.dcu.ie/sites/default/files/inline-files/cost-of-attending-university-2025.26-away-from-home.pdf" target="_blank" rel="noopener">DCU 2025/26</a>)</td>
+<td>Bill upload and at-cost split</td>
+</tr>
+<tr>
+<td>Nagging</td>
+<td>Reviews punish reminders sent after payment or every day (§2.5)</td>
+<td>Remind only when no bank match; cap frequency</td>
+</tr>
+<tr>
+<td>Regulation</td>
+<td>Among small landlords likely to sell, 36% cited regulation (2022 survey) (<a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Summary-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">RTB</a>); the IPOA landlord body lobbies for the 1-3 vs 4+ split to be eased (<a href="https://ipoa.ie/give-smaller-landlords-a-reason-to-stay-ipoa-calls-for-rental-market-reset-in-budget-2027/" target="_blank" rel="noopener">IPOA</a>)</td>
+<td>Compliance engine (§7)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Sources conflict on 2024 fraud losses (€617k in a 2025 Garda release vs about €660k in 2026 coverage); the 2025 figure above is consistent across sources.</li>
+</ul>
+<p><strong>3.4 Channel habits</strong>
+- WhatsApp is Ireland's most-used network: 81% of online adults use it (<a href="https://reutersinstitute.politics.ox.ac.uk/sites/default/files/2026-06/DNR%202026%20FINAL_2.pdf" target="_blank" rel="noopener">Reuters Institute DNR 2026</a>). 91-99% of internet users aged 16-29 use instant messaging (<a href="https://www.cso.ie/en/releasesandpublications/ep/p-isshdcb/householddigitalconsumerbehaviour2025/internetactivities" target="_blank" rel="noopener">CSO 2025</a>).
+- No survey of landlord-student WhatsApp use was found; validate in interviews (§10).</p>
+<p><strong>3.5 Willingness to pay</strong> (Dec 2026)
+- <strong>Irish software:</strong> TenantSync €20-€199/month; propdesk €12/month; SmartRent €29-€89/month (§2).
+- <strong>Other spend:</strong> IPOA landlord membership from €150 a year (<a href="https://ipoa.ie/" target="_blank" rel="noopener">IPOA</a>); RTB registration €40 per tenancy per year.
+- <strong>Agents:</strong> roughly 6-10% of rent plus 23% VAT for management (forum evidence; unconfirmed).
+- <strong>Landlord economics:</strong> 54% of small landlords' properties netted under €10,000 a year (2022 survey) (<a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Summary-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">RTB</a>).
+- <strong>Tenants:</strong> fees to pay rent are resented in reviews, and 89% already pay by free bank transfer (§9 on pricing).</p>
+<h2 id="bank-of-ireland-integration">4. Bank of Ireland integration</h2>
+<p><strong>Bottom line:</strong> Yes, it is possible. BOI's PSD2 account-information API covers 365 Online and Business On Line and is free, but only licensed providers may call it, so connect through a licensed aggregator (TrueLayer first). Expect rent to show within hours (4 unattended refreshes a day) and landlords to re-consent every 90-180 days.</p>
+<p><strong>4.1 What BOI's API gives you</strong> (Republic of Ireland; checked Dec 2026)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Item</th>
+<th>Detail</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard and cost</td>
+<td>UK Open Banking (OBIE) standard, not Berlin Group; account-information API v3.1.8 and v4.0 live for 365 Online and Business On Line (BOL); "no charge" for sandbox or production</td>
+<td><a href="https://www.bankofireland.com/api/developer/help/" target="_blank" rel="noopener">BOI API FAQ</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/pages/BOI%20APIs" target="_blank" rel="noopener">API matrix</a></td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Accounts, balances and transactions only; up to 1 year of history (credit cards: current cycle); no standing orders, statements or direct-debit lists in Ireland</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/boi-sandbox/46c770d4-ee02-4f34-9970-b7df46521ad2/account-and-transaction/minor/4.0/pages/tlx-cq7/Important%20Information%20and%20Bank%20of%20Ireland's%20API%20Implementation/" target="_blank" rel="noopener">BOI sandbox notes</a></td>
+</tr>
+<tr>
+<td>Payer details</td>
+<td>Payer account, payer bank, transaction reference and bank transaction code are "not populated"; payer name and reference appear only in a free-text narrative, which is masked if it holds sensitive data</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-information-services-api-40/minor/4.0/pages/Account%20and%20Transaction%20Information%20Examples/" target="_blank" rel="noopener">AIS 4.0 examples</a></td>
+</tr>
+<tr>
+<td>Refresh limit</td>
+<td>No more than 4 calls per 24 h while the landlord is not using the app; unrestricted while they are</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-and-transaction" target="_blank" rel="noopener">AIS page</a></td>
+</tr>
+<tr>
+<td>Re-consent</td>
+<td>Developer docs: 180 days for Irish account-information access, in line with <a href="https://eur-lex.europa.eu/eli/reg_del/2022/2360/oj" target="_blank" rel="noopener">EU rules since 25 Jul 2023</a>. BOI's customer page and developer FAQ still say "at least every 90 days". Sources conflict: plan for 90, hope for 180</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-and-transaction" target="_blank" rel="noopener">AIS page</a>; <a href="https://www.bankofireland.com/accountaccess/help-roi/" target="_blank" rel="noopener">BOI help</a></td>
+</tr>
+<tr>
+<td>Alerts</td>
+<td>No push when money arrives: event notifications cover only payments started through the API and consent revocation; BOI app alerts include no "money in" alert</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/event-notification-40/" target="_blank" rel="noopener">Event Notification</a></td>
+</tr>
+<tr>
+<td>Who cannot connect</td>
+<td>Customers using only a physical security key; BOL users until their administrator grants third-party access; credit-union accounts (exempt from offering access)</td>
+<td><a href="https://www.bankofireland.com/accountaccess/help-roi/" target="_blank" rel="noopener">BOI help</a>; <a href="https://www.centralbank.ie/regulation/psd2-overview/faq" target="_blank" rel="noopener">Central Bank FAQ</a></td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Q3 2026: API uptime 99.98%, average response 213.55 ms, error rate 0.40%</td>
+<td><a href="https://www.bankofireland.com/the-second-payment-services-directive/our-online-service-performance/" target="_blank" rel="noopener">BOI performance</a></td>
+</tr>
+<tr>
+<td>Not offered in Ireland</td>
+<td>Variable recurring payments (VRP), so no recurring "pay by bank" from BOI accounts</td>
+<td><a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/pages/BOI%20APIs" target="_blank" rel="noopener">API matrix</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>4.2 Ways to get the data</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Route</th>
+<th>Cost</th>
+<th>Time</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Licensed aggregator passes the data to the app with the landlord's explicit agreement (<a href="https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2018_4098" target="_blank" rel="noopener">EBA Q&amp;A 2018_4098</a>)</td>
+<td>Quote only (§4.4)</td>
+<td>4-8 weeks to MVP (estimate)</td>
+<td><strong>Recommended</strong></td>
+</tr>
+<tr>
+<td>Own Central Bank AISP registration</td>
+<td>No application fee; ≥€150k professional indemnity cover a year (€200k if the SaaS shares the entity); board with independent directors; DORA (<a href="https://www.centralbank.ie/regulation/how-we-regulate/authorisation/payment-authorisation" target="_blank" rel="noopener">Central Bank</a>; <a href="https://www.eba.europa.eu/sites/default/files/documents/10180/1956339/49190ea4-ff21-4702-abd0-6cc2a3d75b22/Guidelines%20on%20PII%20under%20PSD2%20%28EBA-GL-2017-08%29_EN.pdf" target="_blank" rel="noopener">EBA PII guidelines</a>)</td>
+<td>6-18+ months (3-month statutory clock from a complete file; the Central Bank warns it "can take over 12 months")</td>
+<td>Only at scale; just 6 firms hold active AISP-only registrations in Ireland (<a href="https://registers.centralbank.ie/DownloadsPage.aspx" target="_blank" rel="noopener">register, 1 Dec 2026</a>)</td>
+</tr>
+<tr>
+<td>Accounting-software feeds (Xero, QuickBooks)</td>
+<td>Xero app tiers A$0-A$1,445/month (<a href="https://developer.xero.com/pricing" target="_blank" rel="noopener">Xero</a>)</td>
+<td>n/a</td>
+<td><strong>No:</strong> Xero declined on 6 May 2026 to expose unreconciled bank lines (<a href="https://xero.uservoice.com/forums/5528-accounting-api/suggestions/2884040-reconcile-via-the-api" target="_blank" rel="noopener">Xero UserVoice</a>)</td>
+</tr>
+<tr>
+<td>Statement upload (365 Online CSV of "recent" transactions; BOL 90-day CSV; PDF eStatements)</td>
+<td>~€0</td>
+<td>1-3 weeks</td>
+<td><strong>Fallback and backfill</strong> (<a href="https://businessbanking.bankofireland.com/app/uploads/7504404-BOL-Customer-Handbook-Brand-update-June-2026-v1-FA.pdf" target="_blank" rel="noopener">BOL handbook</a>)</td>
+</tr>
+<tr>
+<td>Screen-scraping or sharing bank logins</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>Never:</strong> unauthorised under PSD2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>4.3 Aggregators that reach BOI</strong> (checked in each provider's own coverage data where public, 5 Dec 2026)</p>
+<div class="scroll tbl"><table class="wide">
+<thead>
+<tr>
+<th>Provider</th>
+<th>BOI 365</th>
+<th>BOI BOL</th>
+<th>Licence an unregulated startup can use</th>
+<th>Re-consent (provider docs)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://auth.truelayer.com/api/providers?country=ie" target="_blank" rel="noopener">TrueLayer</a></td>
+<td>✓ "healthy"</td>
+<td>✓ "healthy"</td>
+<td>Yes: TrueLayer (Ireland) Ltd, Central Bank of Ireland C433487</td>
+<td>~90 days in EU</td>
+<td>Only profiled aggregator with an Irish licence; EU still on Data API v1 (v3 UK-only); can add pay-by-bank later (<a href="https://docs.truelayer.com/docs/enable-your-users-to-connect-their-bank-account.md" target="_blank" rel="noopener">docs</a>)</td>
+</tr>
+<tr>
+<td><a href="https://docs.yapily.com/concepts/consent-lifecycle.md" target="_blank" rel="noopener">Yapily</a></td>
+<td>✓</td>
+<td>?</td>
+<td>Yes: Yapily Connect UAB (Bank of Lithuania)</td>
+<td>180 days (EEA)</td>
+<td>Fewer re-consents; BOI 365 under Yapily's own licence unconfirmed (docs show only the own-licence set-up); BOL support unconfirmed. Also change the row's BOI 365 cell from ✓ to ?</td>
+</tr>
+<tr>
+<td><a href="https://www.saltedge.com/backend/v1/providers?country_code=IE" target="_blank" rel="noopener">Salt Edge</a></td>
+<td>✓</td>
+<td>✓</td>
+<td>Yes, via Czech AISPs Spendee or BudgetBakers (<a href="https://www.saltedge.com/legal/partner_terms_of_use" target="_blank" rel="noopener">terms</a>)</td>
+<td>Configurable</td>
+<td>30 Irish providers; daily refresh and callbacks; avoid its AIB screen-scraping connector</td>
+</tr>
+<tr>
+<td><a href="https://enablebanking.com/docs/faq" target="_blank" rel="noopener">Enable Banking</a></td>
+<td>✓ named</td>
+<td>?</td>
+<td>Yes (Finnish FIN-FSA); stated in its FAQ</td>
+<td>180 days</td>
+<td>Free evaluation mode; no account-data webhooks; undisclosed monthly minimum (<a href="https://enablebanking.com/terms" target="_blank" rel="noopener">terms</a>)</td>
+</tr>
+<tr>
+<td><a href="https://api.tink.com/api/v1/providers/IE" target="_blank" rel="noopener">Tink</a></td>
+<td>✓</td>
+<td>◐ beta</td>
+<td>Yes</td>
+<td>90 days</td>
+<td>Auto-refresh about every 6 h; prices only for existing customers (<a href="https://tink.com/pricing/" target="_blank" rel="noopener">Tink</a>)</td>
+</tr>
+<tr>
+<td><a href="https://plaid.com/documents/eu_institution_coverage.csv" target="_blank" rel="noopener">Plaid</a></td>
+<td>✓</td>
+<td>✓</td>
+<td>Yes (Plaid B.V.)</td>
+<td>Expiry flagged 7 days ahead</td>
+<td>EU customers get custom plans only (<a href="https://plaid.com/docs/account/billing/" target="_blank" rel="noopener">Plaid</a>)</td>
+</tr>
+<tr>
+<td><a href="https://bankaccountdata.gocardless.com/new-signups-disabled" target="_blank" rel="noopener">GoCardless Bank Account Data</a></td>
+<td>✓</td>
+<td>✓</td>
+<td><strong>Closed to new sign-ups</strong> (undated notice; reportedly since July 2025)</td>
+<td>n/a</td>
+<td>GoCardless is now part of Mollie (completed 1 Sep 2026) (<a href="https://gocardless.com/blog/mollie-and-gocardless-combine/" target="_blank" rel="noopener">GoCardless</a>)</td>
+</tr>
+<tr>
+<td><a href="https://token.io/coverage" target="_blank" rel="noopener">Token.io</a></td>
+<td>✓</td>
+<td>✗</td>
+<td>Yes</td>
+<td>n/a</td>
+<td>No BOI business accounts; enterprise focus</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>4.4 Cost</strong>
+- No BOI-capable aggregator publishes new-customer prices (Dec 2026); all route to sales.
+- Benchmark only: finAPI's public list price (no Irish coverage) implies €260-€300/month for 100 connected users and €1,300-€1,500 for 1,000, i.e. about €2.60-€3 per user per month at 100 users, falling to €1.30-€1.50 at 1,000 (<a href="https://www.finapi.io/en/prices/" target="_blank" rel="noopener">finAPI</a>).
+- Ask each vendor: price per connection, monthly minimum, set-up fee, contract term, and whether a re-consent counts as a new billable connection (§10).</p>
+<p><strong>4.5 Irish-licensed alternatives and the regulatory horizon</strong>
+- <strong>Fire.com</strong> (Central Bank payment institution C58301) gives each landlord a unique Irish IBAN with "Lodgment Received" webhooks, for €10/month plus €0.29 per incoming transfer (<a href="https://www.fire.com/legal/business-pricing/" target="_blank" rel="noopener">Fire pricing</a>). Confirmation is instant, but rent lands in Fire, not BOI. Fire and NoFrixion are Irish-licensed firms with account-information permissions; their BOI coverage is unconfirmed.
+- <strong>EU Payment Services Regulation (PSR):</strong> Parliament's plenary vote is scheduled for 14 Dec 2026, and it applies about 21 months after entry into force, so likely late 2028 (estimate). The aggregator, not the bank, will then run the 180-day re-consent, and banks must offer customers a dashboard to revoke access (<a href="https://data.consilium.europa.eu/doc/document/ST-8543-2026-REV-1/en/pdf" target="_blank" rel="noopener">Council text</a>; <a href="https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2023/0210%28COD%29" target="_blank" rel="noopener">Parliament file</a>).</p>
+<h2 id="confirming-rent-payment-matching-and-collection-rails">5. Confirming rent: payment matching and collection rails</h2>
+<p><strong>Bottom line:</strong> BOI sends only a free-text narrative per credit, so matching rests on a fixed per-tenant reference, learned payer names and a landlord review queue. For landlords who want certainty, add an optional collection mode through a regulated provider with the landlord as merchant; the platform must never hold rent in its own account.</p>
+<p><strong>5.1 Reference scheme</strong> (for rent paid straight into the landlord's BOI account)
+- <strong>One fixed reference per tenant (or per lease share), not per invoice.</strong> BOI 365 saves the reference with the payee permanently and lets it change only for a once-off payment (<a href="https://www.bankofireland.com/help-centre/faq/change-payee-reference-365-online" target="_blank" rel="noopener">BOI FAQ</a>); standing orders also carry a fixed reference.
+- <strong>Letters and digits only</strong> (BOI: "References should include only letters and numbers" (<a href="https://bankofireland.com/help-centre/faq/what-is-a-payee-reference" target="_blank" rel="noopener">BOI FAQ</a>)), 8-10 characters with a check character, avoiding O/0 and I/1. Use separate prefixes for rent and deposit, plus a house-level reference for one student paying for the whole house.
+- <strong>Show the exact account name and IBAN with copy buttons.</strong> Verification of Payee (live at BOI since 5 Oct 2025) warns payers when names do not match, and the banks' federation names "rent" as a payee label people must fix (<a href="https://personalbanking.bankofireland.com/ways-to-bank/mobile-banking/verification-of-payee-vop/" target="_blank" rel="noopener">BOI VoP</a>; <a href="https://bpfi.ie/verification-of-payee-vop/" target="_blank" rel="noopener">BPFI</a>).
+- <strong>Warn BOI-banking students</strong> that a new payee is capped at €1,000 a day for 48 hours, so add the landlord as a payee at least 2 days before paying a deposit plus first month (<a href="https://personalbanking.bankofireland.com/ways-to-bank/mobile-banking/verification-of-payee-vop/" target="_blank" rel="noopener">BOI VoP</a>).</p>
+<p><strong>5.2 Matching cascade</strong> (design recommendation)
+1. Read credits only; skip reversals and own-account transfers.
+2. <strong>Reference hit:</strong> a valid reference (check character verified) plus an amount within tolerance of an open charge is matched automatically.
+3. <strong>Learned payer:</strong> a narrative the landlord has confirmed twice (e.g. a parent's name) maps to that tenant automatically.
+4. <strong>Name + amount + due window:</strong> fuzzy name match against tenants, guarantors and known payers is shown as a suggestion only.
+5. <strong>Amount only:</strong> a low-confidence suggestion.
+6. <strong>Unmatched queue:</strong> the landlord assigns the payment and the system learns the payer. Every match stays reversible, with an audit trail.</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Edge case</th>
+<th>Handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partial payment</td>
+<td>Allocate to the oldest open charge; the remainder stays in arrears and triggers a nudge</td>
+</tr>
+<tr>
+<td>Overpayment</td>
+<td>Hold as tenant credit; apply to the next charge</td>
+</tr>
+<tr>
+<td>One student pays for the whole house</td>
+<td>House-level reference; split by lease shares or let the landlord split</td>
+</tr>
+<tr>
+<td>Parent pays from own account</td>
+<td>Payer alias per tenant; invite the parent to use the tenant's reference</td>
+</tr>
+<tr>
+<td>Deposit and rent in one transfer</td>
+<td>Split by the expected deposit amount; landlord confirms</td>
+</tr>
+<tr>
+<td>Cash lodged at a branch or An Post</td>
+<td>Usually no reference; goes to the suggestion queue</td>
+</tr>
+<tr>
+<td>Zippay (bank app, phone-number transfers, up to €1,000/day)</td>
+<td>Person-to-person only, no API; treat as a name-only credit (<a href="https://bpfi.ie/new-irish-mobile-payment-service-zippay-launches-this-week/" target="_blank" rel="noopener">BPFI</a>)</td>
+</tr>
+<tr>
+<td>Reversal or recall</td>
+<td>Undo the match; reopen the charge</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Limits to be honest about</strong>
+- <strong>Unknown narrative format:</strong> how incoming SEPA credits from AIB, PTSB, Revolut, N26, bunq and Zippay appear in BOI's narrative is unpublished; the only sample is "Transaction processed on account XXXXXXXX". Test before building (§10).
+- <strong>Latency:</strong> with 4 unattended polls a day (e.g. 07:00, 12:00, 17:00, 22:00), worst-case detection is about 5-9 hours; refresh instantly when the landlord opens the app.
+- <strong>Weekends:</strong> SEPA Instant is the default for BOI 365 Online transfers where the payee's bank supports it, and lands within 10 seconds, 24/7, so rent can arrive at weekends; due-date logic must use booking times, not business days (<a href="https://personalbanking.bankofireland.com/ways-to-bank/mobile-banking/sepa-instant/" target="_blank" rel="noopener">BOI SEPA Instant</a>).
+- <strong>Human error:</strong> typos and missing references will always need a review queue.</p>
+<p><strong>5.3 Collection rails if the app collects rent</strong> (Ireland, provider fees ex VAT, checked Dec 2026)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Rail</th>
+<th>Cost on €700</th>
+<th>Finality and speed</th>
+<th>Irish coverage</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SEPA Direct Debit: Stripe or Mollie</td>
+<td>€0.35</td>
+<td>Confirmed after 6 business days (Stripe); payer can reclaim within 8 weeks without reason</td>
+<td>Any SEPA account, including a parent's</td>
+<td>Cheapest recurring rail; €3.50 per failed and €15 per disputed debit (Stripe) (<a href="https://stripe.com/ie/pricing/local-payment-methods" target="_blank" rel="noopener">Stripe pricing</a>; <a href="https://docs.stripe.com/payments/sepa-debit" target="_blank" rel="noopener">Stripe docs</a>)</td>
+</tr>
+<tr>
+<td>SEPA Direct Debit: GoCardless</td>
+<td>€2.00 (1% + €0.20, capped at €2)</td>
+<td>As above</td>
+<td>Any SEPA account</td>
+<td>Partner model pays landlords directly; now part of Mollie (<a href="https://gocardless.com/en-ie/pricing/" target="_blank" rel="noopener">GoCardless</a>)</td>
+</tr>
+<tr>
+<td>Stripe Pay by Bank</td>
+<td>€3.75 (0.5% + €0.25, capped at €5)</td>
+<td>Instant; no chargeback process</td>
+<td>BOI, PTSB, Revolut; <strong>not AIB</strong></td>
+<td>Good for deposit plus first month and "pay now" links (<a href="https://docs.stripe.com/payments/pay-by-bank" target="_blank" rel="noopener">Stripe Pay by Bank</a>)</td>
+</tr>
+<tr>
+<td>Virtual IBAN per tenant (Stripe)</td>
+<td>€3.50 (0.5%, capped at €5)</td>
+<td>Push payment; not reversible</td>
+<td>Any bank; standing orders keep working</td>
+<td>First 1,000 virtual IBANs free, then €2 each (<a href="https://docs.stripe.com/payments/bank-transfers" target="_blank" rel="noopener">Stripe bank transfers</a>)</td>
+</tr>
+<tr>
+<td>Landlord's own Fire account</td>
+<td>€0.29 per transfer + €10/month</td>
+<td>Instant webhook</td>
+<td>Any bank</td>
+<td>Per landlord or property; €50 per extra IBAN (<a href="https://www.fire.com/legal/business-pricing/" target="_blank" rel="noopener">Fire</a>)</td>
+</tr>
+<tr>
+<td>Cards (Stripe, standard EEA)</td>
+<td>€10.75 (1.5% + €0.25)</td>
+<td>Chargebacks possible</td>
+<td>All</td>
+<td>Cannot be surcharged to tenants (<a href="https://stripe.com/ie/pricing" target="_blank" rel="noopener">Stripe IE</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Mollie Pay by Bank</strong> (0.45% + €0.25) relaunched on GoCardless technology in Oct 2026 for the Netherlands and UK, with the rest of Europe planned for 2027; Irish coverage is unconfirmed (<a href="https://thepaypers.com/payments/news/mollie-launches-pay-by-bank-following-gocardless-acquisition" target="_blank" rel="noopener">The Paypers</a>).</li>
+<li><strong>No recurring pay-by-bank (VRP) for Irish payers;</strong> recurring means direct debit, standing order or a monthly pay link.</li>
+<li><strong>Academic year per room</strong> (9 monthly rents plus deposit, €700 each): Stripe direct debit plus Pay by Bank for the deposit ≈ €6.90; GoCardless ≈ €20; virtual IBAN ≈ €35; cards ≈ €107.50.</li>
+<li><strong>Monthly only:</strong> semester lump sums are not lawful for private student houses (§7), so do not model them outside student-specific accommodation.</li>
+</ul>
+<p><strong>5.4 Licensing perimeter</strong> (needs Irish legal sign-off)
+- <strong>Money remittance:</strong> taking rent into the platform's account and forwarding it is a payment service needing Central Bank authorisation (<a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366" target="_blank" rel="noopener">PSD2 Art 4(22)</a>). Holding client money for a fee also looks like letting-agent work under the PSRA (licence about €1,380 + €200; not re-verified) (<a href="https://www.psr.ie/consumers-information/faqs/" target="_blank" rel="noopener">PSRA FAQ</a>).
+- <strong>Stay a technical service provider:</strong> make the landlord the merchant on Stripe Connect direct charges, where Stripe Technology Europe Ltd (a Central Bank e-money institution, C187865) is regulated (<a href="https://stripe.com/ie/legal/consumer/pay-by-bank-payment-initiation-services" target="_blank" rel="noopener">Stripe terms</a>), or use GoCardless's partner model.
+- <strong>The commercial-agent exemption narrows</strong> under the PSR (agents for one side only, with real scope to negotiate), so a rent SaaS should not rely on it (<a href="https://data.consilium.europa.eu/doc/document/ST-8543-2026-REV-1/en/pdf" target="_blank" rel="noopener">Council text</a>).
+- <strong>No stored balances:</strong> a platform "tenant wallet" or held deposit balance would be e-money (licence with €350,000 initial capital today) (<a href="https://www.irishstatutebook.ie/eli/2011/si/183/made/en/print" target="_blank" rel="noopener">S.I. 183/2011</a>).
+- <strong>No surcharging:</strong> fees on SEPA transfers, direct debits and EEA consumer cards cannot be passed to tenants (<a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366" target="_blank" rel="noopener">PSD2 Art 62(4)</a>).
+- <strong>Avoid add-on fees:</strong> Stripe Billing (0.7%) and Invoicing (0.4%); schedule debits with the app's own scheduler.</p>
+<h2 id="messaging-whatsapp-and-alternatives">6. Messaging: WhatsApp and alternatives</h2>
+<p><strong>Bottom line:</strong> WhatsApp works, but only through Meta's official WhatsApp Business Platform (Cloud API). A reminder to an Irish number costs €0.0142, charged even inside the 24-hour reply window since 1 Oct 2026. The app must run its own scheduler and send house notices as one-to-one messages, because the Groups API needs a blue tick and caps groups at 8.</p>
+<p><strong>6.1 Rules that shape the feature</strong> (Meta docs, checked Dec 2026)
+- <strong>Templates:</strong> outside a 24-hour window opened by the tenant, only pre-approved templates can be sent. Rent reminders fit the "utility" category; Meta's own example is a payment reminder. Mixed or promotional content is billed as marketing, and Meta can reclassify templates on 1 day's notice (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" target="_blank" rel="noopener">categorisation</a>). Bin-day and meter-reading notices probably qualify as utility, but test them (§10).
+- <strong>Opt-in:</strong> tenants must opt in to messages from a named business; honour opt-outs on or off WhatsApp (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" target="_blank" rel="noopener">opt-in</a>).
+- <strong>Volume limits:</strong> an unverified business can message 250 unique people per 24 hours; Meta Business Verification lifts this to 2,000, then it scales automatically (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" target="_blank" rel="noopener">limits</a>). Rent reminders all fire on the same day, so verify early.
+- <strong>No scheduling:</strong> the Cloud API has none. Build a scheduler (Europe/Dublin time, quiet hours) or use Twilio, which schedules 15 minutes to 35 days ahead (<a href="https://www.twilio.com/docs/messaging/features/message-scheduling" target="_blank" rel="noopener">Twilio</a>).
+- <strong>Groups:</strong> the Groups API is open only to Official Business Accounts (blue tick: 30+ days on the platform, Business Verification, approved name), allows at most 8 participants, joins by invite link only, supports no buttons and bills per participant (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/" target="_blank" rel="noopener">Groups</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/official-business-accounts/" target="_blank" rel="noopener">blue tick</a>). One-to-one fan-out costs the same, keeps buttons and keeps housemates' numbers private.
+- <strong>Buttons and documents:</strong> use at most 3 buttons ("I've paid", "Report a problem", "Pay now" link); with more than 3, WhatsApp shows 2 and hides the rest behind "See all options" (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components" target="_blank" rel="noopener">components</a>). PDFs up to 100 MB (receipts, leases) and delivery/read webhooks for the audit log.
+- <strong>Content limits:</strong> "debt collection" is a prohibited service, so arrears messages must stay factual reminders. Automated replies need a human escalation path (<a href="https://whatsappbusiness.com/policy/" target="_blank" rel="noopener">policy</a>). The general-purpose AI-chatbot ban does not currently apply in the EEA, after European Commission interim measures in June 2026 (<a href="https://ec.europa.eu/commission/presscorner/api/files/document/print/en/ip_26_1276/IP_26_1276_EN.pdf" target="_blank" rel="noopener">EC</a>); task-specific bots were always allowed.
+- <strong>The founder's Selenium/WhatsApp Web script:</strong> unofficial automation breaches WhatsApp's terms; accounts can be banned and WhatsApp says it takes legal action against bulk or automated messaging (<a href="https://faq.whatsapp.com/5957850900902049/?locale=en_US" target="_blank" rel="noopener">WhatsApp FAQ</a>). Fine as a personal tool; never as the product.</p>
+<p><strong>6.2 Price per delivered message to Irish (+353) numbers</strong> (Meta EUR list rates from 1 Oct 2026; unchanged on the 1 Jan 2027 card) (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" target="_blank" rel="noopener">Meta pricing</a>)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Category</th>
+<th>Price</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Utility template (rent due, receipt, bin day)</td>
+<td>€0.0142</td>
+<td>Charged inside and outside the 24-hour window since 1 Oct 2026</td>
+</tr>
+<tr>
+<td>Marketing template</td>
+<td>€0.049</td>
+<td>Avoid; also needs ePrivacy consent</td>
+</tr>
+<tr>
+<td>Free-form reply inside the window</td>
+<td>First 1,000 per number per month free, then €0.0142</td>
+<td>Without a payment method on file, replies stop after the free tier</td>
+</tr>
+<tr>
+<td>Tenant with a foreign number</td>
+<td>That country's rate</td>
+<td>e.g. UK utility €0.0182, Germany €0.0456</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Meta's public marketing page still says in-window utility messages are free; the developer docs and rate cards above are authoritative.</li>
+</ul>
+<p><strong>6.3 How a SaaS connects</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Model</th>
+<th>How it works</th>
+<th>Requirements</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. One platform number (start here)</td>
+<td>SaaS-branded number; landlord named in the message body</td>
+<td>Meta Business Verification for &gt;250 recipients a day; no App Review needed for your own account (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/permissions" target="_blank" rel="noopener">permissions</a>)</td>
+<td>Fastest; one set of templates</td>
+<td>All landlords share one quality rating; Meta's terms ban registering accounts "on behalf of" others, so present it as the SaaS's own service (<a href="https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform" target="_blank" rel="noopener">terms</a>); confirm acceptability with Meta</td>
+</tr>
+<tr>
+<td>B. Landlord's own number (later, premium)</td>
+<td>Meta Tech Provider with Embedded Signup v4; landlord can keep the WhatsApp Business app on the same number ("coexistence")</td>
+<td>Business Verification, App Review (2 videos), advanced access; 10 new landlords per 7 days until fully verified, then 200; each landlord adds a card (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview.md" target="_blank" rel="noopener">Embedded Signup</a>)</td>
+<td>Landlord's brand; risk isolated; Meta bills landlords directly</td>
+<td>Facebook login and card friction; coexistence drops if the landlord's phone is inactive ~14 days (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" target="_blank" rel="noopener">coexistence</a>)</td>
+</tr>
+<tr>
+<td>C. Through a provider (BSP)</td>
+<td>Twilio or 360dialog in between</td>
+<td>Twilio adds $0.005 per message (<a href="https://www.twilio.com/en-us/whatsapp/pricing" target="_blank" rel="noopener">Twilio</a>); 360dialog €49/number/month or partner plans €250-€1,000/month plus €15-€49 per channel (<a href="https://360dialog.com/pricing" target="_blank" rel="noopener">360dialog</a>)</td>
+<td>One API for WhatsApp, SMS and scheduling</td>
+<td>Extra fees; little value at small scale except Twilio's tooling</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>6.4 Channel comparison</strong> (cost per message to Irish numbers, Dec 2026)</p>
+<div class="scroll tbl"><table class="plain">
+<thead>
+<tr>
+<th>Channel</th>
+<th>Cost</th>
+<th>Reach</th>
+<th>Scheduling</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WhatsApp, Cloud API direct</td>
+<td>€0.0142</td>
+<td>81% of Irish online adults (§3.4)</td>
+<td>App</td>
+<td>Primary reminders and house notices</td>
+</tr>
+<tr>
+<td>WhatsApp via Twilio</td>
+<td>~$0.0221</td>
+<td>Same</td>
+<td>Built in</td>
+<td>Fastest build, with SMS fallback</td>
+</tr>
+<tr>
+<td>WhatsApp via Infobip</td>
+<td>€0.019994 all-in (<a href="https://www.infobip.com/whatsapp-business/pricing" target="_blank" rel="noopener">Infobip</a>)</td>
+<td>Same</td>
+<td>Platform</td>
+<td>Enterprise option</td>
+</tr>
+<tr>
+<td>SMS via a ComReg-compliant provider</td>
+<td>~€0.06-€0.08 per 160 characters (Twilio $0.0779; Esendex Ireland bundles €0.059-€0.12) (<a href="https://www.twilio.com/en-us/sms/pricing/ie" target="_blank" rel="noopener">Twilio</a>; <a href="https://www.esendex.ie/pricing" target="_blank" rel="noopener">Esendex</a>)</td>
+<td>Universal on Irish SIMs</td>
+<td>Provider or app</td>
+<td>Fallback for failed or urgent messages</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>~€0.0001 (Amazon SES $0.10-$0.16 per 1,000) (<a href="https://aws.amazon.com/ses/pricing/" target="_blank" rel="noopener">SES</a>)</td>
+<td>Universal</td>
+<td>App</td>
+<td>Receipts, statements, statutory notices</td>
+</tr>
+<tr>
+<td>Web push from a web app</td>
+<td>€0</td>
+<td>iPhone only if added to the Home Screen (<a href="https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/" target="_blank" rel="noopener">WebKit</a>)</td>
+<td>App</td>
+<td>Optional nudges</td>
+</tr>
+<tr>
+<td>RCS business messaging</td>
+<td>$0.0779-$0.1792</td>
+<td>Android only; no Irish carrier offers RCS on iPhone (<a href="https://support.apple.com/en-ie/108048" target="_blank" rel="noopener">Apple</a>)</td>
+<td>Provider</td>
+<td>Later, if at all</td>
+</tr>
+<tr>
+<td>WhatsApp Business app (manual)</td>
+<td>Free</td>
+<td>High</td>
+<td>No</td>
+<td>Landlords with 1-2 houses only</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>SMS sender IDs:</strong> branded (alphanumeric) senders must be registered with ComReg (free; sole traders eligible). Unregistered IDs have been relabelled "Likely Scam" since 3 Jul 2025 (<a href="https://www.comreg.ie/industry/electronic-communications/nuisance-communications/sms-sender-id-registry/" target="_blank" rel="noopener">ComReg</a>). Register one platform sender ID; IDs cannot be sub-assigned to landlords (<a href="https://www.comreg.ie/media/2026/02/SMS-Sender-ID-Registry-Rules-Of-Registration-Version-2.0-27-02-2026.pdf" target="_blank" rel="noopener">rules</a>).</li>
+<li><strong>Cheap EU SMS gateways</strong> (€0.042-€0.05) are not on ComReg's list of compliant providers, so branded messages may be overwritten (<a href="https://www.comreg.ie/industry/electronic-communications/nuisance-communications/sms-sender-id-registry/sender-id-conformity-index/" target="_blank" rel="noopener">ComReg index</a>). Twilio replies work only from some Irish networks, not eir or Three (<a href="https://www.twilio.com/en-us/guidelines/ie/sms" target="_blank" rel="noopener">Twilio</a>).</li>
+</ul>
+<p><strong>6.5 Cost example:</strong> 1 landlord, 10 houses, 50 tenants, 8 messages each a month = 400 messages.
+- WhatsApp direct: 400 × €0.0142 = <strong>€5.68/month</strong>. Via Twilio ≈ €7.75; via Infobip €8.00; SMS only ≈ €24-€32.
+- Recommended blend (WhatsApp, 10% SMS fallback, email copies): <strong>≈ €8.30/month, about €0.17 per tenant</strong>.
+- At 100 such landlords: about €568/month in Meta fees, before any SMS.</p>
+<p><strong>6.6 Compliance</strong>
+- <strong>ePrivacy (S.I. 336/2011):</strong> rent, bin and inspection reminders are service messages, not direct marketing, so no marketing consent is needed (legal inference). Never add offers to them: marketing inside a service SMS needs consent, and each message is a separate offence (<a href="https://www.irishstatutebook.ie/eli/2011/si/336/made/en/print" target="_blank" rel="noopener">S.I. 336/2011</a>).
+- <strong>GDPR:</strong> the landlord is controller, the SaaS processor, Meta a sub-processor. Let each tenant choose WhatsApp, SMS or email.
+- <strong>Statutory notices:</strong> since 1 Mar 2026 notices may be served by email or another "electronic contact point" if the system records sending (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/6/revised/en/html" target="_blank" rel="noopener">RTA s.6</a>). Whether WhatsApp qualifies is untested, so serve formal notices by email plus the portal; WhatsApp carries a courtesy copy.
+- <strong>Quiet hours:</strong> none in statute; default to 09:00-20:00 Dublin time, with no overdue reminders on Sundays.</p>
+<h2 id="irish-rules-that-shape-the-product">7. Irish rules that shape the product</h2>
+<p><strong>Bottom line:</strong> Bill rent monthly, cap upfront money at one month's deposit plus one month's rent, give every new tenancy a rent-setting notice with 3 Rent Register comparables, and track the 6-month point after which tenants gain security of tenure. Whether room-by-room leases make a landlord "large" is an open legal question. All of this needs solicitor sign-off before it becomes a rules engine.</p>
+<p><strong>7.1 Which regime applies</strong>
+- <strong>Most student houses are ordinary private tenancies.</strong> The RTB: "Simply renting a private property (a room or apartment) to a student does not make the tenancy an SSA" (<a href="https://rtb.ie/renting/types-of-tenancies/student-specific-accommodation/" target="_blank" rel="noopener">RTB SSA page</a>). Student-specific accommodation (SSA) covers purpose-built or designated buildings; whether a house let only to students can qualify is an open question.
+- <strong>Digs</strong> (a room in the landlord's own home) are licences outside the Residential Tenancies Act: no RTB registration or rent control. Calling a room let a "licence" does not make it one where the landlord does not live there (<a href="https://rtb.ie/register-tenancies/register-a-tenancy/who-should-register/" target="_blank" rel="noopener">RTB</a>).
+- <strong>Rules depend on the tenancy's start date</strong> (before or after 1 Mar 2026), so rules must be effective-dated.</p>
+<p><strong>7.2 Money rules</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Rule</th>
+<th>What the app must do</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deposit ≤ 1 month's rent and advance rent ≤ 1 month to secure a tenancy, nothing else (including utility advances or holding fees); no agreement may require more than 1 month in advance during the tenancy</td>
+<td>Monthly schedules only; validator blocks larger deposits, advances and semester or term invoicing</td>
+<td><a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19B/revised/en/html" target="_blank" rel="noopener">RTA s.19B</a>; <a href="https://rtb.ie/wp-content/uploads/2026/08/Student-Renting-Handbook-WEB-English.pdf" target="_blank" rel="noopener">RTB Student Handbook</a></td>
+</tr>
+<tr>
+<td>Only exception: an SSA tenant who chooses to pay more, with the landlord's agreement, where rent and tuition go to the same provider (since 19 Jul 2024)</td>
+<td>Not available to private landlords; hard block with explanation</td>
+<td><a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19B/revised/en/html" target="_blank" rel="noopener">RTA s.19B</a></td>
+</tr>
+<tr>
+<td>Rent cap from 1 Mar 2026: the lower of 2% a year (pro rata) and CPI; reviews once per 12 months with 90 days' notice; no review at all in a tenancy's first 12 months</td>
+<td>Academic-year tenancies never get a review; rent is set fresh for each new tenancy</td>
+<td><a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19/revised/en/html" target="_blank" rel="noopener">RTA s.19</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/20/revised/en/html" target="_blank" rel="noopener">RTA s.20</a></td>
+</tr>
+<tr>
+<td>Market reset only if the last tenancy ended by tenant choice, tenant breach or unsuitability, after 2 years' vacancy, or at the 6-year point; not after a landlord's no-fault ending, even in the first 6 months</td>
+<td>Keep a "rent chain" per dwelling; capture tenant-served notices. Unclear whether a fixed term simply expiring counts as tenant choice</td>
+<td><a href="https://rtb.ie/renting/rental-law-changes-from-1-march/" target="_blank" rel="noopener">RTB</a>; <a href="https://data.oireachtas.ie/ie/oireachtas/act/2026/3/eng/enacted/a0326.pdf" target="_blank" rel="noopener">Act 3/2026</a></td>
+</tr>
+<tr>
+<td>Rent-setting notice for every tenancy created from 1 Mar 2026, with rent and RT numbers of 3 comparable dwellings from the RTB Rent Register; to the tenant at the start and to the RTB within 1 month (since 14 Sep 2026)</td>
+<td>Generate the notice; store the comparables search. The Register has no room or shared-house type, so comparables for a single room are unclear</td>
+<td><a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/12/revised/en/html" target="_blank" rel="noopener">RTA s.12</a>; <a href="https://rtb.ie/rtb-rent-register/" target="_blank" rel="noopener">Rent Register</a></td>
+</tr>
+<tr>
+<td>Utility "service charges" must be in the agreement; if billed separately they rise only with actual cost; if included in rent the total is rent-capped; never upfront</td>
+<td>Keep rent and utilities separate in the ledger; recharge at cost with the bill attached</td>
+<td><a href="https://rtb.ie/wp-content/uploads/2026/08/Student-Renting-Handbook-WEB-English.pdf" target="_blank" rel="noopener">RTB Student Handbook</a></td>
+</tr>
+<tr>
+<td>Rent book, receipt or statement for rent and other payments (e.g. utilities)</td>
+<td>Automatic receipts and statements (whether a portal statement fully satisfies the 1993 Regulations is unconfirmed)</td>
+<td><a href="https://rtb.ie/wp-content/uploads/2026/03/Sample-Private-Residential-Tenancy-Agreement_Updated-March-2026.pdf" target="_blank" rel="noopener">RTB sample agreement</a></td>
+</tr>
+<tr>
+<td>Deposit returned "promptly"; deductions only for arrears, damage beyond wear and tear, unpaid utility bills or insufficient notice; no deposit protection scheme in force</td>
+<td>Per-tenant deposit ledger; itemised deductions with photos</td>
+<td><a href="https://rtb.ie/renting/rights-responsibilities/security-deposits/" target="_blank" rel="noopener">RTB deposits</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>7.3 Tenure and notices</strong> (tenancies created from 1 Mar 2026)
+- <strong>First 6 months:</strong> any landlord can end the tenancy for any reason, with 90-120 days' notice (the 120-day maximum comes from RTB guidance; its statutory basis is unconfirmed). A fixed term cannot be ended before its agreed end date without a breach (<a href="https://rtb.ie/renting/tenants-right-to-stay-in-a-rented-property/" target="_blank" rel="noopener">RTB</a>).
+- <strong>After 6 months, security of tenure:</strong>
+  - small landlords (not a company, 1-3 tenancies on the day notice is served) run a 6-year cycle with limited extra grounds (hardship sale, own or family use);
+  - large landlords (a company or 4+ tenancies) can end a tenancy only for breach or unsuitability (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/35B/revised/en/html" target="_blank" rel="noopener">RTA s.35B</a>).
+- <strong>Consequence for a Sept-May lease</strong> (research inference): to end it without grounds, serve notice before the 6-month point (about February). A 12-month fixed term usually cannot be ended at expiry by a large landlord unless the tenants choose to leave.
+- <strong>Open question, not settled:</strong> do separate room leases in an ordinary shared house count as separate tenancies towards the 4-tenancy test? The RTB's "4 tenancies in one building" answer covers buildings "sub-divided to create separate, self-contained units", and the same page says "a landlord can only grant one lease or tenancy over a self-contained dwelling at one time" (<a href="https://rtb.ie/renting/rental-law-changes-from-1-march/" target="_blank" rel="noopener">RTB</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/4/revised/en/html" target="_blank" rel="noopener">RTA s.4</a>). Default the product to joint leases; offer room leases only after legal advice.
+- <strong>Deadlines with invalidity traps:</strong>
+  - Notice of Termination copy to the RTB within 7 days (since 14 Sep 2026; same day from 1 Mar), or the notice is invalid (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/62/revised/en/html" target="_blank" rel="noopener">RTA s.62</a>).
+  - Rent arrears: a written warning to the tenant and the RTB; 28 days run from the later receipt, then a 28-day notice (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/67/revised/en/html" target="_blank" rel="noopener">RTA s.67</a>).
+- <strong>Notice periods:</strong> landlord 90 days under 6 months, 152 days at 6-12 months; tenant 28 days under 6 months, 35 days at 6-12 months (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/66/revised/en/html" target="_blank" rel="noopener">RTA s.66</a>).
+- <strong>Service:</strong> email or another "electronic contact point" with a sending record has been valid since 1 Mar 2026 (<a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/6/revised/en/html" target="_blank" rel="noopener">RTA s.6</a>). The RTB recommends email with the tenant's written consent and advises against posting termination notices (<a href="https://rtb.ie/renting/ending-a-tenancy/notice-of-termination-guide/" target="_blank" rel="noopener">RTB guide</a>). WhatsApp is untested.
+- <strong>SSA only:</strong> terms of at most 41 weeks unless the student asks for longer; students can leave between 1 May and 1 Oct with 28 days' notice; no market reset before 1 Mar 2029.
+- <strong>Sources disagree:</strong> several RTB pages still show superseded rules (same-day RTB copies, BER "+7 levels"); the statute as revised to Sept 2026 should drive the rules engine.</p>
+<p><strong>7.4 RTB administration and enforcement</strong>
+- <strong>Registration:</strong> within 1 month of the start, then every year. €40 per tenancy per year; €170 composite fee for up to 10 tenancies in the same building registered together on time (the RTB's fee table says '10 or more properties'; confirm with the RTB); late fee €10 a month; no fee for a further registration of the same dwelling within 12 months if filed within a month of the new tenancy (<a href="https://rtb.ie/register-tenancies/register-a-tenancy/registration-fees/" target="_blank" rel="noopener">RTB fees</a>).
+- <strong>No API:</strong> registration is an 8-step online wizard or paper form, so the app can only pre-fill, remind and keep evidence (<a href="https://rtb.ie/register-tenancies/register-a-tenancy/how-to-register/" target="_blank" rel="noopener">RTB</a>).
+- <strong>Fixed payment notices since 14 Sep 2026:</strong> €100, or €200 for rent breaches, for six breaches including not registering and not giving a rent-setting notice (<a href="https://rtb.ie/about/news/important-changes-to-rental-law-from-14-september-2026/" target="_blank" rel="noopener">RTB news</a>).
+- <strong>Public hearings:</strong> adjudication hearings are now public, and reports name parties and the address.
+- <strong>Sanctions and damages:</strong> RTB sanctions up to €15,000 plus €15,000 costs; adjudicators can award damages up to €20,000 (<a href="https://rtb.ie/wp-content/uploads/2026/08/Student-Renting-Handbook-WEB-English.pdf" target="_blank" rel="noopener">RTB Student Handbook</a>).
+- <strong>Disputes 2025:</strong> 10,334 applications; deposit retention 18.74%, Notice of Termination validity 17.45% (<a href="https://rtb.ie/wp-content/uploads/2026/11/RTB-Annual-Report-2025.pdf" target="_blank" rel="noopener">RTB Annual Report 2025</a>).</p>
+<p><strong>7.5 Tax, data, consumer and other rules</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Area</th>
+<th>Rule (Dec 2026)</th>
+<th>Product hook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rent Tax Credit</td>
+<td>€500 per person (2022-23), then €1,000 (€2,000 jointly assessed) for 2024-2028. Parents can claim for a child under 23 at course start; digs qualify; landlord must not be related; RT number needed "where applicable" (<a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rent-credit/used-by-child.aspx" target="_blank" rel="noopener">Revenue</a>). €1,150 / €2,300 for 2027-2028 is proposed in the Finance (No. 2) Bill 2026, which had passed the Dáil but was not law on 5 Dec 2026 (<a href="https://api.oireachtas.ie/v1/legislation?bill_year=2026&amp;bill_no=98" target="_blank" rel="noopener">Oireachtas</a>)</td>
+<td>Annual statement per payer and calendar year with the RT number; rent separated from utilities and deposit, which do not qualify</td>
+</tr>
+<tr>
+<td>Landlord reliefs</td>
+<td>Mortgage interest deductible only while RTB-registered; RPRIR relief up to €1,000 (2026 and 2027) needs RTB-registered tenancies on 31 Dec, clawed back on holiday use (<a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rprir/clawback.aspx" target="_blank" rel="noopener">Revenue RPRIR</a>)</td>
+<td>Registration status drives tax warnings</td>
+</tr>
+<tr>
+<td>Non-resident landlords</td>
+<td>Each tenant must withhold 20% and file a notification with Revenue (<a href="https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-45/45-01-04a.pdf" target="_blank" rel="noopener">Revenue TDM</a>)</td>
+<td>Flag and guide; never act as collection agent</td>
+</tr>
+<tr>
+<td>Stamp duty</td>
+<td>Residential leases are exempt only if annual rent is ≤ €50,000; a joint lease on a large house can exceed this (1% duty) (<a href="https://www.revenue.ie/en/property/stamp-duty/leases/residential-houses-and-apartments.aspx" target="_blank" rel="noopener">Revenue</a>)</td>
+<td>Alert above €50,000 a year</td>
+</tr>
+<tr>
+<td>Data protection</td>
+<td>DPC: no PPSN, ID, bank statements or references from applicants before an offer; PPSN only for RTB registration (the RTB treats tenant PPSN as optional); delete references after move-in (<a href="https://www.dataprotection.ie/en/dpc-guidance/requesting-personal-data-prospective-tenants" target="_blank" rel="noopener">DPC</a>)</td>
+<td>Staged application funnel; landlord = controller, SaaS = processor</td>
+</tr>
+<tr>
+<td>Consumer law</td>
+<td>Unfair-terms rules (Consumer Rights Act 2022 Part 6) apply to leases; no 14-day cooling-off for residential lettings (<a href="https://revisedacts.lawreform.ie/eli/2022/act/37/section/97/revised/en/html" target="_blank" rel="noopener">CRA s.97</a>)</td>
+<td>Lint lease clauses</td>
+</tr>
+<tr>
+<td>E-signatures</td>
+<td>The RTB's March 2026 template allows electronic signing (clause 45). Leases of a year or less need no written form (<a href="https://www.irishstatutebook.ie/eli/1860/act/154/section/4/enacted/en/html" target="_blank" rel="noopener">Deasy's Act s.4</a>), but the Electronic Commerce Act carve-out for creating leasehold interests means a solicitor's opinion is advised (<a href="https://revisedacts.lawreform.ie/eli/2000/act/27/section/10/revised/en/html" target="_blank" rel="noopener">ECA s.10</a>)</td>
+<td>E-sign with consent and audit trail; wet-ink fallback for terms over a year</td>
+</tr>
+<tr>
+<td>Utilities resale</td>
+<td>No CRU landlord-resale rule found; a 2022 electricity licence category for buying "not for own use" is a residual risk (<a href="https://revisedacts.lawreform.ie/eli/1999/act/23/section/14/revised/en/html" target="_blank" rel="noopener">ERA s.14</a>)</td>
+<td>Recharge at cost only</td>
+</tr>
+<tr>
+<td>Summer lets</td>
+<td>Holiday lets are outside the Act. Fáilte Ireland's short-term letting register (stays of up to 21 nights) opened on 2 Dec 2026: €25 per unit, numbers in adverts from 2 Feb 2027 (<a href="https://www.failteireland.ie/en/press-releases/short-term-letting-register" target="_blank" rel="noopener">Fáilte Ireland</a>). The Short-Term Letting and Tourism Act 2026 (signed 29 Nov 2026) also makes it an offence to offer "limited stays in student-specific accommodation" outside term unless registered (commencement order pending as of 5 Dec 2026) (<a href="https://data.oireachtas.ie/ie/oireachtas/act/2026/40/eng/enacted/a4026.pdf" target="_blank" rel="noopener">Act</a>)</td>
+<td>Later feature; check before marketing summer lets</td>
+</tr>
+<tr>
+<td>Equal Status</td>
+<td>No "No HAP" adverts; "students only" or gender filters carry risk (<a href="https://revisedacts.lawreform.ie/eli/2000/act/8/section/6/revised/en/html" target="_blank" rel="noopener">ESA s.6</a>)</td>
+<td>Listing linter</td>
+</tr>
+<tr>
+<td>TV licence and bins</td>
+<td>€160 per premises; arguably one per house on a joint lease and one per room with a TV on room leases (inference) (<a href="https://www.tvlicence.ie/home/general-faqs.html" target="_blank" rel="noopener">TV licence</a>); households must use an authorised waste collector (<a href="https://mywaste.ie/dispose-waste/at-home/household-waste-byelaws/" target="_blank" rel="noopener">mywaste</a>)</td>
+<td>Lease clause allocating responsibility; bin-day reminders</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="supporting-building-blocks">8. Supporting building blocks</h2>
+<p><strong>Bottom line:</strong> Buy e-signing (BoldSign or DocuSeal) and ID checks (Stripe Identity, €1.25 each); build inventory, repairs, the utilities split and receipts in-house, because no Irish or RTB-specific tools exist for them.</p>
+<p><strong>8.1 Build or buy</strong> (prices checked Dec 2026)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Block</th>
+<th>Best options and prices</th>
+<th>Irish fit</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-signing (embedded)</td>
+<td><a href="https://boldsign.com/esignature-api-pricing/" target="_blank" rel="noopener">BoldSign</a>: $30/mo incl. 40 envelopes, then $0.75; EU hosting. <a href="https://www.docuseal.com/pricing" target="_blank" rel="noopener">DocuSeal</a>: $0.20 per signed document plus one $20/mo seat; EU cloud in Dublin; qualified signatures $2-$4</td>
+<td>Good; the RTB template allows e-signing (clause 45)</td>
+<td><strong>Buy</strong> DocuSeal or BoldSign (≈ $330-$360 a year for ~450 envelopes (more if signings bunch beyond BoldSign's 40 a month)); add an audit trail (signer email/SMS code, IP, timestamps) as PSRA guidance expects (<a href="https://www.psr.ie/wp-content/uploads/2022/10/Use-of-Electronic-Signatures-1022.pdf" target="_blank" rel="noopener">PSRA</a>)</td>
+</tr>
+<tr>
+<td>E-signing to avoid</td>
+<td><a href="https://ecom.docusign.com/plans-and-pricing/developer" target="_blank" rel="noopener">DocuSign</a> embeds signing only on its custom Enhanced plan (5-user minimum); <a href="https://sign.dropbox.com/products/dropbox-sign-api/pricing" target="_blank" rel="noopener">Dropbox Sign</a> from $250/mo, EU storage only on Premium</td>
+<td>Poor value</td>
+<td>Skip unless a customer insists</td>
+</tr>
+<tr>
+<td>ID verification</td>
+<td><a href="https://stripe.com/ie/identity" target="_blank" rel="noopener">Stripe Identity</a> €1.25 per check, first 50 free (Irish public beta); Veriff from $0.80 ($49/mo minimum); Sumsub $1.35 ($149 minimum)</td>
+<td>Good</td>
+<td><strong>Buy</strong> Stripe Identity, only after an offer is made (DPC rules, §7)</td>
+</tr>
+<tr>
+<td>Credit checks and guarantors</td>
+<td>Landlords cannot access the Central Credit Register (borrower consent route €12.70) (<a href="https://www.centralcreditregister.ie/borrower-area/help-and-faq/" target="_blank" rel="noopener">CCR</a>); RTB dispute outcomes are searchable; <a href="https://housinghand.com/help-and-advice/how-much-does-the-irish-guarantor-service-cost-" target="_blank" rel="noopener">Housing Hand</a> is the only Irish guarantor service found (€25 onboarding, from €43/month)</td>
+<td>Thin</td>
+<td><strong>Build</strong> a light applicant pack: ID check, reference links, guarantor e-sign, optional Housing Hand referral</td>
+</tr>
+<tr>
+<td>Inventory and condition reports</td>
+<td>UK tools only: InventoryBase £35/mo (<a href="https://www.inventorybase.co.uk/pricing" target="_blank" rel="noopener">pricing</a>); Property Inspect from $49/mo with US and Ireland data residency (<a href="https://www.propertyinspect.com/pricing/" target="_blank" rel="noopener">pricing</a>)</td>
+<td>None RTB-specific</td>
+<td><strong>Build:</strong> dated, time-stamped photos, tenant comments and e-sign, side-by-side check-out; export an "RTB evidence pack" (<a href="https://rtb.ie/disputes/guide-to-evidence/" target="_blank" rel="noopener">RTB evidence guide</a>)</td>
+</tr>
+<tr>
+<td>Repairs</td>
+<td><a href="https://www.fixflo.com/pricing" target="_blank" rel="noopener">Fixflo</a>: 50-property minimum plus £75/mo; Arthur in GBP</td>
+<td>Over-sized</td>
+<td><strong>Build</strong> tickets with photos and status, reported via WhatsApp "Report a problem"</td>
+</tr>
+<tr>
+<td>Bill splitting</td>
+<td><a href="https://dev.splitwise.com/" target="_blank" rel="noopener">Splitwise</a> API is non-commercial without a licence; UK bills-included services (Split the Bills, UniHomes) have no Irish equivalent</td>
+<td>Gap</td>
+<td><strong>Build</strong> a house utility ledger</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>8.2 Utilities in shared student houses</strong>
+- <strong>How it works today:</strong> bills are usually extra to rent and shared between housemates (<a href="https://www.ul.ie/accommodation/private-accommodation" target="_blank" rel="noopener">UL guidance</a>). The RTB template has tick-boxes for who pays electricity, gas, internet and refuse, plus a split arrangement (<a href="https://rtb.ie/wp-content/uploads/2026/03/Sample-Private-Residential-Tenancy-Agreement_Updated-March-2026.pdf" target="_blank" rel="noopener">RTB template</a>).
+- <strong>Prepay electricity:</strong>
+  - Tenants need no landlord permission for Smart Pay-As-You-Go; suppliers send balance alerts to only one extra household member (<a href="https://www.cru.ie/publications/27207/" target="_blank" rel="noopener">CRU handbook</a>). The app can fan low-balance alerts out to the whole house.
+  - PrepayPower has a landlord programme: credit mode with a monthly invoice during vacancy, then hand-over to the new tenant (<a href="https://www.prepaypower.ie/support/property-professional-support/vacant-property" target="_blank" rel="noopener">PrepayPower</a>). It charges 45.04c a day with a 12-month minimum term (<a href="https://www.prepaypower.ie/why-switch/pricing" target="_blank" rel="noopener">pricing</a>); Pinergy charges 41c a day ex VAT on a 12-month contract (<a href="https://pinergy.ie/home-electricity/pay-as-you-go/" target="_blank" rel="noopener">Pinergy</a>). Both terms clash with 9-month leases.
+  - Electric Ireland's smart prepay tariff shows no daily prepay charge or minimum term (<a href="https://www.electricireland.ie/residential/electricity-and-gas/smart-prepay" target="_blank" rel="noopener">Electric Ireland</a>).
+- <strong>Smart-meter data:</strong> ESB Networks lets only the account holder download up to 2 years of usage; there is no third-party API (<a href="https://www.esbnetworks.ie/services/manage-my-meter/view-my-smart-meter-usage" target="_blank" rel="noopener">ESB Networks</a>). Let the account holder upload the file instead.
+- <strong>Rules:</strong> recharge at actual cost with the bill attached; never ask for utilities upfront (§7).</p>
+<p><strong>8.3 Documents and receipts</strong>
+- <strong>Per-tenancy vault:</strong> lease, inventory, certificates, receipts and notices. Revenue expects business records to be kept for 6 years (<a href="https://www.revenue.ie/en/starting-a-business/starting-a-business/keeping-records.aspx" target="_blank" rel="noopener">Revenue</a>).
+- <strong>Receipts:</strong> an automatic receipt for every matched payment, with amount, purpose, date and period.
+- <strong>Annual statement:</strong> one per tenant and per payer, carrying the RT number for the Rent Tax Credit (§7).
+- <strong>Hosting:</strong> in Ireland or the EU.</p>
+<h2 id="where-the-app-can-win">9. Where the app can win</h2>
+<p><strong>Bottom line:</strong> Win on the combination nobody offers: bank-confirmed rent in the landlord's own BOI account, per-student shares on a joint lease, scheduled WhatsApp to tenants and whole houses, and the 2026 Irish rules built in, priced for 2-15-house landlords below TenantSync's €99 open-banking plan.</p>
+<p><strong>9.1 Gaps and how to fill them</strong></p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Gap</th>
+<th>Evidence</th>
+<th>How the app fills it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Affordable BOI rent confirmation for small landlords</td>
+<td>TenantSync open banking from €99/mo, one account (unconfirmed); Rentalize €2,450/mo; other Irish tools are manual; accounting feeds don't confirm rent per tenant (§2, §4)</td>
+<td>Aggregator feed included in the base price; reference scheme, learned payers and review queue (§5)</td>
+</tr>
+<tr>
+<td>Per-student shares on one joint lease, often paid by parents</td>
+<td>TenantSync's student module (€99+) gives each room its own payment reference, matches transfers to rooms by open banking and lets a parent be the payer, but it models room lets, not shares of one joint lease; TurboTenant only added it in Oct 2026 (US, web only); parents pay most undergraduates' accommodation costs (§2, §3)</td>
+<td>Lease → charges → per-payer shares; house-level and per-person arrears; private one-to-one nudges, never house-wide shaming</td>
+</tr>
+<tr>
+<td>Scheduled WhatsApp to individuals and whole houses</td>
+<td>No Irish product reviewed lets landlords schedule WhatsApp messages (Tenabl automates late-rent reminders only); ZenRent (UK) sends automated rent reminders; Arthur and COHO schedule only in their own channels (§2)</td>
+<td>Official Cloud API, utility templates, app scheduler with quiet hours, one-to-one house fan-out, "I've paid" button, delivery log, SMS/email fallback (§6)</td>
+</tr>
+<tr>
+<td>Irish 2026 compliance</td>
+<td>No tool reviewed generates the rent-setting notice; the RTB has no API; €100-€200 fixed penalties and public hearings since 14 Sep 2026 (§7)</td>
+<td>6-month clock, rent chain, rent-setting notice pack, RTB registration co-pilot, 7-day termination-copy tracker</td>
+</tr>
+<tr>
+<td>Utilities in shared houses</td>
+<td>No Irish bill-splitting or bills-included provider; the RTB requires at-cost charges and nothing upfront; suppliers alert only one extra household member (§7, §8)</td>
+<td>Bill upload, split rules, meter-reading photos, at-cost receipts, house-wide low-balance alerts</td>
+</tr>
+<tr>
+<td>Receipts and tax statements</td>
+<td>Parents can claim the Rent Tax Credit with the RT number; Revenue says landlords should give tenants their name, address, tax reference and RTB number at the start of the tenancy (Revenue TDM 15-01-11A)</td>
+<td>Automatic receipts; annual statement per payer with the RT number</td>
+</tr>
+<tr>
+<td>Deposit disputes</td>
+<td>1,937 deposit disputes in 2025; no deposit protection scheme (§3)</td>
+<td>Per-tenant deposit ledger; dated-photo inventory; itemised deductions</td>
+</tr>
+<tr>
+<td>Trust and scams</td>
+<td>Gardaí and the CCPC warn against WhatsApp-only landlords and bank-transfer deposits; 399 fraud reports in 2025 (§3)</td>
+<td>Verified business sender, visible RTB registration, card or pay-by-bank option for the first payment</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>9.2 Positioning</strong></p>
+<blockquote>
+<p>For Irish landlords who let student houses room by room, the app confirms each student's rent straight from your Bank of Ireland account and messages tenants on WhatsApp on schedule.
+Unlike TenantSync or an accounting package, it is built for joint leases with per-student shares, scheduled WhatsApp to tenants and whole houses, and the 2026 RTB rules, at a small-landlord price.</p>
+</blockquote>
+<p><strong>9.3 Candidate MVP scope</strong> (priority order)</p>
+<div class="scroll tbl"><table class="stack">
+<thead>
+<tr>
+<th>Priority</th>
+<th>Feature</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Must</td>
+<td>BOI connection through a licensed aggregator (credits only, 4 polls a day plus refresh on open, re-consent reminders); CSV/PDF upload fallback</td>
+<td>Founder's must-have; BOI limits (§4)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>Per-tenant references, matching cascade, review queue, learned payer names</td>
+<td>BOI sends narrative only; parents pay (§3, §5)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>Joint-lease model with per-student shares; room leases behind a flag pending legal advice</td>
+<td>Open tenancy-count question (§7)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>Monthly schedules; deposit and advance-rent validator</td>
+<td>RTA s.19B (§7)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>WhatsApp utility templates from one platform number; scheduler, quiet hours, house fan-out, ≤3 buttons, delivery log; email copies; SMS fallback for urgent messages</td>
+<td>Founder's must-have; Meta rules (§6)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>Tenant and parent portal by magic link, no app install; automatic receipts and annual statements</td>
+<td>Tenant reviews object to forced app flows and ID/selfie loops (Goodlord, TurboTenant); Rent Tax Credit (§7)</td>
+</tr>
+<tr>
+<td>Must</td>
+<td>RTB calendar: registration, rent-setting notice pack, 6-month clock, 7-day notice copy</td>
+<td>2026 rules and penalties (§7)</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>E-signed RTB-template lease with audit trail</td>
+<td>RTB clause 45; cheap APIs (§8)</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>Utilities ledger with bill upload and at-cost split</td>
+<td>No Irish provider (§8)</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>Deposit ledger and check-in/check-out inventory</td>
+<td>Deposit disputes (§3)</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>Repairs via WhatsApp "Report a problem"</td>
+<td>Lettie, Lanten and TenantSync show demand (§2)</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>Arrears workflow up to the statutory warning to tenant and RTB</td>
+<td>RTA s.67 (§7)</td>
+</tr>
+<tr>
+<td>Later</td>
+<td>Optional collection mode on Stripe Connect (direct debit, Pay by Bank, virtual IBAN)</td>
+<td>Certainty without holding funds (§5)</td>
+</tr>
+<tr>
+<td>Later</td>
+<td>"Use your own WhatsApp number" via Tech Provider and coexistence</td>
+<td>Meta onboarding limits (§6)</td>
+</tr>
+<tr>
+<td>Later</td>
+<td>Digs-host mode and all room-let landlords</td>
+<td>Market size (§3)</td>
+</tr>
+<tr>
+<td>Later</td>
+<td>Applicant pack (ID check, guarantor e-sign); Xero/QuickBooks export; summer-let register numbers</td>
+<td>§7, §8</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>9.4 Pricing hypothesis</strong> (to test in interviews, §10)
+- <strong>What Irish landlords pay now (Dec 2026):</strong> TenantSync €20/month without open banking and €99 with it; propdesk €12/month; SmartRent €29-€89; NestHub €5-€99; Rentalize from €695 (§2).
+- <strong>Comparable plans abroad:</strong> ZenRent £19.99 including WhatsApp; COHO £2.50 per room; agents typically take 6-10% of rent plus VAT (unconfirmed) (§2, §3).
+- <strong>TenantSync's tiers are the anchor:</strong> open banking starts at €99/month for up to 100 units, so a 2-15-house landlord pays for capacity they don't need.
+- <strong>Hypothesis:</strong>
+  - free for one house without a bank feed;
+  - about €29-€49/month for up to 5 houses, with BOI matching and WhatsApp included;
+  - about €79/month for up to 15 houses;
+  - or about €2-€3 per room per month.
+- <strong>Unit costs look manageable:</strong> WhatsApp ≈ €0.17 per tenant per month including SMS fallback (§6); aggregator cost unknown, with a non-Irish benchmark of about €2.60-€3 per connected landlord per month at 100 landlords, falling to €1.30-€1.50 at 1,000 (§4).
+- <strong>Tenant fees are unworkable:</strong>
+  - 89% of tenants already pay by free bank transfer (§3);
+  - surcharging transfers, direct debits and EEA consumer cards is banned (§5);
+  - reviews punish rent-payment fees (§2.5).</p>
+<h2 id="open-questions-and-next-validation-steps">10. Open questions and next validation steps</h2>
+<p><strong>Bottom line:</strong> Four cheap steps de-risk the plan before building: aggregator quotes, a €1 test-payment matrix into BOI accounts, a solicitor's opinion on room leases and notices, and 10-20 landlord and student interviews.</p>
+<p><strong>Talk to (sales and partner teams)</strong>
+- <strong>TrueLayer, Yapily, Enable Banking, Salt Edge</strong> (open banking):
+  - price per connection, monthly minimum, set-up fee and term at 100 and 1,000 landlords;
+  - whether a re-consent counts as a new billable connection;
+  - BOI Business On Line support (unconfirmed at Yapily and Enable Banking);
+  - the real BOI re-consent interval (90 or 180 days);
+  - credits-only data scope; consent-screen branding; EU data residency; webhooks.
+- <strong>Meta or a provider (Twilio, 360dialog)</strong> (WhatsApp):
+  - is one SaaS number messaging tenants for many landlords acceptable under Meta's terms;
+  - will bin-day, meter-reading and inspection templates be classed as utility;
+  - can a sole-trader landlord pass Business Verification;
+  - is an EU local-storage region available.
+- <strong>Stripe</strong> (collection mode):
+  - onboarding individual Irish landlords on Connect; residential rent as a business category;
+  - what Verification of Payee shows for Irish virtual IBANs (landlord or platform name);
+  - Pay by Bank limits in EUR and AIB coverage plans;
+  - scheduling SEPA debits from the app's own scheduler without Stripe Billing.</p>
+<p><strong>Test (before writing matching code)</strong>
+- Send €1 payments from AIB, PTSB, Revolut, N26, bunq and Zippay (plus a credit union if possible) to a BOI 365 account and a BOI Business On Line account, with references of 6, 12, 25 and 35 characters.
+- Compare the payer name and reference shown in the BOI app and web, the CSV export, the PDF eStatement and two aggregators' API output.
+- Also check: pending vs booked items; history depth on Business On Line; actual re-consent prompts; the Verification of Payee result for landlords' account names.
+- Submit the 8-10 core WhatsApp templates (rent due, rent received, overdue, bin day, meter reading, inspection, repair update, deposit status) and record their categories.</p>
+<p><strong>Ask a solicitor</strong>
+- Do separate room leases in an ordinary shared house create separate tenancies, and do they count towards the 4-tenancy "large landlord" test, RTB composite fees and rent chains?
+- Can a house let only to students be student-specific accommodation?
+- What is the statutory basis of the 120-day maximum first-six-months notice? Does a fixed term under 6 months end automatically at expiry?
+- Does a fixed term simply expiring count as "terminated by the tenant" for a market-rent reset?
+- How should a single room evidence 3 Rent Register comparables when the register has no room type?
+- Is WhatsApp an "electronic contact point" for serving notices, and is an e-signature valid on a Notice of Termination?
+- Does a portal rent statement satisfy the Rent Book Regulations?
+- May a landlord accept an unsolicited semester prepayment from a parent in a private house?
+- Is receiving BOI data from a licensed aggregator (EBA Q&amp;A data-recipient model) enough, or must the SaaS register as an agent? Who is controller and who is processor?
+- At what feature set does the SaaS become a letting agent (PSRA) or a reporting platform under EU DAC7?
+- What is the lawful basis for collecting and storing PPSNs to pre-fill RTB forms?
+- Can utilities be recharged at cost without an electricity licence? Is a TV licence needed per room on room leases? Is stamp duty due on joint leases above €50,000 a year?</p>
+<p><strong>Interview 10-20 landlords and 10-20 students or parents</strong>
+- <strong>Landlords:</strong>
+  - portfolio (houses, rooms, joint or room leases);
+  - bank and account type (BOI 365 or Business On Line, others);
+  - how they check rent today and hours spent chasing it;
+  - whether they run a WhatsApp group per house;
+  - current spend (agent %, software);
+  - reaction to €29, €49 and per-room prices;
+  - tolerance for re-consenting every 90-180 days;
+  - interest in a "we collect it" mode.
+- <strong>Students and parents:</strong>
+  - who actually pays, from which bank, by standing order or one-off transfer;
+  - reaction to reminders from a business WhatsApp number;
+  - privacy expectations within a house;
+  - need for Rent Tax Credit statements;
+  - deposit and utility-split pain.</p>
+<h2 id="sources-and-method">11. Sources and method</h2>
+<p><strong>Bottom line:</strong> Every figure above traces to a dated source checked on 5 December 2026; primary sources (vendor pages, regulators, statutes) were preferred, and adversarial fact-checks overrode the original notes where they disagreed.</p>
+<p><strong>Method</strong>
+- Eleven research areas (Irish/UK landlord software; global DIY platforms; student and HMO platforms; voice of customer and market; BOI open banking; aggregators; collection rails; messaging; tenancy law; tax, e-sign and data rules; supporting tools), each researched from primary sources between 4 and 5 Dec 2026.
+- Each area was then checked by one or two independent adversarial fact-checkers; their corrections replaced the notes, refuted claims were dropped and unverifiable ones are marked unconfirmed. Web-search budgets ran out during the work, so later checks relied on direct fetches of known primary pages. Sections 2-8 were synthesised directly from the notes and fact-check reports.
+- Prices are as displayed on 5 Dec 2026; VAT treatment follows each vendor's page and is often unstated. Estimates and inferences are labelled as such.</p>
+<p><strong>Sources</strong> (grouped by the section where first cited; each listed once)</p>
+<p><em>§2 Competitor landscape</em></p>
+<ul>
+<li><strong>TenantSync:</strong> <a href="https://tenantsync.ie/pricing" target="_blank" rel="noopener">Pricing</a>; <a href="https://tenantsync.ie/tools/best-letting-agent-software-ireland" target="_blank" rel="noopener">Letting-agent software comparison (Oct 2026)</a>; <a href="https://tenantsync.ie/for-student-accommodation" target="_blank" rel="noopener">Student accommodation module</a>; <a href="https://apps.apple.com/app/tenantsync/id6752671566" target="_blank" rel="noopener">iOS App Store listing</a></li>
+<li><strong>Tenabl:</strong> <a href="https://tenabl.app/" target="_blank" rel="noopener">Homepage</a></li>
+<li><strong>Rentalize:</strong> <a href="https://rentalize.com/landlord-software/" target="_blank" rel="noopener">Landlord software and pricing</a>; <a href="https://rentalize.com/rentalize-360/" target="_blank" rel="noopener">Rentalize 360</a></li>
+<li><strong>propdesk.ie:</strong> <a href="https://propdesk.ie/" target="_blank" rel="noopener">Homepage and pricing</a></li>
+<li><strong>SmartRent.ie:</strong> <a href="https://smartrent.ie/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>NestHub:</strong> <a href="https://irish-property-saas.web.app/" target="_blank" rel="noopener">Homepage and pricing</a></li>
+<li><strong>tech.eu:</strong> <a href="https://tech.eu/2026/10/27/lette-raises-65m-to-scale-ai-automation-for-uk-rental-operators/" target="_blank" rel="noopener">Lette raises $6.5M (27 Oct 2026)</a></li>
+<li><strong>Letman:</strong> <a href="https://www.letman.ie/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Property CRM:</strong> <a href="https://images.propertycrm.ie/resources/docs/pcrm_brochure.pdf" target="_blank" rel="noopener">Brochure and quotation (Oct 2026)</a></li>
+<li><strong>Xero:</strong> <a href="https://www.xero.com/ie/pricing-plans/" target="_blank" rel="noopener">Ireland pricing plans and bank feeds</a></li>
+<li><strong>Intuit:</strong> <a href="https://quickbooks.intuit.com/ie/bank-feeds/" target="_blank" rel="noopener">QuickBooks Ireland bank feeds</a></li>
+<li><strong>ZenRent:</strong> <a href="https://www.zenrent.co.uk/pricing" target="_blank" rel="noopener">Pricing</a>; <a href="https://www.zenrent.co.uk/" target="_blank" rel="noopener">Homepage (WhatsApp integration)</a></li>
+<li><strong>COHO:</strong> <a href="https://coho.life/management/pricing" target="_blank" rel="noopener">Management pricing</a></li>
+<li><strong>Arthur Online:</strong> <a href="https://www.arthuronline.co.uk/solutions/student-housing-management-software" target="_blank" rel="noopener">Student housing software</a>; <a href="https://www.arthuronline.co.uk/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Landlord Vision:</strong> <a href="https://www.landlordvision.co.uk/banking-integration.html" target="_blank" rel="noopener">Banking integration</a></li>
+<li><strong>Hammock:</strong> <a href="https://www.usehammock.com/" target="_blank" rel="noopener">Homepage and pricing</a></li>
+<li><strong>OpenRent:</strong> <a href="https://www.openrent.co.uk/rentcollection/about" target="_blank" rel="noopener">Smart Rent Collection</a></li>
+<li><strong>TurboTenant:</strong> <a href="https://support.turbotenant.com/en/articles/17076628-how-to-split-a-charge-between-tenants" target="_blank" rel="noopener">How to split a charge between tenants (26 Oct 2026)</a></li>
+<li><strong>Rent Manager:</strong> <a href="https://www.rentmanager.com/student-housing/" target="_blank" rel="noopener">Student housing</a></li>
+<li><strong>PropertyMe:</strong> <a href="https://www.propertyme.com.au/features" target="_blank" rel="noopener">Features</a></li>
+<li><strong>RentRedi:</strong> <a href="https://help.rentredi.com/en/articles/6140260-automatic-rent-reminders" target="_blank" rel="noopener">Automatic rent reminders</a>; <a href="https://help.rentredi.com/en/articles/9615565-creating-charges-for-roommates-joint-and-separate" target="_blank" rel="noopener">Charges for roommates, joint and separate</a>; <a href="https://help.rentredi.com/en/articles/3879219-how-to-automatically-collect-for-utilities" target="_blank" rel="noopener">Collecting for utilities</a></li>
+<li><strong>DoorLoop:</strong> <a href="https://www.doorloop.com/features/communication-tools" target="_blank" rel="noopener">Communication tools</a>; <a href="https://www.doorloop.com/blog/doorloop-launches-doorloop-2-0-rebuilding-property-management-software-for-what-comes-next" target="_blank" rel="noopener">DoorLoop 2.0 launch (12 Oct 2026)</a></li>
+<li><strong>RentOk:</strong> <a href="https://rentok.com/blogs/property-management/rentok-genie-the-best-whatsapp-automation-tool-for-rentals" target="_blank" rel="noopener">Genie WhatsApp automation for rentals</a></li>
+<li><strong>Landlord Studio:</strong> <a href="https://www.landlordstudio.com/uk/features/tenant-communication" target="_blank" rel="noopener">UK tenant communication</a></li>
+<li><strong>LLR Partners:</strong> <a href="https://llrpartners.com/turbotenant-acquires-tenantcloud-expanding-its-property-management-solution" target="_blank" rel="noopener">TurboTenant acquires TenantCloud (18 Aug 2026)</a></li>
+<li><strong>Hemlane:</strong> <a href="https://www.hemlane.com/features/mcp/" target="_blank" rel="noopener">MCP connector</a></li>
+<li><strong>StarRez:</strong> <a href="https://www.starrez.com/features/communications" target="_blank" rel="noopener">Communications</a></li>
+<li><strong>Greystar:</strong> <a href="https://www.greystar.com/business/about-greystar/newsroom/greystar-expands-irish-student-accommodation-portfolio-with-acquisition-of-265-bed-property-in-cork" target="_blank" rel="noopener">Irish student portfolio expands (25 Aug 2026)</a></li>
+<li><strong>Yugo:</strong> <a href="https://yugo.com/en-gb/frequently-asked-questions-in-ireland-601962" target="_blank" rel="noopener">Ireland FAQ</a></li>
+<li><strong>HousingAnywhere:</strong> <a href="https://answers.housinganywhere.com/en/articles/2267534-commission-fee-for-landlords" target="_blank" rel="noopener">Commission fee for landlords</a></li>
+<li><strong>Spotahome:</strong> <a href="https://plans.spotahome.com/" target="_blank" rel="noopener">Landlord plans</a></li>
+<li><strong>Daft.ie:</strong> <a href="https://www.daft.ie/student-accommodation" target="_blank" rel="noopener">Student accommodation section</a></li>
+<li><strong>Trustpilot:</strong> <a href="https://www.trustpilot.com/review/turbotenant.com" target="_blank" rel="noopener">TurboTenant reviews</a>; <a href="https://uk.trustpilot.com/review/www.landlordstudio.com" target="_blank" rel="noopener">Landlord Studio reviews</a>; <a href="https://www.trustpilot.com/review/www.payprop.com" target="_blank" rel="noopener">PayProp reviews</a>; <a href="https://www.trustpilot.com/review/rentredi.com" target="_blank" rel="noopener">RentRedi reviews</a>; <a href="https://www.trustpilot.com/review/appfolio.com" target="_blank" rel="noopener">AppFolio reviews</a>; <a href="https://uk.trustpilot.com/review/www.tenantcloud.com" target="_blank" rel="noopener">TenantCloud reviews</a></li>
+</ul>
+<p><em>§3 Customers and market</em></p>
+<ul>
+<li><strong>RTB:</strong> <a href="https://rtb.ie/wp-content/uploads/2026/12/RTB-Directors-Quarterly-Update-Dec-2026.pdf" target="_blank" rel="noopener">Director's Quarterly Update (Dec 2026)</a>; <a href="https://rtb.ie/wp-content/uploads/2026/11/RTB-Annual-Report-2025.pdf" target="_blank" rel="noopener">Annual Report 2025</a>; <a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Tenants-Research-Survey-2023-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">Tenant survey report (Dec 2023)</a>; <a href="https://rtb.ie/wp-content/uploads/2025/05/RTB-Summary-Report-13.12.23.V1.pdf" target="_blank" rel="noopener">Landlord and tenant surveys summary (Dec 2023)</a></li>
+<li><strong>Sherry FitzGerald:</strong> <a href="https://sherryfitz.ie/news/shortage-of-at-least-38900-student-bedspaces-across-dublin-and-the-three-regional-centres-of-cork-galway-and-limerick-at-the-end-of-2025" target="_blank" rel="noopener">Student bed shortage (17 Feb 2026)</a></li>
+<li><strong>HEA:</strong> <a href="https://hea.ie/assets/uploads/2026/09/Eurostudent-9-Report-September-2026-FINAL.pdf" target="_blank" rel="noopener">Eurostudent 9 report (Sep 2026)</a></li>
+<li><strong>Daft.ie:</strong> <a href="https://www.daft.ie/report/rental/daft-ie-rental-report-2026q3-update.pdf" target="_blank" rel="noopener">Rental Report Q3 2026</a></li>
+<li><strong>Irish Times:</strong> <a href="https://www.irishtimes.com/ireland/2026/10/11/will-rent-a-room-scheme-increase-encourage-more-landlords-to-participate/" target="_blank" rel="noopener">Rent-a-room scheme (11 Oct 2026)</a>; <a href="https://www.irishtimes.com/ireland/education/2026/03/24/after-two-year-delay-government-announces-plan-for-42000-new-beds-for-students" target="_blank" rel="noopener">Student accommodation strategy (24 Mar 2026)</a>; <a href="https://www.irishtimes.com/ireland/housing-planning/2025/09/30/galway-students-face-18-rise-in-accommodation-costs" target="_blank" rel="noopener">Galway students face 18% rise (30 Sep 2025)</a></li>
+<li><strong>SUSI:</strong> <a href="https://www.susi.ie/payments/" target="_blank" rel="noopener">Grant payment dates</a></li>
+<li><strong>Southern Star:</strong> <a href="https://www.southernstar.ie/news/an-garda-siochana-issues-student-fraud-warning-ahead-of-cao-offers-4372862" target="_blank" rel="noopener">Garda student fraud warning (Aug 2026)</a></li>
+<li><strong>CCPC:</strong> <a href="https://www.ccpc.ie/news-and-media/news/article/2026/09/09/student-accommodation--how-can-i-tell-the-genuine-from-a-scam" target="_blank" rel="noopener">Student accommodation scams (9 Sep 2026)</a></li>
+<li><strong>Revenue:</strong> <a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rent-credit/qualifying-conditions.aspx" target="_blank" rel="noopener">Rent Tax Credit qualifying conditions</a></li>
+<li><strong>DCU:</strong> <a href="https://www.dcu.ie/sites/default/files/inline-files/cost-of-attending-university-2025.26-away-from-home.pdf" target="_blank" rel="noopener">Cost of attending university 2025/26</a></li>
+<li><strong>IPOA:</strong> <a href="https://ipoa.ie/give-smaller-landlords-a-reason-to-stay-ipoa-calls-for-rental-market-reset-in-budget-2027/" target="_blank" rel="noopener">Budget 2027 asks</a>; <a href="https://ipoa.ie/" target="_blank" rel="noopener">Homepage (membership)</a></li>
+<li><strong>Reuters Institute:</strong> <a href="https://reutersinstitute.politics.ox.ac.uk/sites/default/files/2026-06/DNR%202026%20FINAL_2.pdf" target="_blank" rel="noopener">Digital News Report 2026</a></li>
+<li><strong>CSO:</strong> <a href="https://www.cso.ie/en/releasesandpublications/ep/p-isshdcb/householddigitalconsumerbehaviour2025/internetactivities" target="_blank" rel="noopener">Household Digital Consumer Behaviour 2025</a></li>
+</ul>
+<p><em>§4 Bank of Ireland integration</em></p>
+<ul>
+<li><strong>Bank of Ireland:</strong> <a href="https://www.bankofireland.com/api/developer/help/" target="_blank" rel="noopener">Open banking API FAQ</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/pages/BOI%20APIs" target="_blank" rel="noopener">API availability matrix</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/boi-sandbox/46c770d4-ee02-4f34-9970-b7df46521ad2/account-and-transaction/minor/4.0/pages/tlx-cq7/Important%20Information%20and%20Bank%20of%20Ireland's%20API%20Implementation/" target="_blank" rel="noopener">AIS 4.0 implementation notes</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-information-services-api-40/minor/4.0/pages/Account%20and%20Transaction%20Information%20Examples/" target="_blank" rel="noopener">AIS 4.0 transaction examples</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/account-and-transaction" target="_blank" rel="noopener">Account and transaction API</a>; <a href="https://www.bankofireland.com/accountaccess/help-roi/" target="_blank" rel="noopener">Third-party account access help (ROI)</a>; <a href="https://eu1.anypoint.mulesoft.com/exchange/portals/bankofireland/a52d35f4-6c7f-4e2a-97c2-2be7cd7d592c/event-notification-40/" target="_blank" rel="noopener">Event Notification API 4.0</a>; <a href="https://www.bankofireland.com/the-second-payment-services-directive/our-online-service-performance/" target="_blank" rel="noopener">Online service performance statistics</a>; <a href="https://businessbanking.bankofireland.com/app/uploads/7504404-BOL-Customer-Handbook-Brand-update-June-2026-v1-FA.pdf" target="_blank" rel="noopener">Business On Line customer handbook (2026)</a></li>
+<li><strong>EUR-Lex:</strong> <a href="https://eur-lex.europa.eu/eli/reg_del/2022/2360/oj" target="_blank" rel="noopener">Delegated Regulation (EU) 2022/2360</a></li>
+<li><strong>Central Bank of Ireland:</strong> <a href="https://www.centralbank.ie/regulation/psd2-overview/faq" target="_blank" rel="noopener">PSD2 FAQ</a>; <a href="https://www.centralbank.ie/regulation/how-we-regulate/authorisation/payment-authorisation" target="_blank" rel="noopener">Payment and AISP authorisation</a>; <a href="https://registers.centralbank.ie/DownloadsPage.aspx" target="_blank" rel="noopener">Registers (as at 1 Dec 2026)</a></li>
+<li><strong>EBA:</strong> <a href="https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2018_4098" target="_blank" rel="noopener">Q&amp;A 2018_4098</a>; <a href="https://www.eba.europa.eu/sites/default/files/documents/10180/1956339/49190ea4-ff21-4702-abd0-6cc2a3d75b22/Guidelines%20on%20PII%20under%20PSD2%20%28EBA-GL-2017-08%29_EN.pdf" target="_blank" rel="noopener">Guidelines on PII under PSD2</a></li>
+<li><strong>Xero:</strong> <a href="https://developer.xero.com/pricing" target="_blank" rel="noopener">Developer app pricing</a>; <a href="https://xero.uservoice.com/forums/5528-accounting-api/suggestions/2884040-reconcile-via-the-api" target="_blank" rel="noopener">UserVoice: reconcile via the API (6 May 2026 response)</a></li>
+<li><strong>TrueLayer:</strong> <a href="https://auth.truelayer.com/api/providers?country=ie" target="_blank" rel="noopener">Providers API, Ireland</a>; <a href="https://docs.truelayer.com/docs/enable-your-users-to-connect-their-bank-account.md" target="_blank" rel="noopener">Data API docs</a></li>
+<li><strong>Yapily:</strong> <a href="https://docs.yapily.com/concepts/consent-lifecycle.md" target="_blank" rel="noopener">Consent lifecycle</a></li>
+<li><strong>Salt Edge:</strong> <a href="https://www.saltedge.com/backend/v1/providers?country_code=IE" target="_blank" rel="noopener">Providers, Ireland</a>; <a href="https://www.saltedge.com/legal/partner_terms_of_use" target="_blank" rel="noopener">Partner terms of use</a></li>
+<li><strong>Enable Banking:</strong> <a href="https://enablebanking.com/docs/faq" target="_blank" rel="noopener">FAQ</a>; <a href="https://enablebanking.com/terms" target="_blank" rel="noopener">Terms</a></li>
+<li><strong>Tink:</strong> <a href="https://api.tink.com/api/v1/providers/IE" target="_blank" rel="noopener">Providers, Ireland</a>; <a href="https://tink.com/pricing/" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Plaid:</strong> <a href="https://plaid.com/documents/eu_institution_coverage.csv" target="_blank" rel="noopener">EU institution coverage (24 Nov 2026)</a>; <a href="https://plaid.com/docs/account/billing/" target="_blank" rel="noopener">Billing</a></li>
+<li><strong>GoCardless:</strong> <a href="https://bankaccountdata.gocardless.com/new-signups-disabled" target="_blank" rel="noopener">Bank Account Data: new sign-ups disabled</a>; <a href="https://gocardless.com/blog/mollie-and-gocardless-combine/" target="_blank" rel="noopener">Mollie and GoCardless combine (1 Sep 2026)</a></li>
+<li><strong>Token.io:</strong> <a href="https://token.io/coverage" target="_blank" rel="noopener">Coverage</a></li>
+<li><strong>finAPI:</strong> <a href="https://www.finapi.io/en/prices/" target="_blank" rel="noopener">Prices</a></li>
+<li><strong>Fire.com:</strong> <a href="https://www.fire.com/legal/business-pricing/" target="_blank" rel="noopener">Business pricing</a></li>
+<li><strong>Council of the EU:</strong> <a href="https://data.consilium.europa.eu/doc/document/ST-8543-2026-REV-1/en/pdf" target="_blank" rel="noopener">PSR first-reading position (ST 8543/1/26)</a></li>
+<li><strong>European Parliament:</strong> <a href="https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2023/0210%28COD%29" target="_blank" rel="noopener">PSR procedure file 2023/0210(COD)</a></li>
+</ul>
+<p><em>§5 Payment matching and collection rails</em></p>
+<ul>
+<li><strong>Bank of Ireland:</strong> <a href="https://www.bankofireland.com/help-centre/faq/change-payee-reference-365-online" target="_blank" rel="noopener">Changing a payee reference (365 Online)</a>; <a href="https://bankofireland.com/help-centre/faq/what-is-a-payee-reference" target="_blank" rel="noopener">What is a payee reference</a>; <a href="https://personalbanking.bankofireland.com/ways-to-bank/mobile-banking/verification-of-payee-vop/" target="_blank" rel="noopener">Verification of Payee</a>; <a href="https://personalbanking.bankofireland.com/ways-to-bank/mobile-banking/sepa-instant/" target="_blank" rel="noopener">SEPA Instant</a></li>
+<li><strong>BPFI:</strong> <a href="https://bpfi.ie/verification-of-payee-vop/" target="_blank" rel="noopener">Verification of Payee</a>; <a href="https://bpfi.ie/new-irish-mobile-payment-service-zippay-launches-this-week/" target="_blank" rel="noopener">Zippay launch (9 Mar 2026)</a></li>
+<li><strong>Stripe:</strong> <a href="https://stripe.com/ie/pricing/local-payment-methods" target="_blank" rel="noopener">Ireland local payment methods pricing</a>; <a href="https://docs.stripe.com/payments/sepa-debit" target="_blank" rel="noopener">SEPA Direct Debit docs</a>; <a href="https://docs.stripe.com/payments/pay-by-bank" target="_blank" rel="noopener">Pay by Bank docs</a>; <a href="https://docs.stripe.com/payments/bank-transfers" target="_blank" rel="noopener">Bank transfers (virtual IBANs) docs</a>; <a href="https://stripe.com/ie/pricing" target="_blank" rel="noopener">Ireland pricing</a>; <a href="https://stripe.com/ie/legal/consumer/pay-by-bank-payment-initiation-services" target="_blank" rel="noopener">Pay by Bank payment initiation terms (Ireland)</a></li>
+<li><strong>GoCardless:</strong> <a href="https://gocardless.com/en-ie/pricing/" target="_blank" rel="noopener">Ireland pricing</a></li>
+<li><strong>The Paypers:</strong> <a href="https://thepaypers.com/payments/news/mollie-launches-pay-by-bank-following-gocardless-acquisition" target="_blank" rel="noopener">Mollie launches Pay by Bank (Oct 2026)</a></li>
+<li><strong>EUR-Lex:</strong> <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366" target="_blank" rel="noopener">PSD2, Directive (EU) 2015/2366</a></li>
+<li><strong>PSRA:</strong> <a href="https://www.psr.ie/consumers-information/faqs/" target="_blank" rel="noopener">FAQs</a></li>
+<li><strong>Irish Statute Book:</strong> <a href="https://www.irishstatutebook.ie/eli/2011/si/183/made/en/print" target="_blank" rel="noopener">S.I. 183/2011 (e-money)</a></li>
+</ul>
+<p><em>§6 Messaging</em></p>
+<ul>
+<li><strong>Meta:</strong> <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" target="_blank" rel="noopener">Template categorisation</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" target="_blank" rel="noopener">Getting opt-in</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" target="_blank" rel="noopener">Messaging limits</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/" target="_blank" rel="noopener">Groups API</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/official-business-accounts/" target="_blank" rel="noopener">Official Business Accounts</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components" target="_blank" rel="noopener">Template components</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" target="_blank" rel="noopener">WhatsApp pricing and rate cards</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/permissions" target="_blank" rel="noopener">Permissions and App Review</a>; <a href="https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform" target="_blank" rel="noopener">Terms for WhatsApp Business Platform (23 Sep 2026)</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview.md" target="_blank" rel="noopener">Embedded Signup overview</a>; <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" target="_blank" rel="noopener">Coexistence onboarding</a></li>
+<li><strong>Twilio:</strong> <a href="https://www.twilio.com/docs/messaging/features/message-scheduling" target="_blank" rel="noopener">Message scheduling</a>; <a href="https://www.twilio.com/en-us/whatsapp/pricing" target="_blank" rel="noopener">WhatsApp pricing</a>; <a href="https://www.twilio.com/en-us/sms/pricing/ie" target="_blank" rel="noopener">SMS pricing, Ireland</a>; <a href="https://www.twilio.com/en-us/guidelines/ie/sms" target="_blank" rel="noopener">Ireland SMS guidelines</a></li>
+<li><strong>WhatsApp:</strong> <a href="https://whatsappbusiness.com/policy/" target="_blank" rel="noopener">Business Messaging Policy (23 Sep 2026)</a>; <a href="https://faq.whatsapp.com/5957850900902049/?locale=en_US" target="_blank" rel="noopener">FAQ on unofficial apps</a></li>
+<li><strong>European Commission:</strong> <a href="https://ec.europa.eu/commission/presscorner/api/files/document/print/en/ip_26_1276/IP_26_1276_EN.pdf" target="_blank" rel="noopener">Interim measures on WhatsApp AI access (IP/26/1276)</a></li>
+<li><strong>360dialog:</strong> <a href="https://360dialog.com/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Infobip:</strong> <a href="https://www.infobip.com/whatsapp-business/pricing" target="_blank" rel="noopener">WhatsApp pricing</a></li>
+<li><strong>Esendex Ireland:</strong> <a href="https://www.esendex.ie/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Amazon:</strong> <a href="https://aws.amazon.com/ses/pricing/" target="_blank" rel="noopener">SES pricing</a></li>
+<li><strong>WebKit:</strong> <a href="https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/" target="_blank" rel="noopener">Web push for iOS web apps</a></li>
+<li><strong>Apple:</strong> <a href="https://support.apple.com/en-ie/108048" target="_blank" rel="noopener">iPhone carrier features in Europe (3 Dec 2026)</a></li>
+<li><strong>ComReg:</strong> <a href="https://www.comreg.ie/industry/electronic-communications/nuisance-communications/sms-sender-id-registry/" target="_blank" rel="noopener">SMS Sender ID Registry</a>; <a href="https://www.comreg.ie/media/2026/02/SMS-Sender-ID-Registry-Rules-Of-Registration-Version-2.0-27-02-2026.pdf" target="_blank" rel="noopener">Rules of Registration v2.0</a>; <a href="https://www.comreg.ie/industry/electronic-communications/nuisance-communications/sms-sender-id-registry/sender-id-conformity-index/" target="_blank" rel="noopener">Sender ID conformity index</a></li>
+<li><strong>Irish Statute Book:</strong> <a href="https://www.irishstatutebook.ie/eli/2011/si/336/made/en/print" target="_blank" rel="noopener">S.I. 336/2011 (ePrivacy)</a></li>
+<li><strong>Law Reform Commission:</strong> <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/6/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.6 (service of notices)</a></li>
+</ul>
+<p><em>§7 Irish rules</em></p>
+<ul>
+<li><strong>RTB:</strong> <a href="https://rtb.ie/renting/types-of-tenancies/student-specific-accommodation/" target="_blank" rel="noopener">Student-specific accommodation</a>; <a href="https://rtb.ie/register-tenancies/register-a-tenancy/who-should-register/" target="_blank" rel="noopener">Who should register</a>; <a href="https://rtb.ie/wp-content/uploads/2026/08/Student-Renting-Handbook-WEB-English.pdf" target="_blank" rel="noopener">Student Renting Handbook (Aug 2026)</a>; <a href="https://rtb.ie/renting/rental-law-changes-from-1-march/" target="_blank" rel="noopener">Rental law changes from 1 March 2026</a>; <a href="https://rtb.ie/rtb-rent-register/" target="_blank" rel="noopener">Rent Register</a>; <a href="https://rtb.ie/wp-content/uploads/2026/03/Sample-Private-Residential-Tenancy-Agreement_Updated-March-2026.pdf" target="_blank" rel="noopener">Sample tenancy agreement (Mar 2026)</a>; <a href="https://rtb.ie/renting/rights-responsibilities/security-deposits/" target="_blank" rel="noopener">Security deposits</a>; <a href="https://rtb.ie/renting/tenants-right-to-stay-in-a-rented-property/" target="_blank" rel="noopener">Tenants' right to stay</a>; <a href="https://rtb.ie/renting/ending-a-tenancy/notice-of-termination-guide/" target="_blank" rel="noopener">Notice of termination guide</a>; <a href="https://rtb.ie/register-tenancies/register-a-tenancy/registration-fees/" target="_blank" rel="noopener">Registration fees</a>; <a href="https://rtb.ie/register-tenancies/register-a-tenancy/how-to-register/" target="_blank" rel="noopener">How to register</a>; <a href="https://rtb.ie/about/news/important-changes-to-rental-law-from-14-september-2026/" target="_blank" rel="noopener">Changes from 14 September 2026</a></li>
+<li><strong>Law Reform Commission:</strong> <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19B/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.19B (deposits, advance rent)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/19/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.19 (rent)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/20/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.20 (rent reviews)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/12/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.12 (landlord obligations)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/35B/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.35B (tenancy of minimum duration)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/4/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.4 (definitions)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/62/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.62 (notice of termination)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/67/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.67 (arrears)</a>; <a href="https://revisedacts.lawreform.ie/eli/2004/act/27/section/66/revised/en/html" target="_blank" rel="noopener">RTA 2004 s.66 (notice periods)</a>; <a href="https://revisedacts.lawreform.ie/eli/2022/act/37/section/97/revised/en/html" target="_blank" rel="noopener">Consumer Rights Act 2022 s.97</a>; <a href="https://revisedacts.lawreform.ie/eli/2000/act/27/section/10/revised/en/html" target="_blank" rel="noopener">Electronic Commerce Act 2000 s.10</a>; <a href="https://revisedacts.lawreform.ie/eli/1999/act/23/section/14/revised/en/html" target="_blank" rel="noopener">Electricity Regulation Act 1999 s.14</a>; <a href="https://revisedacts.lawreform.ie/eli/2000/act/8/section/6/revised/en/html" target="_blank" rel="noopener">Equal Status Act 2000 s.6</a></li>
+<li><strong>Oireachtas:</strong> <a href="https://data.oireachtas.ie/ie/oireachtas/act/2026/3/eng/enacted/a0326.pdf" target="_blank" rel="noopener">Residential Tenancies (Misc. Provisions) Act 2026</a>; <a href="https://api.oireachtas.ie/v1/legislation?bill_year=2026&amp;bill_no=98" target="_blank" rel="noopener">Finance (No. 2) Bill 2026 status</a>; <a href="https://data.oireachtas.ie/ie/oireachtas/act/2026/40/eng/enacted/a4026.pdf" target="_blank" rel="noopener">Short-Term Letting and Tourism Act 2026</a></li>
+<li><strong>Revenue:</strong> <a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rent-credit/used-by-child.aspx" target="_blank" rel="noopener">Rent Tax Credit for a student child</a>; <a href="https://www.revenue.ie/en/personal-tax-credits-reliefs-and-exemptions/land-and-property/rprir/clawback.aspx" target="_blank" rel="noopener">RPRIR clawback</a>; <a href="https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-45/45-01-04a.pdf" target="_blank" rel="noopener">Non-resident landlord withholding tax manual</a>; <a href="https://www.revenue.ie/en/property/stamp-duty/leases/residential-houses-and-apartments.aspx" target="_blank" rel="noopener">Stamp duty on residential leases</a></li>
+<li><strong>Data Protection Commission:</strong> <a href="https://www.dataprotection.ie/en/dpc-guidance/requesting-personal-data-prospective-tenants" target="_blank" rel="noopener">Requesting personal data from prospective tenants</a></li>
+<li><strong>Irish Statute Book:</strong> <a href="https://www.irishstatutebook.ie/eli/1860/act/154/section/4/enacted/en/html" target="_blank" rel="noopener">Deasy's Act 1860 s.4</a></li>
+<li><strong>Fáilte Ireland:</strong> <a href="https://www.failteireland.ie/en/press-releases/short-term-letting-register" target="_blank" rel="noopener">Short-term letting register (2 Dec 2026)</a></li>
+<li><strong>TV Licence:</strong> <a href="https://www.tvlicence.ie/home/general-faqs.html" target="_blank" rel="noopener">General FAQs</a></li>
+<li><strong>MyWaste:</strong> <a href="https://mywaste.ie/dispose-waste/at-home/household-waste-byelaws/" target="_blank" rel="noopener">Household waste bye-laws</a></li>
+</ul>
+<p><em>§8 Supporting building blocks</em></p>
+<ul>
+<li><strong>BoldSign:</strong> <a href="https://boldsign.com/esignature-api-pricing/" target="_blank" rel="noopener">API pricing</a></li>
+<li><strong>DocuSeal:</strong> <a href="https://www.docuseal.com/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>PSRA:</strong> <a href="https://www.psr.ie/wp-content/uploads/2022/10/Use-of-Electronic-Signatures-1022.pdf" target="_blank" rel="noopener">Use of electronic signatures (Oct 2022)</a></li>
+<li><strong>DocuSign:</strong> <a href="https://ecom.docusign.com/plans-and-pricing/developer" target="_blank" rel="noopener">Developer plans</a></li>
+<li><strong>Dropbox Sign:</strong> <a href="https://sign.dropbox.com/products/dropbox-sign-api/pricing" target="_blank" rel="noopener">API pricing</a></li>
+<li><strong>Stripe:</strong> <a href="https://stripe.com/ie/identity" target="_blank" rel="noopener">Identity, Ireland</a></li>
+<li><strong>Central Credit Register:</strong> <a href="https://www.centralcreditregister.ie/borrower-area/help-and-faq/" target="_blank" rel="noopener">Help and FAQ</a></li>
+<li><strong>Housing Hand:</strong> <a href="https://housinghand.com/help-and-advice/how-much-does-the-irish-guarantor-service-cost-" target="_blank" rel="noopener">Irish guarantor service cost</a></li>
+<li><strong>InventoryBase:</strong> <a href="https://www.inventorybase.co.uk/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Property Inspect:</strong> <a href="https://www.propertyinspect.com/pricing/" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>RTB:</strong> <a href="https://rtb.ie/disputes/guide-to-evidence/" target="_blank" rel="noopener">Guide to evidence</a></li>
+<li><strong>Fixflo:</strong> <a href="https://www.fixflo.com/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Splitwise:</strong> <a href="https://dev.splitwise.com/" target="_blank" rel="noopener">API terms</a></li>
+<li><strong>University of Limerick:</strong> <a href="https://www.ul.ie/accommodation/private-accommodation" target="_blank" rel="noopener">Private accommodation</a></li>
+<li><strong>CRU:</strong> <a href="https://www.cru.ie/publications/27207/" target="_blank" rel="noopener">Electricity and Gas Suppliers' Handbook</a></li>
+<li><strong>PrepayPower:</strong> <a href="https://www.prepaypower.ie/support/property-professional-support/vacant-property" target="_blank" rel="noopener">Vacant property process</a>; <a href="https://www.prepaypower.ie/why-switch/pricing" target="_blank" rel="noopener">Pricing</a></li>
+<li><strong>Pinergy:</strong> <a href="https://pinergy.ie/home-electricity/pay-as-you-go/" target="_blank" rel="noopener">Pay as you go</a></li>
+<li><strong>Electric Ireland:</strong> <a href="https://www.electricireland.ie/residential/electricity-and-gas/smart-prepay" target="_blank" rel="noopener">Smart prepay</a></li>
+<li><strong>ESB Networks:</strong> <a href="https://www.esbnetworks.ie/services/manage-my-meter/view-my-smart-meter-usage" target="_blank" rel="noopener">View smart meter usage</a></li>
+<li><strong>Revenue:</strong> <a href="https://www.revenue.ie/en/starting-a-business/starting-a-business/keeping-records.aspx" target="_blank" rel="noopener">Keeping records</a></li>
+</ul>
+</article></main>
+<footer class="band foot"><div class="wrap"><p>Prepared 5 December 2026 from eleven research notes, each independently fact-checked; prices and rules change quickly, so check before relying on them. Not legal, tax or financial advice.</p></div></footer>
+<script>
+{
+  const label = () => {
+    for (const t of document.querySelectorAll('table.stack')) {
+      const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      for (const tr of t.querySelectorAll('tbody tr')) {
+        [...tr.children].forEach((td, i) => { if (!td.dataset.l) td.dataset.l = heads[i] || ''; });
+      }
+    }
+  };
+  label();
+}
+</script>
+</body>
+</html>

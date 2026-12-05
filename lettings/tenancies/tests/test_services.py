@@ -413,3 +413,29 @@ class RemoveMemberSafetyTests(TestCase):
         with self.assertRaisesMessage(services.TenancyError, "charges linked to this tenancy"):
             services.remove_member(member)
         self.assertTrue(TenancyMember.objects.filter(pk=member.pk).exists())
+
+
+class IrishRuleWarningTests(TestCase):
+    def test_semester_instalments_warn(self):
+        from datetime import date
+        from decimal import Decimal
+        from core.testing import make_landlord, make_tenancy
+        from ledger.services import add_charge
+        from tenancies.models import Tenancy
+        from tenancies.services import compliance_warnings
+
+        _, org = make_landlord(email="rules@example.com")
+        tenancy = make_tenancy(org, tenants=1, rent=Decimal("700"), frequency=Tenancy.Frequency.CUSTOM)
+        member = tenancy.members.get()
+        add_charge(member, kind="rent", description="Semester 1", amount=Decimal("2800"), due_date=date(2026, 9, 1))
+        add_charge(member, kind="rent", description="Semester 2", amount=Decimal("3500"), due_date=date(2027, 1, 15))
+        self.assertTrue(any("s.19B" in w for w in compliance_warnings(tenancy)))
+
+    def test_monthly_tenancy_has_no_instalment_warning(self):
+        from decimal import Decimal
+        from core.testing import make_landlord, make_tenancy
+        from tenancies.services import compliance_warnings
+
+        _, org = make_landlord(email="rules2@example.com")
+        tenancy = make_tenancy(org, tenants=2, rent=Decimal("1000"))
+        self.assertFalse(any("s.19B" in w for w in compliance_warnings(tenancy)))

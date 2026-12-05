@@ -129,13 +129,13 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 .venv/bin/python manage.py runserver</pre>
 <p>Landlord: <code>landlord@example.com</code> · Tenant: <code>aoife@example.com</code> · password for both: <code>lettings-demo-2026</code></p>
 </div>
-<p class="note">Built with Django 6.1. 685 automated tests pass. Rates and rules as researched on 5 December 2026; not legal advice.</p>
+<p class="note">Built with Django 6.1. 687 automated tests pass. Rates and rules as researched on 5 December 2026; not legal advice.</p>
 </div></main>
 <script>
 {
 const AREAS = [
  ["Getting started", [["Landlord sign-up and email login","b"],["Business details with IBAN check","b"],["Team roles: owner, manager, read-only","b"],["Demo data for three houses","b"]]],
- ["Houses and leases", [["Houses and rooms","b"],["Joint or room-by-room leases","b"],["Academic-year dates, rent split per tenant","b"],["Replace a housemate mid-year, pro rata","b"],["Tenants, guarantors, emergency contacts","b"],["Portal invites by email or WhatsApp link","b"],["Deposit-cap and RTB-number warnings","b"],["6-month clock and rent-setting notice","d"]]],
+ ["Houses and leases", [["Houses and rooms","b"],["Joint or room-by-room leases","b"],["Academic-year dates, rent split per tenant","b"],["Replace a housemate mid-year, pro rata","b"],["Tenants, guarantors, emergency contacts","b"],["Portal invites by email or WhatsApp link","b"],["Deposit-cap and RTB-number warnings","b"],["Monthly-billing, rent-setting-notice and 6-month warnings","b"],["Rent-setting notice generator and notice tracking","d"]]],
  ["Rent", [["Monthly or weekly schedules","b"],["Personal payment reference per tenant","b"],["Who has and hasn't paid; arrears","b"],["One payment for the whole house","b"],["Waivers and instalments","b"],["PDF receipts","b"],["Rent Tax Credit statements","b"],["Landlord dashboard","b"],["Collect rent by direct debit or pay-by-bank","d"],["Semester billing","x"],["Fees to tenants for paying rent","x"],["Holding rent or deposits in the app","x"]]],
  ["Bank of Ireland", [["365 Online and Business On Line statement upload","b"],["Automatic matching to tenants","b"],["Review queue, learned payers, undo","b"],["Payment-received message","b"],["Live bank feed via a licensed provider","p"],["Own open-banking licence","x"]]],
  ["Messaging", [["WhatsApp (official Cloud API)","p"],["Email","b"],["SMS via Twilio","p"],["Tenant, house, everyone or arrears","b"],["Scheduled sends and quiet hours","b"],["Rent reminders and weekly rules","b"],["STOP, I've paid, Report a problem","b"],["Opt-in records","b"],["Landlord's own WhatsApp number","d"],["Posting into WhatsApp groups","x"],["WhatsApp Web automation","x"]]],
@@ -152,7 +152,7 @@ const CONNECT = [
 ];
 const LATER = [
  ["Collecting rent in the app (direct debit, pay-by-bank, a bank account per tenant)","Statement matching already answers \"has it landed?\" without fees or a payments partner. If the app ever touched the money it would need a payment-institution licence, so this must go through Stripe Connect or similar with the landlord as the merchant.","If landlords want certainty on day one or fewer manual transfers. Stripe direct debit is about €0.35 per payment."],
- ["6-month clock, rent-setting notice and termination-notice tracking","New rules since 1 March 2026 (rent-setting notice with 3 RTB comparables for every new tenancy; RTB copy of a termination notice within 7 days). Worth getting the legal detail checked first.","Next build: high value, as missing them can mean RTB fines."],
+ ["Rent-setting notice generator and termination-notice tracking","The app already warns about the 6-month point and the rent-setting notice (3 RTB comparables for every new tenancy). Generating the notices and tracking the RTB copy deadline (7 days for terminations) is worth a legal check first.","Next build: high value, as missing them can mean RTB fines."],
  ["Landlord's own WhatsApp number","Needs Meta Tech Provider approval (app review and business verification) and each landlord to set up a Meta account and card.","When landlords ask for messages to come from their own number."],
  ["Check-in and check-out inventories","Photos already attach to repairs and meter readings; a full room-by-room inventory is a bigger feature.","Before the first end-of-year deposit returns, as deposit disputes are 19% of RTB cases."],
  ["Referencing, ID checks, guarantor services","Landlords of student houses rely mostly on parents as guarantors; ID-check providers charge per check.","If landlords ask; Housing Hand offers Irish guarantors from €43 a month."],
@@ -172,7 +172,6 @@ const OUT = [
  ["Automatic RTB filing","The RTB has no API. The app keeps the RTB number and prepares the details; landlords file on the RTB portal."],
 ];
 const GAPS = [
- "Custom instalment plans can be set up but don't yet warn that private houses must bill monthly.",
  "Whole-house automatic splits only work on joint leases; on room leases each payment is assigned by hand.",
  "One WhatsApp number serves every landlord, so replies are matched to the right landlord by best guess.",
  "E-signing is a simple electronic signature: the emailed link is the identity check, and links don't expire.",
@@ -188,7 +187,7 @@ document.getElementById("board").innerHTML = AREAS.map(([area, items]) =>
 const all = AREAS.flatMap(a => a[1]);
 const count = k => all.filter(i => i[1] === k).length;
 document.getElementById("figs").innerHTML = [["b","features built and tested"],["p","ready to connect"],["d","considered, later"],["x","left out on purpose"]]
-  .map(([k,t]) => `<div class="fig"><b>${count(k)}</b><span>${t}</span></div>`).join("") + `<div class="fig"><b>685</b><span>automated tests passing</span></div>`;
+  .map(([k,t]) => `<div class="fig"><b>${count(k)}</b><span>${t}</span></div>`).join("") + `<div class="fig"><b>687</b><span>automated tests passing</span></div>`;
 const rows = (id, data, heads) => document.getElementById(id).innerHTML = data.map(r =>
   `<tr>${r.map((c,i) => `<td data-l="${heads[i]}">${esc(c)}</td>`).join("")}</tr>`).join("");
 rows("connect-rows", CONNECT, ["Feature","What's built","To switch on"]);
