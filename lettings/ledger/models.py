@@ -34,6 +34,12 @@ class Charge(models.Model):
     due_date = models.DateField()
     amount = models.DecimalField(**MONEY)
     is_waived = models.BooleanField(default=False)
+    # Why and by whom a charge was waived (see ledger.services.waive_charge).
+    waived_reason = models.CharField(max_length=255, blank=True)
+    waived_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    waived_at = models.DateTimeField(null=True, blank=True)
     # Optional pointer to what created the charge, e.g. ("utilities.utilitybill", "42").
     source_type = models.CharField(max_length=60, blank=True)
     source_id = models.CharField(max_length=40, blank=True)
@@ -123,11 +129,18 @@ class Payment(models.Model):
 
     @property
     def allocated_amount(self) -> Decimal:
+        # Always queried fresh: allocation code relies on it. For lists, use
+        # ledger.services.with_allocated(), which annotates allocated_total/unallocated_total.
         return self.allocations.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     @property
     def unallocated_amount(self) -> Decimal:
         return self.amount - self.allocated_amount
+
+    @property
+    def receipt_number(self) -> str:
+        """Stable, unique number printed on the receipt for this payment."""
+        return f"{self.pk:06d}" if self.pk else ""
 
 
 class Allocation(models.Model):
