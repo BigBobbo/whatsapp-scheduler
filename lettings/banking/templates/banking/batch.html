@@ -1,0 +1,58 @@
+{% extends "landlord/base.html" %}
+{% block head %}{% include "banking/_styles.html" %}{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'banking:home' %}">Bank</a> / Upload results</nav>{% endblock %}
+{% block page_title %}Upload results{% endblock %}
+{% block page_actions %}
+  {% if open_count %}<a class="btn primary" href="{% url 'banking:review' %}">Review {{ open_count }} credit{{ open_count|pluralize }}</a>{% endif %}
+  <a class="btn" href="{% url 'banking:import' %}?account={{ batch.account_id }}">Upload another</a>
+{% endblock %}
+{% block content %}
+<p class="muted">
+  {{ batch.filename|default:batch.get_source_display }} · {{ batch.account.name }} · {{ batch.format_label }}
+  {% if batch.first_date %} · {{ batch.first_date|date:"j M" }} to {{ batch.last_date|date:"j M Y" }}{% endif %}
+  · uploaded {{ batch.uploaded_at|date:"j M Y, H:i" }}{% if batch.uploaded_by %} by {{ batch.uploaded_by.get_full_name|default:batch.uploaded_by.email }}{% endif %}
+</p>
+
+<section aria-labelledby="file-heading">
+  <h2 id="file-heading" class="sr-only">What was in the file</h2>
+  <div class="grid grid-4">
+    <div class="card stat"><div class="label">New credits</div><div class="value">{{ batch.rows_new }}</div><div class="sub">of {{ batch.rows_total }} row{{ batch.rows_total|pluralize }} read</div></div>
+    <div class="card stat"><div class="label">Already imported</div><div class="value">{{ batch.rows_duplicate }}</div><div class="sub">skipped, no double counting</div></div>
+    <div class="card stat"><div class="label">Payments out</div><div class="value">{{ batch.rows_skipped_debits }}</div><div class="sub">counted, not stored</div></div>
+    <div class="card stat"><div class="label">Rows skipped</div><div class="value">{{ batch.rows_invalid }}</div><div class="sub">no date or amount (e.g. totals)</div></div>
+  </div>
+</section>
+
+<section aria-labelledby="outcome-heading" class="mt-3">
+  <h2 id="outcome-heading">What happened to the new credits</h2>
+  <div class="grid grid-3">
+    <div class="card stat ok"><div class="label">Matched to a tenant</div><div class="value">{{ counts.matched|default:0 }}</div><div class="sub">recorded in the rent ledger</div></div>
+    <div class="card stat"><div class="label">Suggested</div><div class="value">{{ counts.suggested|default:0 }}</div><div class="sub">{% if counts.suggested %}<a href="{% url 'banking:review' %}">check the suggestions</a>{% else %}nothing to check{% endif %}</div></div>
+    <div class="card stat{% if counts.unmatched %} bad{% endif %}"><div class="label">Unmatched</div><div class="value">{{ counts.unmatched|default:0 }}</div><div class="sub">{% if counts.unmatched %}<a href="{% url 'banking:review' %}#unmatched-heading">tell us who paid</a>{% else %}none{% endif %}</div></div>
+  </div>
+</section>
+
+<section class="card flush mt-3" aria-labelledby="credits-heading">
+  <div class="card-head"><h2 id="credits-heading">New credits</h2></div>
+  {% if transactions %}
+    <div class="table-wrap">
+      <table class="table responsive">
+        <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Tenant</th></tr></thead>
+        <tbody>
+          {% for txn in transactions %}
+            <tr>
+              <td data-label="Date" class="nowrap">{{ txn.booking_date|date:"j M Y" }}</td>
+              <td data-label="Description"><a class="row-link narrative" href="{% url 'banking:transaction' txn.pk %}">{{ txn.narrative }}</a></td>
+              <td data-label="Amount" class="num">{{ txn.amount|eur }}</td>
+              <td data-label="Status">{% badge txn.status %}</td>
+              <td data-label="Tenant">{% if txn.matched_member %}{{ txn.matched_member.tenant.full_name }}{% if txn.split_house %} <span class="muted small">(whole house)</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><p>No new credits in this file. Everything in it was already imported, or it only had payments going out.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

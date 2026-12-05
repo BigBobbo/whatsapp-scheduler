@@ -1,0 +1,123 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  form > .card + .card, form > section + section { margin-top: 16px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  fieldset legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
+  .member-row { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 12px; }
+  .member-row legend { padding: 0 6px; margin-left: -6px; }
+  .newcomer { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; }
+  [id$="kind"] > div, [id$="split"] > div { margin-bottom: 6px; }
+  [id$="kind"] label, [id$="split"] label { font-weight: 500; display: flex; gap: 8px; align-items: flex-start; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'tenancies:list' %}">Tenancies</a> › New</nav>{% endblock %}
+{% block page_title %}New tenancy{% endblock %}
+{% block content %}
+{% if not has_properties %}
+  <div class="card empty">
+    <h3>Add a property first</h3>
+    <p>A tenancy is for one of your houses. Add the house and its rooms, then come back here.</p>
+    <a class="btn primary" href="{% url 'properties:create' %}">Add a property</a>
+  </div>
+{% else %}
+<form method="post" novalidate id="tenancy-form" class="form" style="max-width: 920px">
+  {% csrf_token %}
+  {% include "tenancies/_form_errors.html" with has_errors=setup.has_errors errors=setup.errors %}
+
+  <section class="card" aria-labelledby="agreement-heading">
+    <h2 id="agreement-heading">The agreement</h2>
+    <div class="form-grid">
+      <div class="field full">{{ form.property.as_field_group }}</div>
+      <div class="field full">{{ form.kind.as_field_group }}</div>
+      <div class="field">{{ form.start_date.as_field_group }}</div>
+      <div class="field">{{ form.end_date.as_field_group }}</div>
+      <p class="helptext full mb-0">
+        Filled in for the {{ year_label }} academic year (1 September to 31 May).
+        <a href="?{% if prop %}property={{ prop.pk }}&amp;{% endif %}year={{ other_year }}">Use {{ other_year_label }} instead</a>.
+      </p>
+      <div class="field">{{ form.rent_frequency.as_field_group }}</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="money-heading">
+    <h2 id="money-heading">Rent and deposit</h2>
+    <div class="form-grid">
+      <div class="field">{{ form.rent_amount.as_field_group }}</div>
+      <div class="field" data-joint-only>{{ form.rent_split.as_field_group }}</div>
+      <div class="field">{{ form.deposit_amount.as_field_group }}</div>
+      <div class="field" data-joint-only>{{ form.deposit_split.as_field_group }}</div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="tenants-heading">
+    <h2 id="tenants-heading">Tenants</h2>
+    <p class="muted">Choose someone you've added before, or type a new tenant's name to add them. Rows you leave blank are skipped.
+      <span data-joint-only>The first tenant is the lead tenant unless you tick someone else.</span></p>
+    {{ members.management_form }}
+    <div id="members-rows">
+      {% for row in members %}{% include "tenancies/_member_row.html" with number=forloop.counter %}{% endfor %}
+    </div>
+    <template id="members-empty">{% include "tenancies/_member_row.html" with row=members.empty_form number=None %}</template>
+    <button type="button" class="btn" data-formset-add="members" data-js-only hidden>Add another tenant</button>
+  </section>
+
+  <section class="card" aria-labelledby="notes-heading">
+    <h2 id="notes-heading" class="sr-only">Notes</h2>
+    <div class="field">{{ form.notes.as_field_group }}</div>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Save as draft</button>
+    <a class="btn" href="{% if prop %}{% url 'properties:detail' prop.pk %}{% else %}{% url 'tenancies:list' %}{% endif %}">Cancel</a>
+  </div>
+  <p class="helptext">Nothing is charged until you activate the tenancy.</p>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% include "properties/_formset_script.html" %}
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("tenancy-form");
+  if (!form) { return; }
+  function checked(name) {
+    var input = form.querySelector("input[name='" + name + "']:checked");
+    return input ? input.value : "";
+  }
+  function show(el, visible) { el.hidden = !visible; }
+  function refresh() {
+    var joint = checked("kind") !== "individual";
+    var customRent = !joint || checked("rent_split") === "custom";
+    var customDeposit = !joint || checked("deposit_split") === "custom";
+    var propertyId = form.querySelector("select[name='property']").value;
+    form.querySelectorAll("[data-joint-only]").forEach(function (el) { show(el, joint); });
+    form.querySelectorAll("[data-share='rent']").forEach(function (el) { show(el, customRent); });
+    form.querySelectorAll("[data-share='deposit']").forEach(function (el) { show(el, customDeposit); });
+    form.querySelectorAll("[data-member-row]").forEach(function (row) {
+      var tenant = row.querySelector("select[name$='-tenant']");
+      var newcomer = row.querySelector("[data-newcomer]");
+      if (tenant && newcomer) { show(newcomer, !tenant.value); }
+      var room = row.querySelector("select[name$='-room']");
+      if (!room) { return; }
+      room.querySelectorAll("option[data-property]").forEach(function (option) {
+        var match = !propertyId || option.getAttribute("data-property") === propertyId;
+        option.hidden = !match;
+        option.disabled = !match;
+        if (!match && option.selected) { room.value = ""; }
+      });
+      var rent = row.querySelector("input[name$='-rent_share']");
+      var selected = room.options[room.selectedIndex];
+      if (rent) {
+        var fallback = selected && selected.getAttribute("data-rent");
+        rent.placeholder = (!joint && fallback) ? "Room default: " + fallback : "";
+      }
+    });
+  }
+  form.addEventListener("change", refresh);
+  form.addEventListener("formset:added", refresh);
+  refresh();
+})();
+</script>
+{% endblock %}
