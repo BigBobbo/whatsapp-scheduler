@@ -83,6 +83,7 @@ def seed(organisation, now=None):
             continue
         message = services.queue_message(
             organisation, recipient.tenant, member=recipient.member, template=templates["rent_due_soon"],
+            channel="whatsapp",
             extra={"amount_due": format_eur(charge.amount), "due_date": services.format_date(charge.due_date)},
             scheduled_for=sent_at, status=Status.SCHEDULED, dedupe_key=key, now=sent_at,
         )

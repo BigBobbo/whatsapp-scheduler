@@ -44,6 +44,7 @@ MIN_FUZZY_LENGTH = 6
 MIN_PARTIAL_LENGTH = 5
 MAX_SUGGESTIONS = 5
 NAME_STATUSES = (Tenancy.Status.ACTIVE, Tenancy.Status.ENDED, Tenancy.Status.AWAITING_SIGNATURE)
+TITLES = {"MR", "MRS", "MS", "MISS", "DR", "PROF", "FR", "SR"}
 
 
 @dataclass
@@ -232,10 +233,17 @@ class MatchContext:
 
     def allocation_for(self, member, amount, on) -> str | None:
         """"house" if the amount is exactly the whole house's rent, "member" if it is plausible for
-        the tenant alone (open charges due within a month plus one rent period), else None."""
-        if amount in self.house_totals(member, on) and amount != self.outstanding_due(member, on):
-            return "house"
-        if amount <= self.outstanding_due(member, on + DUE_LOOKAHEAD) + money(member.rent_share):
+        the tenant alone (open charges due within a month plus one rent period), else None.
+
+        An amount that is both the house's rent and exactly what the tenant owes now, or what they
+        owe soon including their deposit (deposit + first month before term), is their own."""
+        soon = on + DUE_LOOKAHEAD
+        own_soon = self.outstanding_due(member, soon)
+        if amount in self.house_totals(member, on):
+            deposit_due = any(c.kind == Charge.Kind.DEPOSIT and c.due_date <= soon for c in self.open_charges(member))
+            if amount != self.outstanding_due(member, on) and not (deposit_due and amount == own_soon):
+                return "house"
+        if amount <= own_soon + money(member.rent_share):
             return "member"
         return None
 
@@ -325,11 +333,11 @@ class MatchContext:
         if surname and first_name:
             return 80, f"the name matches {tenant.full_name}"
         for guarantor in self.guarantors.get(tenant.pk, []):
-            words = [w for w in fold(guarantor).split() if len(w) >= 2]
+            words = [w for w in fold(guarantor).split() if len(w) >= 2 and w not in TITLES]
             if len(words) < 2:
                 continue
-            g_last = [t for t in name_tokens(" ".join(words[1:])) if len(t) >= 3]
-            if not found(g_last):
+            g_last = [words[-1]] + ([words[-2] + words[-1]] if len(words) > 2 else [])
+            if not found([t for t in g_last if len(t) >= 3]):
                 continue
             if found([words[0]]):
                 return 78, f"the name matches {tenant.first_name}'s guarantor, {guarantor}"

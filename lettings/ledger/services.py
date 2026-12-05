@@ -686,14 +686,15 @@ def house_rent_plan(tenancy: Tenancy, month: date, amount) -> list[tuple[Charge,
         shares = outstanding
     else:
         shares = split_by_weights(amount, outstanding)
-    return [(charge, share) for charge, share in zip(charges, shares) if share > 0]
+    return [(charge, share) for charge, share in zip(charges, shares, strict=True) if share > 0]
 
 
 @transaction.atomic
 def allocate_to_house(payment: Payment, month: date) -> list[Allocation]:
     """Use a payment's unallocated money for the whole house's rent in ``month`` (joint
     tenancies). Anything left over goes to the payer's own open charges, oldest first."""
-    payment = Payment.objects.select_for_update().select_related("member__tenancy", "tenancy").get(pk=payment.pk)
+    # Lock just the payment row (PostgreSQL can't lock the nullable side of an outer join).
+    payment = Payment.objects.select_for_update().get(pk=payment.pk)
     tenancy = payment_tenancy(payment)
     if tenancy is None:
         raise ValueError("This payment isn't linked to a tenancy.")
@@ -859,7 +860,8 @@ def plan_instalments(tenancy: Tenancy, rows, *, mode: str) -> list[InstalmentLin
     if len(set(dates)) != len(dates):
         raise ValueError("Each instalment needs a different due date.")
     if dates[-1] > tenancy.end_date:
-        raise ValueError(f"Instalments must fall due by the end of the tenancy ({date_format(tenancy.end_date, 'j F Y')}).")
+        end = date_format(tenancy.end_date, "j F Y")
+        raise ValueError(f"Instalments must fall due by the end of the tenancy ({end}).")
     values = [value for _, value in rows]
     if any(value <= 0 for value in values):
         raise ValueError("Each instalment must be more than zero.")
@@ -914,7 +916,7 @@ def plan_instalments(tenancy: Tenancy, rows, *, mode: str) -> list[InstalmentLin
 def create_instalments(tenancy: Tenancy, rows, *, mode: str) -> list[Charge]:
     """Validate (see ``plan_instalments``) and add the instalments as rent charges."""
     # Lock the tenancy so a double-submitted form can't schedule the rent twice.
-    Tenancy.objects.select_for_update().filter(pk=tenancy.pk).first()
+    list(Tenancy.objects.select_for_update().filter(pk=tenancy.pk).order_by().values_list("pk", flat=True))
     lines = plan_instalments(tenancy, rows, mode=mode)
     charges = []
     for line in lines:

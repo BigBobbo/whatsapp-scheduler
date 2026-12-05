@@ -121,6 +121,9 @@ class TemplateForm(forms.ModelForm):
             "is_active",
         ]
         labels = {"body": "Message", "is_active": "Available to use"}
+        help_texts = {
+            "is_active": "Show it when writing messages and setting up reminders. Reminders already using it keep working.",
+        }
         widgets = {"body": forms.Textarea(attrs={"rows": 8})}
 
     def __init__(self, *args, **kwargs):
@@ -187,6 +190,16 @@ class TemplateForm(forms.ModelForm):
                 )
         if data.get("whatsapp_buttons") and not data.get("whatsapp_template_name"):
             self.add_error("whatsapp_buttons", "Buttons only work with an approved WhatsApp template.")
+        if (
+            data.get("category") == MessageTemplate.Category.MARKETING
+            and self.instance.pk
+            and self.instance.rules.exists()
+        ):
+            self.add_error(
+                "category",
+                "Automatic reminders use this template, and they can only send service messages. "
+                "Make a separate template for marketing.",
+            )
         return data
 
 

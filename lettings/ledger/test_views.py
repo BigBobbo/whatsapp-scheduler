@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -188,6 +189,14 @@ class PaymentFormTests(RentPagesTestCase):
         self.assertTrue(response.context["form"].errors["member"])
         self.assertEqual(Payment.objects.filter(member=self.other_member).count(), 1)
 
+    def test_month_is_only_checked_for_whole_house_payments(self):
+        response = self.client.post(reverse("ledger:payment_create"), self.form_data(house_month="1999-01"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Payment.objects.filter(member=self.b).exists())
+        response = self.client.post(reverse("ledger:payment_create"),
+                                    self.form_data(member=self.a.pk, whole_house="on", house_month="nonsense"))
+        self.assertTrue(response.context["form"].errors["house_month"])
+
     def test_future_date_is_refused(self):
         tomorrow = (today() + timedelta(days=1)).isoformat()
         response = self.client.post(reverse("ledger:payment_create"), self.form_data(received_on=tomorrow))
@@ -267,6 +276,15 @@ class PaymentPagesTests(RentPagesTestCase):
                          {"action": "manual", f"amount_{foreign.pk}": "10"})
         self.assertFalse(Allocation.objects.filter(charge=foreign, payment=self.payment).exists())
         self.assertFalse(self.payment.allocations.exists())
+
+    def test_linked_payment_cannot_be_deleted(self):
+        with mock.patch("ledger.services.payment_links", return_value=["bank transaction"]):
+            page = self.client.get(reverse("ledger:payment_delete", args=[self.payment.pk]))
+            self.assertContains(page, "linked to a bank transaction")
+            response = self.client.post(reverse("ledger:payment_delete", args=[self.payment.pk]))
+        self.assertRedirects(response, reverse("ledger:payment_detail", args=[self.payment.pk]))
+        self.assertTrue(Payment.objects.filter(pk=self.payment.pk).exists())
+        self.assertTrue(self.payment.allocations.exists())
 
     def test_delete_payment(self):
         url = reverse("ledger:payment_delete", args=[self.payment.pk])

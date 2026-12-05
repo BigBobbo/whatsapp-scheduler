@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Set up your tenant portal · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>Set up your tenant portal</h1>
+    {% include "core/_messages.html" %}
+    {% include "tenancies/_invite_intro.html" %}
+    <form method="post" class="form" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="field">
+        <label for="invite-email">Your login email</label>
+        <input type="email" id="invite-email" value="{{ invitation.email }}" readonly aria-describedby="invite-email-help" autocomplete="username">
+        <span class="helptext" id="invite-email-help">If this isn't right, ask {{ organisation.name }} to update it and send a new link.</span>
+      </div>
+      <div class="field mt-2">{{ form.password1.as_field_group }}</div>
+      <div class="field mt-2">{{ form.password2.as_field_group }}</div>
+      <div class="form-actions"><button class="btn primary block" type="submit">Create my login</button></div>
+    </form>
+    <p class="small muted mt-2">Already have a login with this email? <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> instead.</p>
+  </div>
+</div>
+{% endblock %}

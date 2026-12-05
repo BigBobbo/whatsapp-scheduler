@@ -11,6 +11,7 @@ import secrets
 
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.validators import FileExtensionValidator
+from django.forms import ClearableFileInput
 from django.http import FileResponse, Http404
 from django.utils.text import get_valid_filename
 
@@ -59,7 +60,9 @@ def validate_document_content(value):
         upload.seek(0)
         if ext == "pdf":
             if not upload.read(5).startswith(b"%PDF-"):
-                raise ValidationError("This file doesn't look like a PDF. Upload the PDF from your supplier or a photo.")
+                raise ValidationError(
+                    "This file doesn't look like a PDF. Upload the PDF from your supplier or a photo."
+                )
             return
         from PIL import Image
 
@@ -108,3 +111,20 @@ def serve_file(field_file, *, attachment: bool = False) -> FileResponse:
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+class ProtectedFileInput(ClearableFileInput):
+    """``ClearableFileInput`` that never links to the raw media URL: uploads are only ever served
+    through access-checked views, so pass that view's URL as ``download_url``."""
+
+    template_name = "utilities/widgets/protected_file_input.html"
+
+    def __init__(self, attrs=None, download_url=""):
+        super().__init__(attrs)
+        self.download_url = download_url
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["widget"]["download_url"] = self.download_url
+        context["widget"]["display_name"] = display_name(value) if self.is_initial(value) else ""
+        return context

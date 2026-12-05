@@ -77,7 +77,7 @@ def home(request):
         year_label = f"{year}/{str(int(year) + 1)[-2:]}"
 
     year_rows = services.bill_rows(org, start=start, end=end, property=prop)
-    rows = [r for r in year_rows if _matches_status(r.bill, status)]
+    rows = services.bill_rows(org, start=start, end=end, property=prop, status=status) if status else year_rows
     groups = [(p, list(items)) for p, items in groupby(rows, key=lambda r: r.bill.property)]
     live = [r for r in year_rows if r.bill.status != Status.CANCELLED]
     to_recharge = [r for r in live if r.bill.status == Status.DRAFT and r.bill.split_method != Method.LANDLORD_PAYS]
@@ -100,16 +100,6 @@ def home(request):
         "can_edit": can_edit(request),
     }
     return render(request, "utilities/home.html", context)
-
-
-def _matches_status(bill, status):
-    if not status:
-        return True
-    if status == "landlord_pays":
-        return bill.split_method == Method.LANDLORD_PAYS and bill.status != Status.CANCELLED
-    if status == Status.DRAFT:
-        return bill.status == Status.DRAFT and bill.split_method != Method.LANDLORD_PAYS
-    return bill.status == status
 
 
 # --- Bills ------------------------------------------------------------------------------------
@@ -150,7 +140,9 @@ def bill_edit(request, pk):
         messages.info(request, "This bill is cancelled. Restore it if you want to change it.")
         return redirect("utilities:bill_detail", pk=bill.pk)
     old_document = bill.document.name
-    form = UtilityBillForm(request.POST or None, request.FILES or None, instance=bill, organisation=request.organisation)
+    form = UtilityBillForm(
+        request.POST or None, request.FILES or None, instance=bill, organisation=request.organisation
+    )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             bill = form.save()

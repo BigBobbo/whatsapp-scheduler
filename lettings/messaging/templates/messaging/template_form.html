@@ -1,0 +1,97 @@
+{% extends "landlord/base.html" %}
+{% block title %}{% if template %}Edit template{% else %}New template{% endif %} · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'messaging:home' %}">Messages</a> › <a href="{% url 'messaging:templates' %}">Templates</a></nav>{% endblock %}
+{% block page_title %}{% if template %}Edit “{{ template.name }}”{% elif source %}Customise “{{ source.name }}”{% else %}New template{% endif %}{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.name.id_for_label }}">Name</label>
+        {{ form.name }}{{ form.name.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.category.id_for_label }}">Type</label>
+        {{ form.category }}{{ form.category.errors }}
+      </div>
+      <div class="field full">
+        <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
+        {{ form.body }}
+        <span class="helptext">{{ form.body.help_text }}</span>
+        {{ form.body.errors }}
+      </div>
+      <div class="field full">
+        <label for="{{ form.subject.id_for_label }}">Email subject</label>
+        {{ form.subject }}
+        <span class="helptext">Placeholders work here too.</span>
+        {{ form.subject.errors }}
+      </div>
+    </div>
+
+    <h3 class="mt-3">WhatsApp approval</h3>
+    <p class="helptext">Outside the 24 hours after a tenant's last message, WhatsApp only delivers wording Meta has approved. Submit the text shown on the right in WhatsApp Manager, then copy its details here. Leave the name blank until it's approved: the template still works by email.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="{{ form.whatsapp_template_name.id_for_label }}">{{ form.whatsapp_template_name.label }}</label>
+        {{ form.whatsapp_template_name }}{{ form.whatsapp_template_name.errors }}
+      </div>
+      <div class="field">
+        <label for="{{ form.whatsapp_language.id_for_label }}">{{ form.whatsapp_language.label }}</label>
+        {{ form.whatsapp_language }}{{ form.whatsapp_language.errors }}
+      </div>
+      <div class="field full">
+        <label for="{{ form.whatsapp_parameters.id_for_label }}">{{ form.whatsapp_parameters.label }}</label>
+        {{ form.whatsapp_parameters }}
+        <span class="helptext">{{ form.whatsapp_parameters.help_text }} Leave blank to use the order they appear in the message.</span>
+        {{ form.whatsapp_parameters.errors }}
+      </div>
+      <fieldset class="field full">
+        <legend>{{ form.whatsapp_buttons.label }}</legend>
+        <div class="choices">{% for box in form.whatsapp_buttons %}<label class="check" for="{{ box.id_for_label }}">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}</div>
+        <span class="helptext">{{ form.whatsapp_buttons.help_text }} “I've paid” puts a notice on your Messages page; “Report a problem” replies with the portal link.</span>
+        {{ form.whatsapp_buttons.errors }}
+      </fieldset>
+      <div class="field full">
+        <label class="check" for="{{ form.is_active.id_for_label }}">{{ form.is_active }} {{ form.is_active.label }}</label>
+        <span class="helptext">{{ form.is_active.help_text }}</span>
+      </div>
+    </div>
+    {% if can_edit %}
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Save template</button>
+      <a class="btn" href="{% url 'messaging:templates' %}">Cancel</a>
+    </div>
+    {% endif %}
+  </form>
+
+  <aside class="stack">
+    <section class="card" aria-labelledby="sample-heading">
+      <h2 id="sample-heading">How it looks</h2>
+      {% if sample %}<div class="bubble">{{ sample }}</div>{% else %}<p class="muted mb-0">Write the message to see an example.</p>{% endif %}
+      <p class="muted small mt-1 mb-0">With example details. Real messages use each tenant's own details.</p>
+    </section>
+    <section class="card" aria-labelledby="meta-heading">
+      <h2 id="meta-heading">Text to submit to Meta</h2>
+      {% if meta_text %}
+        <code class="code-box">{{ meta_text }}</code>
+        {% if meta_params %}
+        <ol class="small mt-1 mb-0">{% for name in meta_params %}<li><span class="mono">{% templatetag openvariable %}{{ forloop.counter }}{% templatetag closevariable %}</span> = {{ name }}</li>{% endfor %}</ol>
+        {% endif %}
+      {% else %}
+        <p class="muted mb-0">Appears once you've written the message.</p>
+      {% endif %}
+      <p class="muted small mt-1 mb-0">Choose the Utility category for service messages. Meta rejects templates that start or end with a placeholder.</p>
+    </section>
+    <section class="card" aria-labelledby="placeholders-heading">
+      <h2 id="placeholders-heading">Placeholders</h2>
+      <dl class="kv small">
+        {% for name, help in placeholders.items %}<dt class="mono">{% templatetag openbrace %}{{ name }}{% templatetag closebrace %}</dt><dd>{{ help }}</dd>{% endfor %}
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

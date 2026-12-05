@@ -29,7 +29,12 @@ from django.utils import timezone
 
 from core.utils import ZERO, format_eur, money, today
 from ledger.models import Allocation, Charge, Payment
-from ledger.services import allocate_payment, record_payment, unallocate_payment, with_paid
+from ledger.services import (
+    allocate_payment,
+    record_payment,
+    unallocate_payment,
+    with_paid,
+)
 from tenancies.models import Tenancy, TenancyMember
 from tenancies.services import monthly_equivalent
 
@@ -140,9 +145,7 @@ def positions(members) -> list[DepositPosition]:
     """``deposit_status`` for many members in four queries (keeps the members' order)."""
     members = list(members)
     ids = [m.pk for m in members]
-    charges = {
-        c.member_id: c for c in with_paid(Charge.objects.filter(member_id__in=ids, kind=Charge.Kind.DEPOSIT))
-    }
+    charges = {c.member_id: c for c in with_paid(Charge.objects.filter(member_id__in=ids, kind=Charge.Kind.DEPOSIT))}
     records = {r.member_id: r for r in DepositRecord.objects.filter(member_id__in=ids)}
     deductions = dict(
         DepositDeduction.objects.filter(record__member_id__in=ids)
@@ -194,7 +197,8 @@ def _copy_back(target, source):
 
 
 def deductible_charges(member: TenancyMember) -> list[Charge]:
-    """Unpaid charges a deduction could cover: rent arrears, bill shares, fees (not the deposit)."""
+    """Unpaid charges a deduction could cover: rent already due (arrears), and bill shares or fees
+    whenever they're due (a final bill is often recharged after move-out). Never the deposit."""
     pending = dict(
         DepositDeduction.objects.filter(charge__member=member, payment__isnull=True)
         .values("charge_id")
@@ -202,11 +206,13 @@ def deductible_charges(member: TenancyMember) -> list[Charge]:
         .values_list("charge_id", "total")
     )
     charges = with_paid(
-        Charge.objects.filter(member=member, is_waived=False).exclude(kind=Charge.Kind.DEPOSIT)
+        Charge.objects.filter(member=member, is_waived=False)
+        .exclude(kind=Charge.Kind.DEPOSIT)
+        .filter(~Q(kind=Charge.Kind.RENT) | Q(due_date__lte=today()))
     ).order_by("due_date", "id")
     result = []
     for charge in charges:
-        charge.uncovered = charge.amount - charge.paid - (pending.get(charge.pk) or ZERO)
+        charge.uncovered = money(charge.amount - charge.paid - (pending.get(charge.pk) or ZERO))
         if charge.uncovered > 0:
             result.append(charge)
     return result
@@ -219,7 +225,7 @@ def _check_charge(record: DepositRecord, charge: Charge, amount: Decimal, ignore
         raise ValidationError("A deduction can't be used to pay the deposit itself.")
     if charge.is_waived:
         raise ValidationError(f"“{charge.description}” has been waived, so there's nothing to cover.")
-    paid = with_paid(Charge.objects.filter(pk=charge.pk)).get().paid
+    paid = money(with_paid(Charge.objects.filter(pk=charge.pk)).get().paid)
     pending = DepositDeduction.objects.filter(charge=charge, payment__isnull=True)
     if ignore is not None:
         pending = pending.exclude(pk=ignore.pk)
@@ -470,7 +476,10 @@ def end_of_term_queue(organisation, on: date | None = None, days: int = QUEUE_DA
         TenancyMember.objects.filter(tenancy__organisation=organisation)
         .annotate(leaves_on=Coalesce("move_out_date", "tenancy__end_date"))
         .filter(
-            Q(tenancy__status__in=[Tenancy.Status.ACTIVE, Tenancy.Status.ENDED], leaves_on__lte=on + timedelta(days=days))
+            Q(
+                tenancy__status__in=[Tenancy.Status.ACTIVE, Tenancy.Status.ENDED],
+                leaves_on__lte=on + timedelta(days=days),
+            )
             | Q(tenancy__status=Tenancy.Status.CANCELLED)
         )
         .select_related("tenant", "room", "tenancy", "tenancy__property")
@@ -518,8 +527,8 @@ def timeline(position: DepositPosition) -> list[TimelineEvent]:
     events = []
     if charge is not None:
         events.append(TimelineEvent(charge.due_date, "Deposit due", amount=charge.amount))
-        allocations = Allocation.objects.filter(charge=charge).select_related("payment").order_by(
-            "payment__received_on", "id"
+        allocations = (
+            Allocation.objects.filter(charge=charge).select_related("payment").order_by("payment__received_on", "id")
         )
         for allocation in allocations:
             payment = allocation.payment
@@ -531,16 +540,24 @@ def timeline(position: DepositPosition) -> list[TimelineEvent]:
         for deduction in record.deductions.all():
             title = "Deduction" if record.returned_on else "Deduction proposed"
             events.append(
-                TimelineEvent(timezone.localdate(deduction.created_at), title, deduction.reason, deduction.amount, "pending")
+                TimelineEvent(
+                    timezone.localdate(deduction.created_at), title, deduction.reason, deduction.amount, "pending"
+                )
             )
         if record.proposed_at:
-            events.append(TimelineEvent(timezone.localdate(record.proposed_at), "Return proposed to the tenant", tone="pending"))
+            events.append(
+                TimelineEvent(timezone.localdate(record.proposed_at), "Return proposed to the tenant", tone="pending")
+            )
         if record.disputed_at:
             events.append(TimelineEvent(timezone.localdate(record.disputed_at), "Marked as disputed", tone="failed"))
         if record.returned_on:
             events.append(
                 TimelineEvent(
-                    record.returned_on, "Deposit returned", record.get_return_method_display(), record.returned_amount, "returned"
+                    record.returned_on,
+                    "Deposit returned",
+                    record.get_return_method_display(),
+                    record.returned_amount,
+                    "returned",
                 )
             )
     leaves = member.end_date
@@ -641,8 +658,8 @@ def _tenant_message(position: DepositPosition) -> str:
     if status == Status.RETURN_PENDING:
         text = f"Your landlord plans to return {format_eur(position.to_return)}"
         if position.deductions:
-            text += f" after {format_eur(position.deductions)} of deductions, listed below"
-        return text + ". If you disagree with a deduction, talk to your landlord first; you can also refer a dispute to the RTB."
+            text += f" after {format_eur(position.deductions)} of itemised deductions"
+        return f"{text}. If you disagree with a deduction, talk to your landlord first; you can also go to the RTB."
     if status == Status.RETURNED:
         return f"Your deposit of {format_eur(position.returned)} was returned on {_day(position.record.returned_on)}."
     if status == Status.PART_RETURNED:

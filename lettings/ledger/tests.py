@@ -161,12 +161,12 @@ from tenancies.services import activate_tenancy, create_tenancy  # noqa: E402
 
 
 def make_house(org, names, *, rent, start=date(2026, 9, 1), end=date(2027, 5, 31), kind=Tenancy.Kind.JOINT,
-               property_name="5 Lough Road", frequency=Tenancy.Frequency.MONTHLY, deposit=D("0"), shares=None,
+               property_name="5 Lough Road", frequency=Tenancy.Frequency.MONTHLY, deposit=None, shares=None,
                activate=True, **extra):
     prop, rooms = make_property(org, name=property_name, rooms=len(names))
     tenants = [make_tenant(org, first=first, last=last) for first, last in names]
     members = []
-    for index, (tenant, room) in enumerate(zip(tenants, rooms)):
+    for index, (tenant, room) in enumerate(zip(tenants, rooms, strict=True)):
         spec = {"tenant": tenant, "room": room}
         if shares:
             spec["rent_share"] = shares[index]
@@ -273,11 +273,11 @@ class WholeHouseTests(TestCase):
     def test_statements_show_paid_by_and_paid_for(self):
         self.pay_house(D("1950.00"))
         as_of = date(2026, 9, 10)
-        payer_lines = [l for l in services.statement(self.a) if l["date"] <= as_of]
-        self.assertEqual([l["kind"] for l in payer_lines], ["charge", "payment", "paid_for", "paid_for"])
+        payer_lines = [line for line in services.statement(self.a) if line["date"] <= as_of]
+        self.assertEqual([line["kind"] for line in payer_lines], ["charge", "payment", "paid_for", "paid_for"])
         self.assertEqual(payer_lines[-1]["balance"], D("0.00"))
-        mate_lines = [l for l in services.statement(self.b) if l["date"] <= as_of]
-        self.assertEqual([l["kind"] for l in mate_lines], ["charge", "paid_by"])
+        mate_lines = [line for line in services.statement(self.b) if line["date"] <= as_of]
+        self.assertEqual([line["kind"] for line in mate_lines], ["charge", "paid_by"])
         self.assertIn("Paid by Aoife Byrne", mate_lines[1]["description"])
         self.assertEqual(mate_lines[-1]["balance"], D("0.00"))
         self.assertEqual(services.member_balance(self.b, as_of).outstanding, D("0.00"))

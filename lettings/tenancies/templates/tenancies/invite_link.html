@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Link your tenancy · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>Link your tenancy</h1>
+    {% include "core/_messages.html" %}
+    {% include "tenancies/_invite_intro.html" %}
+    <p class="muted">You're logged in as {{ request.user.email }}. Link this tenancy to your login to see it in your portal.</p>
+    <form method="post">{% csrf_token %}
+      <div class="form-actions"><button class="btn primary block" type="submit">Link to my login</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

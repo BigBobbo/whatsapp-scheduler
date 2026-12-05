@@ -1,0 +1,4 @@
+{% if widget.is_initial %}<div class="small">{{ widget.initial_text }}: {% if widget.download_url %}<a href="{{ widget.download_url }}">{{ widget.display_name }}</a>{% else %}{{ widget.display_name }}{% endif %}{% if not widget.required %}
+<label class="check" for="{{ widget.checkbox_id }}"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.attrs.checked %} checked{% endif %}> {{ widget.clear_checkbox_label }}</label>{% endif %}</div>
+<div class="small">{{ widget.input_text }}:</div>{% endif %}
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>

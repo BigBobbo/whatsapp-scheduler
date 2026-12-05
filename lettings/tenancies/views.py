@@ -332,6 +332,9 @@ def member_add(request, pk):
     if tenancy.status not in (*services.PRE_START, Tenancy.Status.ACTIVE):
         messages.info(request, "Tenants can't be added to an ended or cancelled tenancy.")
         return redirect("tenancies:detail", tenancy.pk)
+    if tenancy.kind == Tenancy.Kind.INDIVIDUAL and services.final_lineup(tenancy):
+        messages.info(request, "A room lease is for one tenant. Set up a separate room lease for anyone else.")
+        return redirect("tenancies:detail", tenancy.pk)
     form = AddMemberForm(request.POST or None, tenancy=tenancy)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data

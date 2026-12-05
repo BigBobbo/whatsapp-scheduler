@@ -3,7 +3,6 @@
 Views stay thin and call these. "Now" is always ``core.utils.today()`` unless ``on`` is given.
 """
 
-from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 

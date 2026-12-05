@@ -25,7 +25,15 @@ from django.db.models.functions import RowNumber
 from django.urls import reverse
 from django.utils import timezone
 
-from core.utils import ZERO, days_inclusive, daterange_overlap, format_eur, money, split_amount, today
+from core.utils import (
+    ZERO,
+    daterange_overlap,
+    days_inclusive,
+    format_eur,
+    money,
+    split_amount,
+    today,
+)
 from ledger.models import Charge
 from ledger.services import add_charge, with_paid
 from tenancies.models import Tenancy, TenancyMember
@@ -142,7 +150,7 @@ def split_lines(bill: UtilityBill) -> list[SplitLine]:
         amounts = [saved.get(o.member.pk, ZERO) for o in people]
     else:
         amounts = split_amount(bill.amount, len(people))
-    return [SplitLine(o.member, amount, o.days, o.start, o.end) for o, amount in zip(people, amounts)]
+    return [SplitLine(o.member, amount, o.days, o.start, o.end) for o, amount in zip(people, amounts, strict=True)]
 
 
 def compute_split(bill: UtilityBill) -> list[tuple[TenancyMember, Decimal]]:
@@ -275,7 +283,11 @@ def recharge(bill: UtilityBill, shares=None, *, user=None) -> list[UtilityShare]
     description = charge_description(bill)
     for share in bill.shares.filter(amount__gt=0, charge__isnull=True).select_related("member__tenancy"):
         existing = Charge.objects.filter(
-            member=share.member, source_type=SOURCE_TYPE, source_id=str(bill.pk), utility_share__isnull=True
+            member=share.member,
+            source_type=SOURCE_TYPE,
+            source_id=str(bill.pk),
+            amount=share.amount,
+            utility_share__isnull=True,
         ).first()
         share.charge = existing or add_charge(
             share.member,
@@ -383,7 +395,7 @@ class ShareRow:
 def share_rows(bill: UtilityBill) -> list[ShareRow]:
     shares = list(bill.shares.select_related("member__tenant", "member__room", "charge"))
     paid = {
-        c.pk: c.paid
+        c.pk: money(c.paid)
         for c in with_paid(Charge.objects.filter(pk__in=[s.charge_id for s in shares if s.charge_id]))
     }
     rows = []
@@ -420,9 +432,21 @@ class BillRow:
         return ZERO
 
 
+BILL_FILTERS = {
+    # UI filter -> bills it shows. "draft" means drafts waiting to be recharged.
+    "draft": Q(status=Status.DRAFT) & ~Q(split_method=Method.LANDLORD_PAYS),
+    "recharged": Q(status=Status.RECHARGED),
+    "landlord_pays": Q(split_method=Method.LANDLORD_PAYS) & ~Q(status=Status.CANCELLED),
+    "cancelled": Q(status=Status.CANCELLED),
+}
+
+
 def bill_rows(organisation, *, start: date | None = None, end: date | None = None, property=None, status=None):
-    """Bills (newest first) with how much was recharged and paid. ``status`` may be a bill status or
-    ``"landlord_pays"``; ``start``/``end`` filter on the period start date."""
+    """Bills grouped by house (newest first within each) with how much was recharged and paid.
+
+    ``status`` is one of ``BILL_FILTERS`` (``draft`` = waiting to be recharged); ``start``/``end``
+    filter on the period start date.
+    """
     bills = UtilityBill.objects.filter(organisation=organisation).select_related("property")
     if start is not None:
         bills = bills.filter(period_start__gte=start)
@@ -430,21 +454,17 @@ def bill_rows(organisation, *, start: date | None = None, end: date | None = Non
         bills = bills.filter(period_start__lte=end)
     if property is not None:
         bills = bills.filter(property=property)
-    if status == "landlord_pays":
-        bills = bills.filter(split_method=Method.LANDLORD_PAYS).exclude(status=Status.CANCELLED)
-    elif status:
-        bills = bills.filter(status=status)
+    if status:
+        bills = bills.filter(BILL_FILTERS[status])
     bills = list(bills.order_by("property__name", "-period_end", "-id"))
     rows = {b.pk: BillRow(b) for b in bills}
     charges = with_paid(
-        Charge.objects.filter(
-            organisation=organisation, utility_share__bill__in=[b.pk for b in bills], is_waived=False
-        )
+        Charge.objects.filter(organisation=organisation, utility_share__bill__in=[b.pk for b in bills], is_waived=False)
     ).values_list("utility_share__bill_id", "amount", "paid")
     for bill_id, amount, paid in charges:
         row = rows[bill_id]
         row.recharged += amount
-        row.paid += min(paid, amount)
+        row.paid += money(min(paid, amount))
         row.sharers += 1
         row.paid_count += 1 if paid >= amount else 0
     return list(rows.values())
@@ -584,15 +604,15 @@ class MemberShare:
 def _member_shares(member: TenancyMember):
     """(share, bill, charge with ``paid``, number of tenants sharing) for a member's recharged shares."""
     shares = list(
-        UtilityShare.objects.filter(
-            member=member, bill__status=Status.RECHARGED, charge__isnull=False, amount__gt=0
-        )
+        UtilityShare.objects.filter(member=member, bill__status=Status.RECHARGED, charge__isnull=False, amount__gt=0)
         .select_related("bill", "charge")
         .order_by("-bill__period_end", "-bill_id")
     )
     if not shares:
         return []
     charges = {c.pk: c for c in with_paid(Charge.objects.filter(pk__in=[s.charge_id for s in shares]))}
+    for charge in charges.values():
+        charge.paid = money(charge.paid)  # SQLite sums can carry extra decimal places
     sharers = dict(
         UtilityShare.objects.filter(bill_id__in={s.bill_id for s in shares}, charge__isnull=False)
         .values("bill_id")

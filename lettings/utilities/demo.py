@@ -81,9 +81,7 @@ def seed(organisation):
     prop = Property.objects.filter(organisation=organisation, name=HOUSE).first()
     if prop is None:
         return
-    tenancy = (
-        Tenancy.objects.filter(property=prop, status=Tenancy.Status.ACTIVE).order_by("-start_date").first()
-    )
+    tenancy = Tenancy.objects.filter(property=prop, status=Tenancy.Status.ACTIVE).order_by("-start_date").first()
     if tenancy is None:
         return
     year = tenancy.start_date.year

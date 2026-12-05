@@ -2,6 +2,7 @@
 {% block title %}Deposit statement · {{ member.tenant.full_name }} · Lettings{% endblock %}
 {% block head %}
 <style>
+  .table th.num { text-align: right; }
   .statement-wrap { padding: 16px; }
   .statement { max-width: 780px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; }
   .statement header { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-bottom: 2px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }

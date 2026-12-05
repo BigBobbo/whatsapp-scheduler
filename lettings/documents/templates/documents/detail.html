@@ -1,6 +1,7 @@
 {% extends "landlord/base.html" %}
 {% block head %}
 <style>
+  .check input[type="checkbox"] { flex: none; margin-top: 2px; }
   .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .split > div > .card + .card, .split > aside > .card + .card { margin-top: 16px; }
   @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }

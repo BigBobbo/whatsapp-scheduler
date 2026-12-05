@@ -96,7 +96,7 @@ class WhatsAppCloudChannel(Channel):
         is_reply = message.in_reply_to_id is not None
         if not is_reply and not tenant.whatsapp_opt_in:
             raise NotAllowed(f"{tenant.first_name} hasn't opted in to WhatsApp messages.")
-        to = whatsapp_id(message.recipient or self.recipient_for(message))
+        to = whatsapp_id(self.recipient_for(message))
         base = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": to}
         template = message.template if message.template_id else None
 

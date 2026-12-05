@@ -69,7 +69,9 @@ class UtilityBill(models.Model):
     organisation = models.ForeignKey(Organisation, on_delete=models.CASCADE, related_name="utility_bills")
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="utility_bills")
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.ELECTRICITY)
-    supplier = models.CharField(max_length=100, blank=True, help_text='e.g. "Electric Ireland", "Pinergy", "Virgin Media"')
+    supplier = models.CharField(
+        max_length=100, blank=True, help_text='e.g. "Electric Ireland", "Pinergy", "Virgin Media"'
+    )
     account_number = models.CharField(max_length=50, blank=True)
     period_start = models.DateField("period from")
     period_end = models.DateField("period to")
@@ -103,9 +105,7 @@ class UtilityBill(models.Model):
         indexes = [models.Index(fields=["organisation", "property", "period_end"])]
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name="utility_bill_amount_positive"),
-            models.CheckConstraint(
-                condition=Q(period_end__gte=F("period_start")), name="utility_bill_period_in_order"
-            ),
+            models.CheckConstraint(condition=Q(period_end__gte=F("period_start")), name="utility_bill_period_in_order"),
         ]
 
     def __str__(self):

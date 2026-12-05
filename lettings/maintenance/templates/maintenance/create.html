@@ -1,4 +1,7 @@
 {% extends "landlord/base.html" %}
+{% block head %}<style>
+  .check input[type="checkbox"] { flex: none; margin-top: 2px; }
+</style>{% endblock %}
 {% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'maintenance:home' %}">Maintenance</a> › New request</nav>{% endblock %}
 {% block page_title %}Log a maintenance request{% endblock %}
 {% block content %}

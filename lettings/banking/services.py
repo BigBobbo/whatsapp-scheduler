@@ -9,6 +9,7 @@ Public API:
   ``restore_transaction`` / ``unmatch_transaction``: the landlord's decisions. Every one is
   reversible and recorded in ``TransactionEvent``.
 - ``month_summary(organisation, month)`` / ``review_count(organisation)``: numbers for dashboards.
+- ``transaction_for_payment(payment)``: the bank credit behind a ledger payment, if any.
 - ``sync_account(account)``: fetch from an open-banking aggregator (used by ``banking_sync``).
 
 Matching records money with ``ledger.services.record_payment`` (bank transfer, received on the
@@ -235,16 +236,21 @@ def match_transaction(txn: BankTransaction, context: MatchContext, user=None) ->
             )
             return txn.status
         previous = txn.status
-        txn.suggestions.filter(rejected_at__isnull=True).delete()
-        for candidate in decision.suggestions:
-            MatchSuggestion.objects.create(
+        keep = []
+        for candidate in decision.suggestions:  # rejected tenants are never candidates
+            suggestion, _ = MatchSuggestion.objects.update_or_create(
                 transaction=txn,
                 member=candidate.member,
-                score=candidate.score,
-                reason=candidate.reason,
-                rule=candidate.rule,
-                split_house=candidate.split_house,
+                defaults={
+                    "score": candidate.score,
+                    "reason": candidate.reason,
+                    "rule": candidate.rule,
+                    "split_house": candidate.split_house,
+                },
             )
+            keep.append(suggestion.pk)
+        # Unchanged suggestions keep their ids, so a review page that's already open still works.
+        txn.suggestions.filter(rejected_at__isnull=True).exclude(pk__in=keep).delete()
         txn.status = decision.status
         txn.match_confidence = decision.suggestions[0].score if decision.suggestions else 0
         txn.match_reason = (decision.note or (decision.suggestions[0].reason if decision.suggestions else ""))[:255]
@@ -550,6 +556,11 @@ def month_summary(organisation, month=None) -> dict:
         summary[f"{row['status']}_total"] = row["total"] or ZERO
         summary["received_total"] += row["total"] or ZERO
     return summary
+
+
+def transaction_for_payment(payment) -> BankTransaction | None:
+    """The bank credit a ledger payment was matched from, if any (for "from your bank" links)."""
+    return BankTransaction.objects.filter(payment=payment).select_related("account").first()
 
 
 def review_count(organisation) -> int:

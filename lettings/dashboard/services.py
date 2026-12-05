@@ -110,7 +110,8 @@ def attention_items(organisation, on: date) -> list[AttentionItem]:
     for tenancy in tenancies:
         url = optional_url("tenancies:detail", tenancy.pk)
         for warning in compliance_warnings(tenancy):
-            items.append(AttentionItem(tenancy, warning, url, "Compliance", "urgent" if "RTB" in warning else "pending"))
+            status = "urgent" if "RTB" in warning else "pending"
+            items.append(AttentionItem(tenancy, warning, url, "Compliance", status))
         if tenancy.status == Tenancy.Status.ACTIVE and on <= tenancy.end_date <= ending_by:
             days = (tenancy.end_date - on).days
             when = "today" if days == 0 else f"in {days} day{'s' if days != 1 else ''}"
@@ -155,7 +156,8 @@ def dashboard_data(organisation, on: date | None = None) -> DashboardData:
         active_members(organisation=organisation, on=on).filter(room__in=rooms).values("room").distinct().count()
     )
 
-    due = open_rent_due_between(organisation, on, on + timedelta(days=DUE_SOON_DAYS))
+    # From tomorrow: anything due today is already in "owed today".
+    due = open_rent_due_between(organisation, on + timedelta(days=1), on + timedelta(days=DUE_SOON_DAYS))
     data.due_soon_total = sum((c.amount - c.paid for c in due), start=ZERO)
     data.due_soon_count = len({c.member_id for c in due})
 

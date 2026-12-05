@@ -27,7 +27,7 @@
     <dt>Title</dt><dd><a href="{% url 'documents:detail' document.pk %}">{{ document.title }}</a></dd>
     <dt>File</dt><dd>{{ document.original_filename|default:document.download_filename }} ({{ document.size|filesizeformat }})</dd>
     <dt>SHA-256 fingerprint</dt><dd class="mono small hash">{{ sig.document_sha256|default:"Not sent yet" }}</dd>
-    <dt>Property</dt><dd>{{ property.name }}, {{ property.full_address }}</dd>
+    <dt>Property</dt><dd>{% if property.name != property.address_line1 %}{{ property.name }}, {% endif %}{{ property.full_address }}</dd>
     <dt>Tenancy</dt><dd>{{ tenancy.get_kind_display }}, {{ tenancy.start_date|date:"j F Y" }} to {{ tenancy.end_date|date:"j F Y" }}</dd>
     <dt>Landlord</dt><dd>{{ organisation.name }}</dd>
     <dt>Sent</dt><dd>{{ sig.sent_at|date:"j F Y, H:i:s T"|default:"—" }}</dd>

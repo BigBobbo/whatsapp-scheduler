@@ -1,10 +1,12 @@
 from decimal import Decimal
 
 from django import forms
+from django.urls import reverse
 
 from core.utils import ZERO, format_eur, today
 from properties.models import Property
 
+from .files import ProtectedFileInput
 from .models import MeterReading, UtilityBill
 from .services import default_due_date
 
@@ -46,7 +48,7 @@ class UtilityBillForm(forms.ModelForm):
             "issued_on": forms.DateInput(**DATE_WIDGET),
             "due_date": forms.DateInput(**DATE_WIDGET),
             "notes": forms.Textarea(attrs={"rows": 3}),
-            "document": forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"}),
+            "document": ProtectedFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"}),
             "amount": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
         }
         help_texts = {
@@ -66,6 +68,8 @@ class UtilityBillForm(forms.ModelForm):
         if not self.instance.pk and not self.is_bound:
             self.initial.setdefault("due_date", default_due_date())
             self.initial.setdefault("issued_on", today())
+        if self.instance.pk:
+            self.fields["document"].widget.download_url = reverse("utilities:bill_document", args=[self.instance.pk])
         if self.instance.pk and self.instance.status == UtilityBill.Status.RECHARGED:
             for name in LOCKED_WHEN_RECHARGED:
                 self.fields[name].disabled = True
@@ -127,7 +131,7 @@ class MeterReadingForm(forms.ModelForm):
         widgets = {
             "read_on": forms.DateInput(**DATE_WIDGET),
             "reading": forms.NumberInput(attrs={"step": "0.01", "min": "0", "inputmode": "decimal"}),
-            "photo": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "photo": ProtectedFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
         }
         labels = {"reading": "Meter reading"}
 
@@ -155,7 +159,7 @@ class BillFilterForm(forms.Form):
         ("recharged", "Recharged"),
         ("landlord_pays", "Landlord pays"),
         ("cancelled", "Cancelled"),
-    ]
+    ]  # keys must match utilities.services.BILL_FILTERS
 
     year = forms.ChoiceField(required=False, label="Academic year")
     property = forms.ModelChoiceField(queryset=Property.objects.none(), required=False, empty_label="All houses")

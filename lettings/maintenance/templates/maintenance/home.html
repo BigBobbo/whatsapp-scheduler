@@ -10,12 +10,13 @@
   .filters .actions { display: flex; gap: 8px; }
   tr.is-urgent td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
   .group-empty { padding: 4px 20px 16px; }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 {% endblock %}
 {% block page_title %}Maintenance{% endblock %}
 {% block page_actions %}{% if can_edit %}<a class="btn primary" href="{% url 'maintenance:create' %}">Log a request</a>{% endif %}{% endblock %}
 {% block content %}
-<div class="grid grid-4 mb-2">
+<div class="grid grid-4 stats mb-2">
   <div class="card stat"><div class="label">Open</div><div class="value">{{ summary.active }}</div><div class="sub">open, in progress or waiting</div></div>
   <div class="card stat{% if summary.urgent %} bad{% endif %}"><div class="label">Urgent</div><div class="value">{{ summary.urgent }}</div><div class="sub">emergencies and urgent repairs</div></div>
   <div class="card stat"><div class="label">Waiting</div><div class="value">{{ summary.waiting }}</div><div class="sub">on parts or a contractor</div></div>
@@ -27,7 +28,7 @@
   <h2 id="urgent-head" class="mb-0">{{ summary.urgent }} urgent problem{{ summary.urgent|pluralize }} need{{ summary.urgent|pluralize:"s," }} attention</h2>
   <ul>
     {% for job in summary.urgent_requests %}
-      <li><a href="{{ job.get_absolute_url }}">{{ job.title }}</a> at {{ job.location }}{% if job.flag_reason %} ({{ job.flag_reason|lower }}){% endif %}, reported {{ job.created_at|timesince }} ago</li>
+      <li><a href="{{ job.get_absolute_url }}">{{ job.title }}</a> at {{ job.location }}{% if job.flag_reason and job.flag_label != "Emergency" %} ({{ job.flag_reason|lower }}){% endif %}, reported {{ job.age }} ago</li>
     {% endfor %}
   </ul>
   <p class="small mb-0">Landlords must keep rented homes in good repair, with working heating, hot and cold water and safe electrics. Arrange a repair as soon as you can and keep the tenants updated.</p>
@@ -63,17 +64,17 @@
       <tbody>
         {% for job in group.requests %}
         <tr{% if job.is_urgent and job.is_active %} class="is-urgent"{% endif %}>
-          <td data-label="Problem">
+          <td data-label="Problem"><div>
             <a class="row-link" href="{{ job.get_absolute_url }}">{{ job.title }}</a>
-            {% if job.is_urgent and job.is_active %}<div>{% badge "urgent" job.flag_reason|default:"Urgent" %}</div>{% endif %}
+            {% if job.is_urgent and job.is_active %}<div>{% badge "urgent" job.flag_label %}</div>{% endif %}
             <div class="muted small">{{ job.get_category_display }}{% if job.photo_count %} · {{ job.photo_count }} photo{{ job.photo_count|pluralize }}{% endif %}</div>
-          </td>
+          </div></td>
           <td data-label="Where">{{ job.location }}</td>
           <td data-label="Priority">{% badge job.priority_badge job.get_priority_display %}</td>
-          <td data-label="{% if job.resolved_at %}Resolved{% else %}Reported{% endif %}">
-            {% if job.resolved_at %}{{ job.resolved_at|date:"j M Y" }}{% else %}{{ job.created_at|date:"j M" }} <span class="muted small">({{ job.created_at|timesince }} ago)</span>{% endif %}
+          <td data-label="{% if job.resolved_at %}Resolved{% else %}Reported{% endif %}"><div>
+            {% if job.resolved_at %}<span class="nowrap">{{ job.resolved_at|date:"j M Y" }}</span>{% else %}<span class="nowrap">{{ job.created_at|date:"j M" }}</span> <span class="muted small nowrap">({{ job.age }} ago)</span>{% endif %}
             {% if job.reporter_name %}<div class="muted small">{{ job.reporter_name }}</div>{% endif %}
-          </td>
+          </div></td>
           <td data-label="Contractor">{{ job.assigned_to|default:"—" }}</td>
         </tr>
         {% endfor %}

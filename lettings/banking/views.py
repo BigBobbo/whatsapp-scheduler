@@ -269,6 +269,7 @@ def review(request):
         "review_limit": REVIEW_LIMIT,
         "can_edit": can_edit(request),
         "next_url": request.get_full_path(),
+        "inline": True,  # review actions update the page in place with htmx
     }
     return render(request, "banking/review.html", context)
 
@@ -330,6 +331,7 @@ def reject(request, pk):
             "member_groups": member_choices(request.organisation),
             "can_edit": True,
             "next_url": _next_url(request, reverse("banking:review")),
+            "inline": True,
         }
         return render(request, "banking/_review_item.html", context)
     return _done(request, txn, message)

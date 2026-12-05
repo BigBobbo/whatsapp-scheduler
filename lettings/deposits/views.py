@@ -152,9 +152,7 @@ def deduction_delete(request, pk):
 
 @landlord_required
 def deduction_evidence(request, pk):
-    deduction = get_object_or_404(
-        DepositDeduction, pk=pk, record__member__tenancy__organisation=request.organisation
-    )
+    deduction = get_object_or_404(DepositDeduction, pk=pk, record__member__tenancy__organisation=request.organisation)
     return serve_file(deduction.evidence)
 
 

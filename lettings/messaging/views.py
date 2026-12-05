@@ -175,13 +175,17 @@ def compose(request):
             )
             if send_at is None:
                 services.dispatch(sent, now=now)
-            statuses = list(Message.objects.filter(pk__in=[m.pk for m in sent]).values_list("status", flat=True))
-            failed = statuses.count(Message.Status.FAILED)
+            outcomes = services.outcome_counts(sent)
+            failed = outcomes[Message.Status.FAILED]
+            waiting = outcomes[Message.Status.QUEUED] + outcomes[Message.Status.SCHEDULED]
             if send_at is not None:
                 messages.success(request, f"Scheduled for {_when_text(send_at)}: {label}.")
+            elif waiting:
+                messages.success(request, f"Sending to {label}. {waiting} will go out within the next few minutes.")
+            elif failed:
+                messages.success(request, f"Sent {len(sent) - failed} of {len(sent)}.")
             else:
-                done = len(statuses) - failed
-                messages.success(request, f"Sent to {label}." if not failed else f"Sent {done} of {len(statuses)}.")
+                messages.success(request, f"Sent to {label}.")
             if failed:
                 messages.warning(
                     request,
@@ -472,5 +476,9 @@ def whatsapp_webhook(request):
         payload = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return HttpResponseBadRequest("Invalid JSON.", content_type="text/plain")
-    webhooks.process_payload(payload)
+    try:
+        webhooks.process_payload(payload)
+    except Exception:
+        # Answer 200 anyway: Meta retries failures for days and may switch the webhook off.
+        logger.exception("WhatsApp webhook processing failed")
     return HttpResponse("OK", content_type="text/plain")

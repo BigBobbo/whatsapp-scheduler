@@ -44,6 +44,14 @@ def sign(raw_body: bytes, app_secret: str) -> str:
     return "sha256=" + hmac.new(app_secret.encode(), raw_body, hashlib.sha256).hexdigest()
 
 
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
 def parse_timestamp(value):
     try:
         return datetime.fromtimestamp(int(value), tz=UTC)
@@ -55,23 +63,23 @@ def message_content(msg: dict) -> tuple[str, str, str]:
     """(type, readable body, button payload) for an inbound message object."""
     kind = str(msg.get("type") or "unknown")
     if kind == "text":
-        return kind, str((msg.get("text") or {}).get("body", "")), ""
+        return kind, str(_dict(msg.get("text")).get("body", "")), ""
     if kind == "button":  # quick-reply button on a template message
-        button = msg.get("button") or {}
+        button = _dict(msg.get("button"))
         return kind, str(button.get("text", "")), str(button.get("payload", ""))
     if kind == "interactive":  # reply button on a free-form interactive message
-        interactive = msg.get("interactive") or {}
-        reply = interactive.get("button_reply") or interactive.get("list_reply") or {}
+        interactive = _dict(msg.get("interactive"))
+        reply = _dict(interactive.get("button_reply") or interactive.get("list_reply"))
         return kind, str(reply.get("title", "")), str(reply.get("id", ""))
     if kind in ("image", "video", "document", "audio", "sticker"):
-        media = msg.get(kind) or {}
+        media = _dict(msg.get(kind))
         caption = media.get("caption") or media.get("filename") or ""
         return kind, f"[{kind}] {caption}".strip(), ""
     if kind == "location":
-        location = msg.get("location") or {}
+        location = _dict(msg.get("location"))
         return kind, f"[location] {location.get('name') or location.get('address') or ''}".strip(), ""
     if kind == "reaction":
-        return kind, f"[reaction] {(msg.get('reaction') or {}).get('emoji', '')}".strip(), ""
+        return kind, f"[reaction] {_dict(msg.get('reaction')).get('emoji', '')}".strip(), ""
     return kind, f"[{kind}]", ""
 
 
@@ -102,11 +110,11 @@ def _process_message(msg: dict, contacts: list, now) -> bool:
         wa_message_id=wa_message_id,
         from_phone=phone,
         bsuid=bsuid,
-        profile_name=str((contact.get("profile") or {}).get("name", "")),
+        profile_name=str(_dict(contact.get("profile")).get("name", "")),
         message_type=kind,
         body=body,
         button_payload=payload,
-        context_provider_id=str((msg.get("context") or {}).get("id") or ""),
+        context_provider_id=str(_dict(msg.get("context")).get("id") or ""),
         received_at=parse_timestamp(msg.get("timestamp")),
         now=now,
     )
@@ -137,27 +145,26 @@ def process_payload(payload, *, now=None) -> dict:
         counts["ignored"] += 1
         return counts
     our_number = str(settings.WHATSAPP.get("PHONE_NUMBER_ID") or "")
-    for entry in payload.get("entry") or []:
-        if not isinstance(entry, dict):
-            continue
-        for change in entry.get("changes") or []:
-            if not isinstance(change, dict) or change.get("field", "messages") != "messages":
+    for entry in _list(payload.get("entry")):
+        for change in _list(_dict(entry).get("changes")):
+            change = _dict(change)
+            if change.get("field", "messages") != "messages":
                 counts["ignored"] += 1
                 continue
-            value = change.get("value") or {}
-            number_id = str((value.get("metadata") or {}).get("phone_number_id") or "")
+            value = _dict(change.get("value"))
+            number_id = str(_dict(value.get("metadata")).get("phone_number_id") or "")
             if our_number and number_id and number_id != our_number:
                 counts["ignored"] += 1  # another number on the same app
                 continue
-            contacts = [c for c in value.get("contacts") or [] if isinstance(c, dict)]
-            for status in value.get("statuses") or []:
+            contacts = [c for c in _list(value.get("contacts")) if isinstance(c, dict)]
+            for status in _list(value.get("statuses")):
                 try:
                     with transaction.atomic():
                         if isinstance(status, dict) and _process_status(status, now):
                             counts["statuses"] += 1
                 except Exception:
                     logger.exception("Couldn't apply a WhatsApp status update")
-            for msg in value.get("messages") or []:
+            for msg in _list(value.get("messages")):
                 try:
                     with transaction.atomic():
                         if isinstance(msg, dict) and _process_message(msg, contacts, now):

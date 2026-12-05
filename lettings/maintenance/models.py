@@ -14,6 +14,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.timesince import timesince
 
 from accounts.models import Organisation
 from properties.models import Property, Room
@@ -41,7 +42,7 @@ class MaintenanceRequest(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         IN_PROGRESS = "in_progress", "In progress"
-        WAITING = "waiting", "Waiting on parts or a contractor"
+        WAITING = "waiting", "Waiting"  # on parts, a contractor or the tenant
         RESOLVED = "resolved", "Resolved"
         CLOSED = "closed", "Closed"
 
@@ -122,6 +123,17 @@ class MaintenanceRequest(models.Model):
         if self.category == self.Category.SECURITY:
             return "Security"
         return ""
+
+    @builtins.property
+    def flag_label(self) -> str:
+        """Badge text for the urgent flag: the emergency, unless the title already says it."""
+        reason = self.flag_reason or "Urgent"
+        return "Emergency" if reason.casefold() == self.title.casefold() else reason
+
+    @builtins.property
+    def age(self) -> str:
+        """How long ago it was reported, in one unit: "20 hours", "5 days"."""
+        return timesince(self.created_at, depth=1)
 
     @builtins.property
     def reporter_name(self) -> str:

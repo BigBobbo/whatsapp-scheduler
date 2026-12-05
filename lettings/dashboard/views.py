@@ -17,6 +17,7 @@ class HomeView(LandlordRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         data = dashboard_data(self.request.organisation)
         editable = can_edit(self.request)
+        actions = quick_actions() if editable else []
         context.update(
             title="Dashboard",
             data=data,
@@ -24,7 +25,8 @@ class HomeView(LandlordRequiredMixin, TemplateView):
             due_soon_days=DUE_SOON_DAYS,
             attention=data.attention[:ATTENTION_LIMIT],
             attention_more=max(len(data.attention) - ATTENTION_LIMIT, 0),
-            quick_actions=quick_actions() if editable else [],
+            quick_actions=actions,
+            secondary_actions=[action for action in actions if not action["primary"]],
         )
         return context
 

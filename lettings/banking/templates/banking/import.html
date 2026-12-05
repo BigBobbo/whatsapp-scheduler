@@ -12,7 +12,7 @@
 {% else %}
 <div class="grid grid-2">
   <div class="card">
-    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+    <form method="post" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
       <input type="hidden" name="stage" value="upload">
       {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}

@@ -401,7 +401,7 @@ class BaseMemberRowFormSet(BaseFormSet):
         rows = self.filled_rows()
         if not rows:
             raise forms.ValidationError("Add at least one tenant.")
-        tenants, emails, leads = set(), set(), 0
+        tenants, emails = set(), set()
         for form in rows:
             data = form.cleaned_data
             tenant = data.get("tenant")
@@ -413,9 +413,6 @@ class BaseMemberRowFormSet(BaseFormSet):
                 if data["email"] in emails:
                     form.add_error("email", "Another new tenant on this form has the same email.")
                 emails.add(data["email"])
-            leads += 1 if data.get("is_lead") else 0
-        if leads > 1:
-            raise forms.ValidationError("Choose just one lead tenant.")
 
 
 class TenancySetup:
@@ -429,7 +426,6 @@ class TenancySetup:
 
     def __init__(self, organisation, data=None, *, property=None, on=None):
         self.organisation = organisation
-        self.property = property
         start, end = services.academic_year_dates(on)
         self.form = TenancyCreateForm(
             data,
@@ -462,11 +458,6 @@ class TenancySetup:
             },
         )
 
-    @property
-    def academic_year(self):
-        start = self.form["start_date"].value()
-        return academic_year_label(start) if hasattr(start, "year") else ""
-
     def errors(self):
         """Form-wide errors to list at the top of the page."""
         errors = list(self.form.non_field_errors()) + list(self.members.non_form_errors())
@@ -498,6 +489,8 @@ class TenancySetup:
 
         rent, deposit = data.get("rent_amount"), data.get("deposit_amount")
         if joint:
+            if sum(1 for row in rows if row.cleaned_data.get("is_lead")) > 1:
+                self.form.add_error(None, "Choose just one lead tenant.")
             if data["rent_split"] == "equal":
                 if not rent:
                     self.form.add_error("rent_amount", "Enter the total rent for the house.")
@@ -830,12 +823,8 @@ class EndTenancyForm(NoColonMixin, forms.Form):
     )
 
     def __init__(self, *args, tenancy, **kwargs):
-        on = today()
-        if tenancy.end_date < on or on < tenancy.start_date:
-            default = tenancy.end_date
-        else:
-            default = on
-        kwargs.setdefault("initial", {"last_day": default})
+        # Default to the scheduled end: ending early removes rent charges, so it must be a choice.
+        kwargs.setdefault("initial", {"last_day": tenancy.end_date})
         super().__init__(*args, **kwargs)
         self.tenancy = tenancy
         self.fields["last_day"].widget.attrs.update(

@@ -1,0 +1,100 @@
+{% extends "landlord/base.html" %}
+{% block title %}WhatsApp consent: {{ tenant.full_name }} · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'messaging:home' %}">Messages</a> › {{ tenant.full_name }}</nav>{% endblock %}
+{% block page_title %}{{ tenant.full_name }}: WhatsApp consent{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn" href="{% url 'messaging:compose' %}?tenant={{ tenant.pk }}">Message {{ tenant.first_name }}</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="status-heading">
+    <div class="card-head">
+      <h2 id="status-heading">Right now</h2>
+      {% if tenant.whatsapp_opt_in %}{% badge "active" "Opted in" %}{% else %}{% badge "draft" "Not opted in" %}{% endif %}
+    </div>
+    <dl class="kv">
+      <dt>Mobile</dt>
+      <dd>{% if phone %}{{ phone }}{% elif tenant.phone %}{{ tenant.phone }} <span style="color: var(--bad)">(doesn't look like a valid mobile number)</span>{% else %}<span class="muted">None on file</span>{% endif %}</dd>
+      <dt>Email</dt><dd>{{ tenant.email|default:"None on file" }}</dd>
+      <dt>Prefers</dt><dd>{{ tenant.get_preferred_channel_display }}</dd>
+      {% if tenant.whatsapp_opt_in_at %}<dt>Last change</dt><dd>{{ tenant.whatsapp_opt_in_at|date:"j M Y, H:i" }}{% if tenant.whatsapp_opt_in_source %} · {{ tenant.whatsapp_opt_in_source }}{% endif %}</dd>{% endif %}
+      <dt>Chat open</dt><dd>{% if window_open %}Yes: they messaged you in the last 24 hours, so free text can go by WhatsApp.{% else %}No: only approved templates can go by WhatsApp.{% endif %}</dd>
+    </dl>
+    {% if not tenant.whatsapp_opt_in %}<p class="muted small mt-2 mb-0">Until they opt in, everything goes to them by email.</p>{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="record-heading">
+    <h2 id="record-heading">Record their choice</h2>
+    <p class="small mb-1">They must agree to this wording, which names your business:</p>
+    <blockquote class="bubble mb-2" style="margin-left: 0; margin-right: 0">{{ wording }}</blockquote>
+    {% if can_edit %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <fieldset class="mb-2">
+        <legend>{{ form.opted_in.label }}</legend>
+        {% for radio in form.opted_in %}<label class="check mb-1" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+        {{ form.opted_in.errors }}
+      </fieldset>
+      <div class="field mb-2">
+        <label for="{{ form.source.id_for_label }}">{{ form.source.label }}</label>
+        {{ form.source }}{{ form.source.errors }}
+      </div>
+      <div class="field mb-2">
+        <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+        {{ form.note }}
+        <span class="helptext">{{ form.note.help_text }}</span>
+        {{ form.note.errors }}
+      </div>
+      <label class="check" for="{{ form.agreed_wording.id_for_label }}">{{ form.agreed_wording }} {{ form.agreed_wording.label }}</label>
+      {{ form.agreed_wording.errors }}
+      <p class="helptext mt-1">Tenants can also opt out at any time by replying STOP, or opt back in by replying START.</p>
+      <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
+    </form>
+    {% else %}
+    <p class="muted mb-0">Your role is read-only, so you can't change this.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card mt-2" aria-labelledby="history-heading">
+  <h2 id="history-heading">Consent history</h2>
+  {% if events %}
+  <ul class="list">
+    {% for event in events %}
+    <li>
+      <div>
+        {% if event.opted_in %}{% badge "active" "Opted in" %}{% else %}{% badge "draft" "Opted out" %}{% endif %}
+        {{ event.source }}{% if event.note %}: {{ event.note }}{% endif %}
+        <div class="muted small">{{ event.created_at|date:"j M Y, H:i" }}{% if event.recorded_by %} · recorded by {{ event.recorded_by }}{% endif %}</div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty mb-0">Nothing recorded yet. Record their answer above when they tell you.</p>
+  {% endif %}
+</section>
+
+<section class="card flush mt-2" aria-labelledby="recent-heading">
+  <div class="card-head"><h2 id="recent-heading">Recent messages to {{ tenant.first_name }}</h2></div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Message</th><th scope="col">By</th><th scope="col">When</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for m in recent %}
+        <tr>
+          <td data-label="Message"><a class="row-link" href="{% url 'messaging:message' m.pk %}">{{ m.body|truncatechars:70 }}</a></td>
+          <td data-label="By">{{ m.get_channel_display }}</td>
+          <td data-label="When" class="nowrap">{{ m.when|date:"D j M, H:i" }}</td>
+          <td data-label="Status">{% badge m.status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p>No messages yet.{% if can_edit %} <a href="{% url 'messaging:compose' %}?tenant={{ tenant.pk }}">Send one</a>.{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

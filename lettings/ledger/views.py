@@ -380,6 +380,9 @@ class PaymentDetailView(LedgerMixin, TemplateView):
         unallocated = payment.unallocated_amount
         can_allocate = context["can_edit"] and unallocated > 0
         candidates = services.allocation_candidates(payment) if can_allocate else []
+        # The pick-your-charges table stops at the end of next month to stay readable; paying
+        # further ahead is what "oldest first" (or new charges using the credit) is for.
+        horizon = services.month_bounds(add_months(today(), 1))[1]
         house_months = []
         if can_allocate and tenancy is not None and tenancy.kind == Tenancy.Kind.JOINT:
             months = sorted({c.due_date.replace(day=1) for c in candidates if c.kind == Charge.Kind.RENT})
@@ -392,7 +395,9 @@ class PaymentDetailView(LedgerMixin, TemplateView):
             allocated=payment.amount - unallocated,
             unallocated=unallocated,
             can_allocate=can_allocate,
-            candidates=candidates,
+            candidates=[c for c in candidates if c.due_date <= horizon],
+            later_candidates=sum(1 for c in candidates if c.due_date > horizon),
+            horizon=horizon,
             house_months=house_months,
             links=services.payment_links(payment),
         )
@@ -604,7 +609,7 @@ class InstalmentsView(LedgerMixin, TemplateView):
         formset = instalment_formset_class(extra=count)(prefix="rows")
         if not has_existing:
             # Suggestions are shown as the rows' starting values; every row stays optional.
-            for form, values in zip(formset.forms, suggested_instalments(self.tenancy, count)):
+            for form, values in zip(formset.forms, suggested_instalments(self.tenancy, count), strict=True):
                 form.initial = values
         mode_form = InstalmentModeForm(initial={"mode": mode})
         return self.render_to_response(

@@ -92,7 +92,11 @@ class SplitTests(TestCase):
         self.c.move_out_date = date(2026, 10, 20)  # 20 days
         self.c.save()
         bill = make_bill(
-            self.org, self.prop, amount=D("100.00"), period_start=date(2026, 10, 1), period_end=date(2026, 10, 31),
+            self.org,
+            self.prop,
+            amount=D("100.00"),
+            period_start=date(2026, 10, 1),
+            period_end=date(2026, 10, 31),
             split_method=UtilityBill.SplitMethod.BY_DAYS,
         )
         lines = services.split_lines(bill)
@@ -111,7 +115,7 @@ class SplitTests(TestCase):
             parts = services.split_by_weights(total, weights)
             self.assertEqual(sum(parts), total)
             weight_sum = sum(weights)
-            for part, weight in zip(parts, weights):
+            for part, weight in zip(parts, weights, strict=True):
                 exact = total * weight / weight_sum
                 self.assertLess(abs(part - exact), D("0.01"))
                 if weight == 0:
@@ -142,8 +146,12 @@ class SplitTests(TestCase):
     def test_other_houses_and_cancelled_tenancies_are_excluded(self):
         make_tenancy(self.org, tenants=2, property_name="9 Other Road")
         cancelled = create_tenancy(
-            property=self.prop, kind=Tenancy.Kind.INDIVIDUAL, start_date=date(2026, 9, 1),
-            end_date=date(2027, 5, 31), rent_amount=D("500"), status=Tenancy.Status.CANCELLED,
+            property=self.prop,
+            kind=Tenancy.Kind.INDIVIDUAL,
+            start_date=date(2026, 9, 1),
+            end_date=date(2027, 5, 31),
+            rent_amount=D("500"),
+            status=Tenancy.Status.CANCELLED,
             members=[{"tenant": make_tenant(self.org, first="Gone", last="Away")}],
         )
         bill = make_bill(self.org, self.prop)
@@ -266,7 +274,9 @@ class RechargeTests(TestCase):
     def test_undo_blocked_once_a_share_is_part_paid(self):
         services.recharge(self.bill)
         charge = self.bill.shares.get(member=self.b).charge
-        payment = record_payment(self.org, amount=D("10.00"), received_on=date(2026, 12, 5), member=self.b, allocate=False)
+        payment = record_payment(
+            self.org, amount=D("10.00"), received_on=date(2026, 12, 5), member=self.b, allocate=False
+        )
         allocate_payment(payment, plan=[(charge, D("10.00"))])
         with self.assertRaisesMessage(ValidationError, "already paid"):
             services.undo_recharge(self.bill)
@@ -295,8 +305,14 @@ class OverviewTests(TestCase):
         recharged = make_bill(self.org, self.prop, amount=D("100.00"), split_method=UtilityBill.SplitMethod.CUSTOM)
         a, b = list(self.tenancy.members.order_by("id"))
         services.recharge(recharged, [(a, D("40")), (b, D("40"))])
-        make_bill(self.org, self.prop, kind=UtilityBill.Kind.BROADBAND, amount=D("55.00"),
-                  split_method=UtilityBill.SplitMethod.LANDLORD_PAYS, due_date=None)
+        make_bill(
+            self.org,
+            self.prop,
+            kind=UtilityBill.Kind.BROADBAND,
+            amount=D("55.00"),
+            split_method=UtilityBill.SplitMethod.LANDLORD_PAYS,
+            due_date=None,
+        )
         make_bill(self.org, self.prop, amount=D("70.00"), period_start=date(2026, 12, 1), period_end=date(2026, 12, 31))
         rows = services.bill_rows(self.org)
         totals = {t.kind: t for t in services.totals_by_kind(rows)}
@@ -309,7 +325,9 @@ class OverviewTests(TestCase):
 
     def test_latest_readings_with_usage(self):
         for day, value in [(1, "100"), (11, "150"), (21, "175")]:
-            MeterReading.objects.create(property=self.prop, kind="electricity", reading=D(value), read_on=date(2026, 11, day))
+            MeterReading.objects.create(
+                property=self.prop, kind="electricity", reading=D(value), read_on=date(2026, 11, day)
+            )
         MeterReading.objects.create(property=self.prop, kind="gas", reading=D("10"), read_on=date(2026, 11, 2))
         rows = services.latest_readings(self.org)
         self.assertEqual([r.reading.kind for r in rows], ["electricity", "gas"])
@@ -328,16 +346,23 @@ class PortalHelperTests(TestCase):
         self.a, self.b = list(self.tenancy.members.order_by("id"))
         self.recharged = make_bill(self.org, self.tenancy.property, account_number="SECRET-123", notes="Private")
         services.recharge(self.recharged)
-        self.draft = make_bill(self.org, self.tenancy.property, period_start=date(2026, 12, 1), period_end=date(2026, 12, 31))
+        self.draft = make_bill(
+            self.org, self.tenancy.property, period_start=date(2026, 12, 1), period_end=date(2026, 12, 31)
+        )
 
     def test_shares_for_member_lists_only_their_recharged_shares(self):
         charge = self.recharged.shares.get(member=self.a).charge
-        payment = record_payment(self.org, amount=D("20.00"), received_on=date(2026, 12, 5), member=self.a, allocate=False)
+        payment = record_payment(
+            self.org, amount=D("20.00"), received_on=date(2026, 12, 5), member=self.a, allocate=False
+        )
         allocate_payment(payment, plan=[(charge, D("20.00"))])
         shares = services.shares_for_member(self.a)
         self.assertEqual(len(shares), 1)
         share = shares[0]
-        self.assertEqual((share.bill_id, share.amount, share.paid, share.outstanding), (self.recharged.pk, D("75.00"), D("20.00"), D("55.00")))
+        self.assertEqual(
+            (share.bill_id, share.amount, share.paid, share.outstanding),
+            (self.recharged.pk, D("75.00"), D("20.00"), D("55.00")),
+        )
         self.assertEqual(share.sharers, 2)
         self.assertEqual(share.document_url, "")
         self.assertNotIn("SECRET-123", repr(share))
@@ -447,9 +472,17 @@ class ViewTests(QuietRequestLogs, TestCase):
         response = self.client.post(
             self.url("bill_create"),
             {
-                "property": self.prop.pk, "kind": "gas", "supplier": "Flogas", "period_start": "2026-10-01",
-                "period_end": "2026-10-31", "amount": "90.00", "issued_on": "2026-11-03", "due_date": "2026-11-17",
-                "split_method": "equal", "notes": "", "account_number": "",
+                "property": self.prop.pk,
+                "kind": "gas",
+                "supplier": "Flogas",
+                "period_start": "2026-10-01",
+                "period_end": "2026-10-31",
+                "amount": "90.00",
+                "issued_on": "2026-11-03",
+                "due_date": "2026-11-17",
+                "split_method": "equal",
+                "notes": "",
+                "account_number": "",
             },
         )
         bill = UtilityBill.objects.get(kind="gas")
@@ -468,8 +501,15 @@ class ViewTests(QuietRequestLogs, TestCase):
     def test_create_rejects_another_organisations_house(self):
         response = self.client.post(
             self.url("bill_create"),
-            {"property": self.other_tenancy.property.pk, "kind": "gas", "period_start": "2026-10-01",
-             "period_end": "2026-10-31", "amount": "90.00", "due_date": "2026-11-17", "split_method": "equal"},
+            {
+                "property": self.other_tenancy.property.pk,
+                "kind": "gas",
+                "period_start": "2026-10-01",
+                "period_end": "2026-10-31",
+                "amount": "90.00",
+                "due_date": "2026-11-17",
+                "split_method": "equal",
+            },
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].has_error("property"))
@@ -501,7 +541,9 @@ class ViewTests(QuietRequestLogs, TestCase):
     def test_undo_via_view_blocked_after_payment(self):
         services.recharge(self.bill)
         charge = self.bill.shares.get(member=self.a).charge
-        payment = record_payment(self.org, amount=D("5.00"), received_on=date(2026, 12, 5), member=self.a, allocate=False)
+        payment = record_payment(
+            self.org, amount=D("5.00"), received_on=date(2026, 12, 5), member=self.a, allocate=False
+        )
         allocate_payment(payment, plan=[(charge, D("5.00"))])
         response = self.client.post(self.url("bill_undo", self.bill.pk), follow=True)
         self.assertContains(response, "already paid")
@@ -510,9 +552,17 @@ class ViewTests(QuietRequestLogs, TestCase):
     def test_bill_document_upload_and_access_checked_downloads(self):
         response = self.client.post(
             self.url("bill_edit", self.bill.pk),
-            {"property": self.prop.pk, "kind": "electricity", "supplier": "Electric Ireland",
-             "period_start": "2026-10-01", "period_end": "2026-11-30", "amount": "150.00",
-             "due_date": "2026-12-16", "split_method": "equal", "document": pdf_upload("Oct bill.pdf")},
+            {
+                "property": self.prop.pk,
+                "kind": "electricity",
+                "supplier": "Electric Ireland",
+                "period_start": "2026-10-01",
+                "period_end": "2026-11-30",
+                "amount": "150.00",
+                "due_date": "2026-12-16",
+                "split_method": "equal",
+                "document": pdf_upload("Oct bill.pdf"),
+            },
         )
         self.assertRedirects(response, self.url("bill_detail", self.bill.pk))
         self.bill.refresh_from_db()
@@ -523,6 +573,11 @@ class ViewTests(QuietRequestLogs, TestCase):
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertIn("Oct_bill.pdf", response["Content-Disposition"])
         self.assertEqual(b"".join(response.streaming_content)[:5], b"%PDF-")
+        # The edit page links to the access-checked download, never to the raw media file.
+        response = self.client.get(self.url("bill_edit", self.bill.pk))
+        self.assertContains(response, self.url("bill_document", self.bill.pk))
+        self.assertContains(response, "Oct_bill.pdf")
+        self.assertNotContains(response, self.bill.document.name)
         # The other landlord can't fetch it.
         self.client.force_login(self.other_user)
         self.assertEqual(self.client.get(self.url("bill_document", self.bill.pk)).status_code, 404)
@@ -540,37 +595,104 @@ class ViewTests(QuietRequestLogs, TestCase):
         fake = SimpleUploadedFile("bill.pdf", b"<html><script>alert(1)</script></html>", content_type="application/pdf")
         response = self.client.post(
             self.url("bill_edit", self.bill.pk),
-            {"property": self.prop.pk, "kind": "electricity", "period_start": "2026-10-01",
-             "period_end": "2026-11-30", "amount": "150.00", "due_date": "2026-12-16", "split_method": "equal",
-             "document": fake},
+            {
+                "property": self.prop.pk,
+                "kind": "electricity",
+                "period_start": "2026-10-01",
+                "period_end": "2026-11-30",
+                "amount": "150.00",
+                "due_date": "2026-12-16",
+                "split_method": "equal",
+                "document": fake,
+            },
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["form"].has_error("document"))
         html = SimpleUploadedFile("bill.html", b"<p>hi</p>", content_type="text/html")
         response = self.client.post(
             self.url("bill_edit", self.bill.pk),
-            {"property": self.prop.pk, "kind": "electricity", "period_start": "2026-10-01",
-             "period_end": "2026-11-30", "amount": "150.00", "due_date": "2026-12-16", "split_method": "equal",
-             "document": html},
+            {
+                "property": self.prop.pk,
+                "kind": "electricity",
+                "period_start": "2026-10-01",
+                "period_end": "2026-11-30",
+                "amount": "150.00",
+                "due_date": "2026-12-16",
+                "split_method": "equal",
+                "document": html,
+            },
         )
         self.assertTrue(response.context["form"].has_error("document"))
+
+    def test_bill_form_validation_messages(self):
+        base = {"property": self.prop.pk, "kind": "gas", "amount": "90.00", "split_method": "equal"}
+        response = self.client.post(
+            self.url("bill_create"),
+            {**base, "period_start": "2026-10-31", "period_end": "2026-10-01", "due_date": "2026-11-17"},
+        )
+        form = response.context["form"]
+        self.assertEqual(form.errors["period_end"], ["The bill period can't end before it starts."])
+        response = self.client.post(
+            self.url("bill_create"), {**base, "period_start": "2026-10-01", "period_end": "2026-10-31"}
+        )
+        self.assertEqual(response.context["form"].errors["due_date"], ["Set when tenants' shares are due."])
+        response = self.client.post(
+            self.url("bill_create"),
+            {**base, "period_start": "2026-10-01", "period_end": "2026-10-31", "split_method": "landlord_pays"},
+        )
+        bill = UtilityBill.objects.get(kind="gas")
+        self.assertRedirects(response, self.url("bill_detail", bill.pk))  # no due date needed when you pay
+        response = self.client.get(self.url("bill_detail", bill.pk))
+        self.assertContains(response, "Paid by you")
+
+    def test_home_filters(self):
+        make_bill(
+            self.org,
+            self.prop,
+            kind=UtilityBill.Kind.BROADBAND,
+            split_method=UtilityBill.SplitMethod.LANDLORD_PAYS,
+            due_date=None,
+        )
+        response = self.client.get(self.url("home"), {"year": "2026", "status": "landlord_pays"})
+        bills = [row.bill for _, rows in response.context["groups"] for row in rows]
+        self.assertEqual([b.kind for b in bills], ["broadband"])
+        response = self.client.get(self.url("home"), {"year": "2026", "status": "draft"})
+        bills = [row.bill for _, rows in response.context["groups"] for row in rows]
+        self.assertEqual(bills, [self.bill])
+        self.assertEqual(response.context["stats"]["to_recharge_count"], 1)
 
     def test_recharged_bill_amounts_are_locked(self):
         services.recharge(self.bill)
         self.client.post(
             self.url("bill_edit", self.bill.pk),
-            {"property": self.prop.pk, "kind": "gas", "period_start": "2026-10-01", "period_end": "2026-11-30",
-             "amount": "999.00", "due_date": "2026-12-16", "split_method": "equal", "notes": "Read the meter"},
+            {
+                "property": self.prop.pk,
+                "kind": "gas",
+                "period_start": "2026-10-01",
+                "period_end": "2026-11-30",
+                "amount": "999.00",
+                "due_date": "2026-12-16",
+                "split_method": "equal",
+                "notes": "Read the meter",
+            },
         )
         self.bill.refresh_from_db()
-        self.assertEqual((self.bill.amount, self.bill.kind, self.bill.notes), (D("150.00"), "electricity", "Read the meter"))
+        self.assertEqual(
+            (self.bill.amount, self.bill.kind, self.bill.notes), (D("150.00"), "electricity", "Read the meter")
+        )
 
     def test_meter_reading_create_list_and_photo(self):
         with mock.patch("utilities.forms.today", return_value=date(2026, 12, 5)):
             response = self.client.post(
                 self.url("reading_create"),
-                {"property": self.prop.pk, "kind": "electricity", "reading": "48213", "read_on": "2026-12-01",
-                 "photo": png_upload(), "notes": "Bill day"},
+                {
+                    "property": self.prop.pk,
+                    "kind": "electricity",
+                    "reading": "48213",
+                    "read_on": "2026-12-01",
+                    "photo": png_upload(),
+                    "notes": "Bill day",
+                },
             )
         self.assertRedirects(response, self.url("readings", self.prop.pk))
         reading = MeterReading.objects.get()

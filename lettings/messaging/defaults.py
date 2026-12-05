@@ -112,13 +112,13 @@ DEFAULT_TEMPLATES = [
         "category": "utility",
         "subject": "Payment received, thank you",
         "body": (
-            "Hi {first_name}, good news: your payment of {amount_paid} has reached {landlord}'s account. "
-            "Thank you! Your updated rent statement is in the tenant portal: {portal_url}\n\n"
-            "No need to reply."
+            "Hi {first_name}, good news: your payment of {amount_paid} has arrived in our account. Thank you! "
+            "Your updated rent statement is in the tenant portal: {portal_url}\n\n"
+            "From {landlord}. No need to reply."
         ),
         "whatsapp_template_name": "lettings_payment_received",
         "whatsapp_language": "en_GB",
-        "whatsapp_parameters": "first_name,amount_paid,landlord,portal_url",
+        "whatsapp_parameters": "first_name,amount_paid,portal_url,landlord",
         "whatsapp_buttons": "",
     },
 ]

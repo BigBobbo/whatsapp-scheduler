@@ -82,8 +82,9 @@ def _catch_up_days() -> int:
 
 
 def quiet_hours() -> tuple[int, int]:
+    """(start hour, end hour) in Europe/Dublin; equal hours mean no quiet hours."""
     start, end = getattr(settings, "MESSAGING_QUIET_HOURS", (21, 9))
-    return int(start), int(end)
+    return int(start) % 24, int(end) % 24
 
 
 def quiet_hours_label() -> str:
@@ -391,8 +392,8 @@ def _queue(organisation, tenant, *, member=None, template=None, body="", subject
     now = now or timezone.now()
     if tenant.organisation_id != organisation.pk:
         raise ValueError("This tenant belongs to another organisation.")
-    if member is not None and member.tenancy.organisation_id != organisation.pk:
-        raise ValueError("This tenancy belongs to another organisation.")
+    if member is not None and (member.tenancy.organisation_id != organisation.pk or member.tenant_id != tenant.pk):
+        raise ValueError("This tenancy doesn't belong to this tenant.")
     if dedupe_key:
         existing = Message.objects.filter(dedupe_key=dedupe_key).first()
         if existing is not None:
@@ -642,7 +643,10 @@ def _claim(message, now) -> bool:
     return claimed == 1
 
 
-def _reminder_no_longer_needed(message) -> str:
+STALE_AFTER = timedelta(hours=24)  # automatic reminders later than this are dropped, not sent
+
+
+def _reminder_no_longer_needed(message, now) -> str:
     """Reason to cancel an automatic reminder at send time ("" to go ahead)."""
     if message.rule_id is None:
         return ""
@@ -652,6 +656,10 @@ def _reminder_no_longer_needed(message) -> str:
         charge = with_paid(Charge.objects.filter(pk=message.charge_id)).first()
         if charge is None or charge.is_waived or charge.paid >= charge.amount:
             return "Not sent: the rent was paid before the reminder went out."
+        if message.rule.kind == ReminderRule.Kind.RENT_DUE_BEFORE and charge.due_date < timezone.localdate(now):
+            return "Not sent: the due date passed before it could go out."
+    if now - message.scheduled_for > STALE_AFTER:
+        return "Not sent: it would have arrived more than a day late."
     return ""
 
 
@@ -664,7 +672,7 @@ def send_message(message, now=None) -> str:
     message = Message.objects.select_related(
         "tenant", "organisation", "template", "rule", "in_reply_to", "member"
     ).get(pk=message.pk)
-    reason = _reminder_no_longer_needed(message)
+    reason = _reminder_no_longer_needed(message, now)
     if reason:
         message.status, message.error, message.locked_until = Status.CANCELLED, reason, None
         message.save(update_fields=["status", "error", "locked_until", "updated_at"])
@@ -756,6 +764,17 @@ def cancel_message(message, reason="") -> bool:
     ).update(status=Status.CANCELLED, error=(reason or "Cancelled.")[:1000], updated_at=timezone.now())
     message.refresh_from_db()
     return updated == 1
+
+
+def outcome_counts(messages) -> Counter:
+    """Current statuses of these messages, counting a failed WhatsApp message whose email copy
+    went out by its copy's status."""
+    ids = [m.pk for m in messages]
+    copies = dict(Message.objects.filter(fallback_for_id__in=ids).values_list("fallback_for_id", "status"))
+    return Counter(
+        copies.get(pk, status) if status == Status.FAILED else status
+        for pk, status in Message.objects.filter(pk__in=ids).values_list("pk", "status")
+    )
 
 
 def dispatch(messages, now=None) -> Counter:
@@ -873,14 +892,27 @@ def run_rule(rule, now=None) -> list[Message]:
     now = now or timezone.now()
     as_of = timezone.localdate(now)
     created = []
+    if rule.template.category != MessageTemplate.Category.UTILITY:
+        logger.warning("Reminder rule %s skipped: automatic reminders can't use marketing templates", rule.pk)
+        return created
     for occurrence in rule_occurrences(rule, now):
-        send_at = local_datetime(occurrence, rule.send_time)
-        for recipient, charge in rule_targets(rule, occurrence, as_of):
+        # A reminder created late (worker was down) is due now, not back at its usual time.
+        send_at = max(local_datetime(occurrence, rule.send_time), now)
+        targets = [
+            (recipient, charge, rule_dedupe_key(rule, occurrence, charge=charge, tenant=recipient.tenant))
+            for recipient, charge in rule_targets(rule, occurrence, as_of)
+        ]
+        # One query for "already done" instead of one per tenant (this runs every minute).
+        done = set(
+            Message.objects.filter(dedupe_key__in=[key for _, _, key in targets]).values_list("dedupe_key", flat=True)
+        )
+        for recipient, charge, key in targets:
+            if key in done:
+                continue
             message, was_created = _queue(
                 rule.organisation, recipient.tenant, member=recipient.member, template=rule.template,
                 channel=rule.channel, scheduled_for=send_at, status=Status.SCHEDULED, rule=rule,
-                charge=charge, now=now,
-                dedupe_key=rule_dedupe_key(rule, occurrence, charge=charge, tenant=recipient.tenant),
+                charge=charge, now=now, dedupe_key=key,
             )
             if was_created:
                 created.append(message)
@@ -1040,6 +1072,13 @@ def detect_intent(body="", button_payload="") -> str:
     return InboundMessage.Intent.NONE
 
 
+def tenants_with_phone(phone) -> list:
+    """Every tenant (any organisation) whose mobile normalises to this E.164 number."""
+    if not phone:
+        return []
+    return [t for t in Tenant.objects.exclude(phone="").iterator() if normalise_phone(t.phone) == phone]
+
+
 def match_tenant(*, phone="", bsuid="", context_message=None):
     """Find the tenant behind an inbound WhatsApp message (across all organisations).
 
@@ -1067,7 +1106,7 @@ def match_tenant(*, phone="", bsuid="", context_message=None):
         for sent in recent:
             if normalise_phone(sent.tenant.phone) == phone:
                 return sent.tenant
-        candidates = [t for t in Tenant.objects.exclude(phone="").iterator() if normalise_phone(t.phone) == phone]
+        candidates = tenants_with_phone(phone)
         if candidates:
             current = set(
                 active_members(on=timezone.localdate()).filter(tenant__in=candidates).values_list("tenant_id", flat=True)
@@ -1112,8 +1151,14 @@ def handle_inbound(inbound, now=None):
     business = tenant.organisation.name
     intent = inbound.intent
     if intent == InboundMessage.Intent.STOP:
-        if tenant.whatsapp_opt_in:
-            record_consent(tenant, opted_in=False, source="Replied STOP on WhatsApp", now=now)
+        # Every landlord sends from the same business number, so STOP applies to every tenant
+        # record with this phone number, not just the one we matched.
+        affected = {tenant.pk: tenant}
+        for other in tenants_with_phone(inbound.from_phone):
+            affected.setdefault(other.pk, other)
+        for person in affected.values():
+            if person.whatsapp_opt_in:
+                record_consent(person, opted_in=False, source="Replied STOP on WhatsApp", now=now)
         _mark_handled(inbound, now)
         return queue_reply(
             inbound,
@@ -1309,8 +1354,8 @@ def message_stats(organisation, now=None) -> dict:
         "read_this_month": whatsapp.filter(read_at__isnull=False).count(),
         "pending": messages.filter(status__in=PENDING).count(),
         "failed_recent": messages.filter(status=Status.FAILED, failed_at__gte=now - timedelta(days=30)).count(),
-        "current_tenants": members.values("tenant").distinct().count(),
-        "opted_in": members.filter(tenant__whatsapp_opt_in=True).values("tenant").distinct().count(),
+        "current_tenants": members.order_by().values("tenant").distinct().count(),
+        "opted_in": members.filter(tenant__whatsapp_opt_in=True).order_by().values("tenant").distinct().count(),
     }
 
 

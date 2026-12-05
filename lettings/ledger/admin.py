@@ -15,7 +15,8 @@ class ChargeAdmin(admin.ModelAdmin):
     list_filter = ["organisation", "kind", "is_waived"]
     search_fields = ["description", "member__tenant__first_name", "member__tenant__last_name"]
     date_hierarchy = "due_date"
-    raw_id_fields = ["member", "tenancy"]
+    raw_id_fields = ["member", "tenancy", "waived_by"]
+    readonly_fields = ["waived_at"]
     inlines = [AllocationInline]
 
 

@@ -31,7 +31,6 @@ from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import F
 from django.template.loader import render_to_string
-from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Membership, User
@@ -179,7 +178,11 @@ def create_signature_request(
         for member in members:
             parties.append(
                 SignatureParty(
-                    request=sig, member=member, name=member.tenant.full_name, email=member.tenant.email, role=Role.TENANT
+                    request=sig,
+                    member=member,
+                    name=member.tenant.full_name,
+                    email=member.tenant.email,
+                    role=Role.TENANT,
                 )
             )
         if include_guarantors:
@@ -256,7 +259,9 @@ def resend(party: SignatureParty) -> None:
     if not party.request.is_open:
         raise SigningError("This request isn't open for signing.")
     if party.status != PartyStatus.PENDING:
-        raise SigningError(f"{party.name} has already {'signed' if party.status == PartyStatus.SIGNED else 'declined'}.")
+        raise SigningError(
+            f"{party.name} has already {'signed' if party.status == PartyStatus.SIGNED else 'declined'}."
+        )
     if not party.email:
         raise SigningError(f"There's no email address for {party.name}. Copy their link and send it another way.")
     if not _send_invitation(party):
@@ -327,7 +332,8 @@ def sign(
             raise SigningError("Tick the box to confirm you agree to sign electronically.")
         if not names_match(typed_name, party.name):
             raise SigningError(
-                f"The name you typed doesn't match the name on this request. Type your full name as shown: {party.name}."
+                "The name you typed doesn't match the name on this request. "
+                f"Type your full name as shown: {party.name}."
             )
         if not document_matches(sig):
             logger.warning("Signature request %s: stored file no longer matches its fingerprint", sig.pk)

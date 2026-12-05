@@ -60,13 +60,19 @@ class PositionTests(TestCase):
 
     def test_due_paid_and_held_come_from_deposit_allocations(self):
         position = services.deposit_status(self.a)
-        self.assertEqual((position.due, position.paid, position.held, position.status), (D("500.00"), D("0.00"), D("0.00"), "awaiting"))
+        self.assertEqual(
+            (position.due, position.paid, position.held, position.status),
+            (D("500.00"), D("0.00"), D("0.00"), "awaiting"),
+        )
         pay(self.org, self.a, "200.00")
         position = services.deposit_status(self.a)
         self.assertEqual((position.paid, position.outstanding, position.status), (D("200.00"), D("300.00"), "awaiting"))
         pay(self.org, self.a, "800.00")  # 300 more for the deposit, the rest goes to rent
         position = services.deposit_status(self.a)
-        self.assertEqual((position.paid, position.held, position.outstanding, position.status), (D("500.00"), D("500.00"), D("0.00"), "held"))
+        self.assertEqual(
+            (position.paid, position.held, position.outstanding, position.status),
+            (D("500.00"), D("500.00"), D("0.00"), "held"),
+        )
         self.assertEqual(services.deposit_status(self.b).paid, D("0.00"))
 
     def test_no_deposit(self):
@@ -91,8 +97,31 @@ class PositionTests(TestCase):
         single = [services.deposit_status(m) for m in (self.a, self.b)]
         self.assertEqual([(p.due, p.paid, p.status) for p in bulk], [(p.due, p.paid, p.status) for p in single])
 
+    def test_register_filters_and_total_held(self):
+        pay(self.org, self.a, "500.00")
+        later = make_tenancy(
+            self.org,
+            tenants=1,
+            deposit=D("400"),
+            start=date(2027, 9, 1),
+            end=date(2028, 5, 31),
+            property_name="5 Next Year Road",
+        )
+        self.assertEqual(later.academic_year, "2027/28")
+        self.assertEqual(
+            [p.member for p in services.register(self.org, academic_year="2027/28")], [later.members.get()]
+        )
+        self.assertEqual([p.member for p in services.register(self.org, status="held")], [self.a])
+        self.assertEqual(
+            [p.member for p in services.register(self.org, property=later.property)], [later.members.get()]
+        )
+        self.assertEqual(services.total_held(self.org), D("500.00"))
+        self.assertEqual(services.sync_all(self.org), 3)
+
     def test_cap_warning(self):
-        tenancy = make_tenancy(self.org, tenants=1, rent=D("600.00"), deposit=D("900.00"), property_name="6 Big Deposit Row")
+        tenancy = make_tenancy(
+            self.org, tenants=1, rent=D("600.00"), deposit=D("900.00"), property_name="6 Big Deposit Row"
+        )
         position = services.deposit_status(tenancy.members.get())
         self.assertIn("more than one month's rent", services.deposit_cap_warning(position))
         self.assertEqual(services.deposit_cap_warning(services.deposit_status(self.a)), "")
@@ -129,7 +158,9 @@ class DeductionTests(TestCase):
             services.add_deduction(self.record, reason="Rent", amount=D("10"), charge=their_rent)
 
     def test_deduction_covering_a_charge_is_capped_at_what_is_unpaid(self):
-        key = add_charge(self.a, kind=Charge.Kind.FEE, description="Replacement key", amount=D("30.00"), due_date=date(2026, 10, 1))
+        key = add_charge(
+            self.a, kind=Charge.Kind.FEE, description="Replacement key", amount=D("30.00"), due_date=date(2026, 10, 1)
+        )
         self.assertIn(key, services.deductible_charges(self.a))
         services.add_deduction(self.record, reason="Replacement key", amount=D("20.00"), charge=key)
         with self.assertRaisesMessage(ValidationError, "is unpaid"):
@@ -221,9 +252,15 @@ class ReturnTests(TestCase):
 class QueueTests(TestCase):
     def setUp(self):
         self.user, self.org = make_landlord()
-        self.ending = make_tenancy(self.org, tenants=1, deposit=D("500"), end=date(2027, 5, 31), property_name="1 Ending Road")
-        self.later = make_tenancy(self.org, tenants=1, deposit=D("500"), end=date(2027, 8, 31), property_name="2 Later Road")
-        self.ended = make_tenancy(self.org, tenants=2, deposit=D("1000"), end=date(2027, 4, 30), property_name="3 Ended Road")
+        self.ending = make_tenancy(
+            self.org, tenants=1, deposit=D("500"), end=date(2027, 5, 31), property_name="1 Ending Road"
+        )
+        self.later = make_tenancy(
+            self.org, tenants=1, deposit=D("500"), end=date(2027, 8, 31), property_name="2 Later Road"
+        )
+        self.ended = make_tenancy(
+            self.org, tenants=2, deposit=D("1000"), end=date(2027, 4, 30), property_name="3 Ended Road"
+        )
         self.ended.status = Tenancy.Status.ENDED
         self.ended.save()
         for tenancy in (self.ending, self.later, self.ended):
@@ -265,7 +302,9 @@ class SummaryTests(TestCase):
         self.record.notes = "Private landlord note"
         self.record.save()
         summary = services.deposit_summary(self.member)
-        self.assertEqual((summary.status, summary.held, summary.deductions, summary.to_return), ("held", D("600.00"), (), None))
+        self.assertEqual(
+            (summary.status, summary.held, summary.deductions, summary.to_return), ("held", D("600.00"), (), None)
+        )
         self.assertNotIn("Private landlord note", repr(summary))
         services.propose_return(self.member)
         summary = services.deposit_summary(self.member)
@@ -291,7 +330,9 @@ class ViewTests(QuietRequestLogs, TestCase):
         self.a, self.b = list(self.tenancy.members.order_by("id"))
         pay(self.org, self.a, "500.00")
         self.other_user, self.other_org = make_landlord(email="other@example.com", org_name="Other Lets")
-        self.other = make_tenancy(self.other_org, tenants=1, deposit=D("700"), property_name="8 Other Street").members.get()
+        self.other = make_tenancy(
+            self.other_org, tenants=1, deposit=D("700"), property_name="8 Other Street"
+        ).members.get()
         pay(self.other_org, self.other, "700.00")
         self.client.force_login(self.user)
 
@@ -333,13 +374,19 @@ class ViewTests(QuietRequestLogs, TestCase):
     def test_other_organisation_gets_404(self):
         record = services.sync_record(self.other)
         deduction = services.add_deduction(record, reason="Cleaning", amount=D("20"), evidence=evidence())
-        for url in [self.url("detail", self.other.pk), self.url("statement", self.other.pk),
-                    self.url("deduction_evidence", deduction.pk)]:
+        for url in [
+            self.url("detail", self.other.pk),
+            self.url("statement", self.other.pk),
+            self.url("deduction_evidence", deduction.pk),
+        ]:
             self.assertEqual(self.client.get(url).status_code, 404, url)
         posts = {
             "deduction_add": {"reason": "x", "amount": "10"},
-            "propose": {}, "record_return": {"amount": "680", "returned_on": "2026-12-01", "method": "cash"},
-            "dispute": {}, "reopen": {}, "notes": {"notes": "x"},
+            "propose": {},
+            "record_return": {"amount": "680", "returned_on": "2026-12-01", "method": "cash"},
+            "dispute": {},
+            "reopen": {},
+            "notes": {"notes": "x"},
         }
         for name, data in posts.items():
             self.assertEqual(self.client.post(self.url(name, self.other.pk), data).status_code, 404, name)
@@ -377,13 +424,21 @@ class ViewTests(QuietRequestLogs, TestCase):
         self.assertContains(response, "more than the deposit held", status_code=400)
         self.client.post(self.url("propose", self.a.pk))
         self.assertEqual(services.deposit_status(self.a).status, "return_pending")
-        response = self.client.post(self.url("record_return", self.a.pk), {"amount": "455.00", "returned_on": "2026-12-01", "method": "bank_transfer"})
+        response = self.client.post(
+            self.url("record_return", self.a.pk),
+            {"amount": "455.00", "returned_on": "2026-12-01", "method": "bank_transfer"},
+        )
         self.assertRedirects(response, self.url("detail", self.a.pk))
         record = DepositRecord.objects.get(member=self.a)
-        self.assertEqual((record.status, record.returned_amount, record.returned_on), ("part_returned", D("455.00"), date(2026, 12, 1)))
+        self.assertEqual(
+            (record.status, record.returned_amount, record.returned_on),
+            ("part_returned", D("455.00"), date(2026, 12, 1)),
+        )
 
     def test_record_return_with_wrong_amount_shows_an_error(self):
-        response = self.client.post(self.url("record_return", self.a.pk), {"amount": "400.00", "returned_on": "2026-12-01", "method": "cash"})
+        response = self.client.post(
+            self.url("record_return", self.a.pk), {"amount": "400.00", "returned_on": "2026-12-01", "method": "cash"}
+        )
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "Add a deduction", status_code=400)
         self.assertIsNone(DepositRecord.objects.get(member=self.a).returned_on)

@@ -14,6 +14,14 @@ Status = MaintenanceRequest.Status
 UrgentIssue = MaintenanceRequest.UrgentIssue
 
 
+class Form(forms.Form):
+    """Labels without Django's trailing colon, matching the rest of the app."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
+
+
 class MultipleImageInput(forms.FileInput):
     allow_multiple_selected = True
 
@@ -47,7 +55,7 @@ class MultipleImageField(forms.ImageField):
 EMERGENCY_CHOICES = [("", "No, it isn't an emergency")] + list(UrgentIssue.choices)
 
 
-class RequestFilterForm(forms.Form):
+class RequestFilterForm(Form):
     property = forms.ModelChoiceField(queryset=Property.objects.none(), required=False, empty_label="All houses")
     priority = forms.ChoiceField(choices=[("", "Any priority")] + list(Priority.choices), required=False)
     status = forms.ChoiceField(choices=[("", "Any status")] + list(Status.choices), required=False)
@@ -58,7 +66,7 @@ class RequestFilterForm(forms.Form):
         self.fields["property"].queryset = Property.objects.filter(organisation=organisation)
 
 
-class RequestForm(forms.Form):
+class RequestForm(Form):
     """A landlord logging a problem on behalf of a house (or a tenant who rang)."""
 
     property = forms.ModelChoiceField(queryset=Property.objects.none(), label="House")
@@ -105,12 +113,10 @@ class RequestForm(forms.Form):
             "property"
         )
         self.fields["room"].label_from_instance = lambda room: f"{room.property.name} · {room.name}"
-        self.fields["reported_by_tenant"].queryset = (
-            Tenant.objects.filter(organisation=organisation)
-            .exclude(tenancy_memberships__isnull=True)
-            .exclude(tenancy_memberships__tenancy__status__in=[Tenancy.Status.ENDED, Tenancy.Status.CANCELLED])
-            .distinct()
-        )
+        current = [Tenancy.Status.DRAFT, Tenancy.Status.AWAITING_SIGNATURE, Tenancy.Status.ACTIVE]
+        self.fields["reported_by_tenant"].queryset = Tenant.objects.filter(
+            organisation=organisation, tenancy_memberships__tenancy__status__in=current
+        ).distinct()
         self.fields["reported_by_tenant"].label_from_instance = lambda tenant: tenant.full_name
 
     def clean(self):
@@ -147,7 +153,7 @@ class RequestForm(forms.Form):
         )
 
 
-class UpdateForm(forms.Form):
+class UpdateForm(Form):
     body = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False, label="Update")
     is_internal = forms.BooleanField(
         required=False, label="Internal note: tenants won't see it and nobody gets an email"
@@ -163,7 +169,7 @@ class UpdateForm(forms.Form):
         return data
 
 
-class DetailsForm(forms.Form):
+class DetailsForm(Form):
     priority = forms.ChoiceField(choices=Priority.choices)
     urgent_issue = forms.ChoiceField(
         choices=[("", "Not an emergency")] + list(UrgentIssue.choices), required=False, label="Emergency"
@@ -188,14 +194,14 @@ class DetailsForm(forms.Form):
         return cls(data, initial=initial, prefix="details")
 
 
-class PhotoForm(forms.Form):
+class PhotoForm(Form):
     photos = MultipleImageField(required=True, label="Add photos")
 
 
 # --- Tenant portal --------------------------------------------------------------------------
 
 
-class TenantRequestForm(forms.Form):
+class TenantRequestForm(Form):
     """For the tenant portal: ``form.save(member=request.tenant_member, user=request.user)``."""
 
     WHERE_CHOICES = [("shared", "A shared area (kitchen, bathroom, hall...)"), ("room", "My room")]
@@ -208,11 +214,11 @@ class TenantRequestForm(forms.Form):
         help_text="When it started and anything you've tried.",
     )
     category = forms.ChoiceField(choices=Category.choices, initial=Category.OTHER, label="What kind of problem?")
-    urgent_issue = forms.ChoiceField(choices=EMERGENCY_CHOICES, required=False, label="Is any of these happening?")
-    where = forms.ChoiceField(choices=WHERE_CHOICES, initial="shared", widget=forms.RadioSelect, label="Where?")
-    access_permission = forms.BooleanField(
-        required=False, label="A contractor can let themselves in if nobody is home"
+    urgent_issue = forms.ChoiceField(
+        choices=[("", "None of these")] + list(UrgentIssue.choices), required=False, label="Is any of these happening?"
     )
+    where = forms.ChoiceField(choices=WHERE_CHOICES, initial="shared", widget=forms.RadioSelect, label="Where?")
+    access_permission = forms.BooleanField(required=False, label="A contractor can let themselves in if nobody is home")
     shared_with_house = forms.BooleanField(required=False, initial=True, label="Let my housemates see this")
     photos = MultipleImageField(help_text="Photos help get it fixed faster (up to 6).")
 
@@ -235,7 +241,7 @@ class TenantRequestForm(forms.Form):
         )
 
 
-class TenantCommentForm(forms.Form):
+class TenantCommentForm(Form):
     """For the tenant portal: ``form.save(job=..., user=request.user)``."""
 
     body = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), label="Add an update")

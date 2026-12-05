@@ -1,0 +1,73 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .search { display: flex; gap: 8px; margin-bottom: 16px; max-width: 560px; }
+  .search input { flex: 1 1 auto; }
+</style>
+{% endblock %}
+{% block page_title %}Tenants{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn primary" href="{% url 'tenancies:tenant_create' %}">Add a tenant</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% include "tenancies/_tabs.html" with active_tab="tenants" %}
+
+<form method="get" class="search" role="search">
+  <label class="sr-only" for="tenant-search">Search tenants</label>
+  <input type="search" id="tenant-search" name="q" value="{{ query }}" placeholder="Name, email, mobile or college" autocomplete="off">
+  <button class="btn" type="submit">Search</button>
+  {% if query %}<a class="btn ghost" href="{% url 'tenancies:tenant_list' %}">Clear</a>{% endif %}
+</form>
+
+{% if rows %}
+<div class="card flush">
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Lives at</th>
+          <th scope="col">College</th>
+          <th scope="col">Mobile</th>
+          <th scope="col">Email</th>
+          <th scope="col">Portal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}{% with t=row.tenant home=row.home %}
+        <tr>
+          <td data-label="Name"><a class="row-link" href="{% url 'tenancies:tenant_detail' t.pk %}">{{ t.full_name }}</a></td>
+          <td data-label="Lives at">
+            {% if home %}
+              <div>{{ home.tenancy.property.name }}{% if home.room %} <span class="muted small">· {{ home.room.name }}</span>{% endif %}
+                {% if home.tenancy.status != "active" or home.start_date > today %}<div class="muted small">{{ home.tenancy.get_status_display }} from {{ home.start_date|date:"j M Y" }}</div>{% endif %}
+              </div>
+            {% else %}<span class="muted">No tenancy</span>{% endif %}
+          </td>
+          <td data-label="College">{{ t.college|default:"—" }}</td>
+          <td data-label="Mobile">{% if t.phone %}<a href="tel:{{ t.phone }}">{{ t.phone }}</a>{% else %}—{% endif %}</td>
+          <td data-label="Email">{% if t.email %}<a href="mailto:{{ t.email }}">{{ t.email }}</a>{% else %}—{% endif %}</td>
+          <td data-label="Portal">
+            {% if row.portal == "active" %}{% badge "active" "Active" %}{% elif row.portal == "invited" %}{% badge "pending" "Invited" %}{% else %}<span class="muted small">Not invited</span>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "tenancies/_pagination.html" %}
+{% elif query %}
+<div class="card empty">
+  <h3>No tenants match “{{ query }}”</h3>
+  <p>Check the spelling, or search by part of their name, email, mobile number or college.</p>
+  {% if can_edit %}<a class="btn" href="{% url 'tenancies:tenant_create' %}">Add a tenant</a>{% endif %}
+</div>
+{% else %}
+<div class="card empty">
+  <h3>No tenants yet</h3>
+  <p>Add your tenants here, or add them while you set up a tenancy.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'tenancies:tenant_create' %}">Add a tenant</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

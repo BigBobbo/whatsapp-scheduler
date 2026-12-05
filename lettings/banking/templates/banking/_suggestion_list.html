@@ -11,13 +11,13 @@
       </div>
       {% if can_edit %}
         <div class="inline-form">
-          <form method="post" action="{% url 'banking:accept' txn.pk %}" hx-post="{% url 'banking:accept' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="inline-form">
+          <form method="post" action="{% url 'banking:accept' txn.pk %}"{% if inline %} hx-post="{% url 'banking:accept' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML"{% endif %} class="inline-form">
             {% csrf_token %}
             <input type="hidden" name="suggestion" value="{{ s.pk }}">
             <input type="hidden" name="next" value="{{ next_url }}">
             <button class="btn primary small" type="submit">Accept<span class="sr-only">: {{ s.member.tenant.full_name }} paid this</span></button>
           </form>
-          <form method="post" action="{% url 'banking:reject' txn.pk %}" hx-post="{% url 'banking:reject' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML" class="inline-form">
+          <form method="post" action="{% url 'banking:reject' txn.pk %}"{% if inline %} hx-post="{% url 'banking:reject' txn.pk %}" hx-target="#txn-{{ txn.pk }}" hx-swap="outerHTML"{% endif %} class="inline-form">
             {% csrf_token %}
             <input type="hidden" name="suggestion" value="{{ s.pk }}">
             <input type="hidden" name="next" value="{{ next_url }}">

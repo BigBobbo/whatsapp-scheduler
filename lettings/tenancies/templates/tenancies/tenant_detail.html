@@ -1,0 +1,155 @@
+{% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .grid > .card + .card { margin-top: 0; }
+  .grid + .card, .card + .grid { margin-top: 16px; }
+  .ref { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ref .code-box { font-size: 0.95rem; padding: 3px 8px; }
+  .invite-link { display: flex; gap: 8px; flex-wrap: wrap; }
+  .invite-link input { flex: 1 1 260px; font-family: var(--mono); font-size: 0.86rem; }
+  .card h3 { margin-top: 4px; }
+  .card h3 + p, .card h3 + div { margin-top: 0; }
+  .section-gap { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+</style>
+{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'tenancies:tenant_list' %}">Tenants</a> › {{ tenant.full_name }}</nav>
+{% endblock %}
+{% block page_title %}{{ tenant.full_name }}{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn" href="{% url 'tenancies:tenant_edit' tenant.pk %}">Edit</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% for note in notes %}<div class="alert warning mb-2">{{ note }}</div>{% endfor %}
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="contact-heading">
+    <h2 id="contact-heading">Contact</h2>
+    <dl class="kv">
+      <dt>Email</dt><dd>{% if tenant.email %}<a href="mailto:{{ tenant.email }}">{{ tenant.email }}</a>{% else %}<span class="muted">Not given</span>{% endif %}</dd>
+      <dt>Mobile</dt><dd>{% if tenant.phone %}<a href="tel:{{ tenant.phone }}">{{ tenant.phone }}</a>{% else %}<span class="muted">Not given</span>{% endif %}</dd>
+      <dt>Prefers</dt><dd>{{ tenant.get_preferred_channel_display }}</dd>
+      {% if tenant.college or tenant.course %}<dt>College</dt><dd>{{ tenant.college }}{% if tenant.college and tenant.course %} · {% endif %}{{ tenant.course }}</dd>{% endif %}
+      {% if tenant.student_number %}<dt>Student number</dt><dd class="mono">{{ tenant.student_number }}</dd>{% endif %}
+      <dt>Emergency contact</dt><dd>{% if tenant.emergency_contact_name or tenant.emergency_contact_phone %}{{ tenant.emergency_contact_name }}{% if tenant.emergency_contact_phone %} <a href="tel:{{ tenant.emergency_contact_phone }}">{{ tenant.emergency_contact_phone }}</a>{% endif %}{% else %}<span class="muted">Not given</span>{% endif %}</dd>
+      {% if current %}<dt>Lives at</dt><dd><a href="{% url 'properties:detail' current.tenancy.property_id %}">{{ current.tenancy.property.name }}</a>{% if current.room %} · {{ current.room.name }}{% endif %}</dd>{% endif %}
+      {% if tenant.notes %}<dt>Notes</dt><dd>{{ tenant.notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="portal-heading">
+    <h2 id="portal-heading">Tenant portal</h2>
+    {% if tenant.user_id %}
+      <p>{% badge "active" "Has a login" %}</p>
+      <p class="muted mb-0">They log in with {{ tenant.user.email }} to see their rent, payment reference, bills and documents.</p>
+    {% elif invitation %}
+      <p>{% badge "pending" "Invited" %} <span class="muted small">Sent {{ invitation.created_at|date:"j M Y" }}. The link works until {{ invitation.expires_at|date:"j M Y" }}.</span></p>
+      {% if invite_link %}
+        <label for="invite-link">Invitation link</label>
+        <div class="invite-link mt-1">
+          <input type="text" id="invite-link" value="{{ invite_link }}" readonly aria-describedby="invite-link-help">
+          <button type="button" class="btn small" data-copy="{{ invite_link }}">Copy link</button>
+          {% if whatsapp_url %}<a class="btn small" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>{% endif %}
+        </div>
+        <p class="helptext mt-1" id="invite-link-help">Paste it into a WhatsApp message or text. Anyone with the link can set up this tenant's login, so only send it to {{ tenant.first_name }}.</p>
+        <form method="post" action="{% url 'tenancies:tenant_invite' tenant.pk %}" data-confirm="Send a new link? The current one will stop working.">{% csrf_token %}
+          <button class="btn small" type="submit">Send a new link</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="muted">Not invited yet.{% if last_invitation and not last_invitation.accepted_at %} The last invitation expired on {{ last_invitation.expires_at|date:"j M Y" }}.{% endif %}</p>
+      {% if can_edit %}
+        {% if tenant.email %}
+          {% if not has_tenancy %}<p class="helptext">{{ tenant.first_name }} isn't on a tenancy yet, so the portal will be empty until you add them to one.</p>{% endif %}
+          <form method="post" action="{% url 'tenancies:tenant_invite' tenant.pk %}">{% csrf_token %}
+            <button class="btn primary" type="submit">Invite to portal</button>
+          </form>
+          <p class="helptext mt-1">We'll email {{ tenant.email }} a link to set a password, and show you the link so you can send it on WhatsApp too.</p>
+        {% else %}
+          <p class="helptext">Add an email address to invite them. It becomes their login.</p>
+          <a class="btn small" href="{% url 'tenancies:tenant_edit' tenant.pk %}">Add email address</a>
+        {% endif %}
+      {% endif %}
+    {% endif %}
+
+    <div class="section-gap">
+      <h3>WhatsApp consent</h3>
+      {% if tenant.whatsapp_opt_in %}
+        <p class="mb-0">{% badge "active" "Agreed" %}
+          <span class="muted small">{% if tenant.whatsapp_opt_in_at %}Since {{ tenant.whatsapp_opt_in_at|date:"j M Y" }}{% endif %}{% if tenant.whatsapp_opt_in_source %} · {{ tenant.whatsapp_opt_in_source }}{% endif %}</span></p>
+      {% else %}
+        <p class="muted mb-0">No consent recorded. WhatsApp only allows business messages to people who have opted in.{% if can_edit %} <a href="{% url 'tenancies:tenant_edit' tenant.pk %}">Record consent</a>{% endif %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="card flush" aria-labelledby="tenancies-heading">
+  <div class="card-head"><h2 id="tenancies-heading">Tenancies</h2></div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead>
+        <tr>
+          <th scope="col">Property</th>
+          <th scope="col">Dates</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="num">Rent share</th>
+          <th scope="col">Payment reference</th>
+          <th scope="col"><span class="sr-only">Links</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}{% with m=row.member %}
+        <tr>
+          <td data-label="Property">
+            <div>
+              <a class="row-link" href="{% url 'tenancies:detail' m.tenancy_id %}">{{ m.tenancy.property.name }}</a>
+              <div class="muted small">{{ m.tenancy.get_kind_display }}{% if m.room %} · {{ m.room.name }}{% endif %}{% if m.is_lead %} · lead tenant{% endif %}</div>
+            </div>
+          </td>
+          <td data-label="Dates"><span class="nowrap">{{ m.start_date|date:"j M Y" }} – {{ m.end_date|date:"j M Y" }}</span></td>
+          <td data-label="Status">{% badge row.badge_status %}</td>
+          <td data-label="Rent share" class="num">{{ m.rent_share|eur }} <span class="muted small">{{ m.tenancy.get_rent_frequency_display|lower }}</span></td>
+          <td data-label="Payment reference">
+            <span class="ref">
+              <span class="code-box">{{ m.payment_reference }}</span>
+              <button type="button" class="btn small" data-copy="{{ m.payment_reference }}" aria-label="Copy payment reference {{ m.payment_reference }}">Copy</button>
+            </span>
+          </td>
+          <td data-label="">{% if row.statement_url %}<a href="{{ row.statement_url }}">Statement</a>{% endif %}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h3>Not on a tenancy yet</h3>
+    <p>Add {{ tenant.first_name }} to a tenancy from the tenancy's page, or set up a new one.</p>
+    {% if can_edit %}<a class="btn" href="{% url 'tenancies:create' %}">New tenancy</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="guarantors-heading">
+  <div class="card-head"><h2 id="guarantors-heading">Guarantors</h2>{% if can_edit %}<a class="small" href="{% url 'tenancies:tenant_edit' tenant.pk %}">Edit</a>{% endif %}</div>
+  {% if guarantors %}
+    <ul class="list">
+      {% for g in guarantors %}
+      <li>
+        <div>
+          <strong>{{ g.name }}</strong>{% if g.relationship %} <span class="muted">({{ g.relationship }})</span>{% endif %}
+          <div class="muted small">
+            {% if g.email %}<a href="mailto:{{ g.email }}">{{ g.email }}</a>{% endif %}{% if g.email and g.phone %} · {% endif %}{% if g.phone %}<a href="tel:{{ g.phone }}">{{ g.phone }}</a>{% endif %}
+            {% if g.address %}<div>{{ g.address|linebreaksbr }}</div>{% endif %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted mb-0">No guarantor recorded.{% if can_edit %} <a href="{% url 'tenancies:tenant_edit' tenant.pk %}">Add one</a>{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

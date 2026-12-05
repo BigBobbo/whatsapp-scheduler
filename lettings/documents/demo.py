@@ -27,14 +27,28 @@ DEMO_BROWSERS = [
     "Version/18.1 Mobile/15E148 Safari/604.1",
     "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile "
     "Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 "
-    "Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 "
     "Safari/605.1.15",
 ]
 # Typical energy values for each rating band (kWh/m²/yr), for the demo certificate.
-BER_ENERGY = {"A1": 20, "A2": 60, "A3": 90, "B1": 110, "B2": 140, "B3": 165, "C1": 185, "C2": 210, "C3": 235,
-              "D1": 270, "D2": 320, "E1": 360, "E2": 400, "F": 430, "G": 480}
+BER_ENERGY = {
+    "A1": 20,
+    "A2": 60,
+    "A3": 90,
+    "B1": 110,
+    "B2": 140,
+    "B3": 165,
+    "C1": 185,
+    "C2": 210,
+    "C3": 235,
+    "D1": 270,
+    "D2": 320,
+    "E1": 360,
+    "E2": 400,
+    "F": 430,
+    "G": 480,
+}
 
 
 def seed(organisation) -> dict:

@@ -1,6 +1,7 @@
 {% extends "landlord/base.html" %}
 {% block head %}
 <style>
+  .table th.num { text-align: right; }
   .grid > .card + .card, .grid > .card + .callout { margin-top: 0; }
   .share-input input { max-width: 9rem; margin-left: auto; text-align: right; }
   .card-foot { padding: 14px 20px 18px; border-top: 1px solid var(--line); }
@@ -37,8 +38,12 @@
   <section class="callout" aria-labelledby="cru-note">
     <h2 id="cru-note">Recharge at cost only (CRU rules)</h2>
     <p>When you pay a utility bill and pass it on to tenants, you can only charge what the supplier charged you: no mark-up, no extra fees.</p>
-    <p class="mb-0">{% if bill.document %}Tenants can see this bill in their portal once it's recharged.{% else %}Upload a copy of the bill so tenants can check it; they'll see it in their portal.{% endif %}
-      {% if bill.kind == "electricity" %}On prepay meters (PrepayPower, Pinergy, pay-as-you-go) tenants usually top up themselves, so take meter readings at move-in and move-out instead.{% endif %}</p>
+    {% if bill.landlord_pays %}
+      <p class="mb-0">You're covering this one, so there's nothing to recharge. Keeping it here tracks what bills cost you each year.</p>
+    {% else %}
+      <p class="mb-0">{% if bill.document %}Tenants can see this bill in their portal once it's recharged.{% else %}Upload a copy of the bill so tenants can check it; they'll see it in their portal.{% endif %}
+        {% if bill.kind == "electricity" %}On prepay meters (PrepayPower, Pinergy, pay-as-you-go) tenants usually top up themselves, so take meter readings at move-in and move-out instead.{% endif %}</p>
+    {% endif %}
   </section>
 </div>
 
@@ -96,13 +101,15 @@
             <tbody>
               {% for line, field in split_form.rows %}
                 <tr>
-                  <td data-label="Tenant">{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</td>
+                  <td data-label="Tenant"><div>{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</div></td>
                   <td data-label="In the house">{{ line.days }} of {{ bill.period_days }} days</td>
-                  <td data-label="Share (€)" class="num share-input">
-                    <label class="sr-only" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    {% if can_edit %}{{ field }}{% else %}{{ line.amount|eur }}{% endif %}
-                    {{ field.errors }}
-                  </td>
+                  <td data-label="Share (€)" class="num share-input"><div>
+                    {% if can_edit %}
+                      <label class="sr-only" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                      {{ field }}
+                      {{ field.errors }}
+                    {% else %}{{ line.amount|eur }}{% endif %}
+                  </div></td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -135,8 +142,8 @@
           <tbody>
             {% for line in lines %}
               <tr>
-                <td data-label="Tenant">{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</td>
-                <td data-label="In the house">{{ line.days }} of {{ bill.period_days }} days{% if line.days < bill.period_days %} <span class="muted small">({{ line.start|date:"j M" }} – {{ line.end|date:"j M" }})</span>{% endif %}</td>
+                <td data-label="Tenant"><div>{{ line.member.tenant.full_name }}{% if line.member.room %}<div class="small muted">{{ line.member.room.name }}</div>{% endif %}</div></td>
+                <td data-label="In the house"><div>{{ line.days }} of {{ bill.period_days }} days{% if line.days < bill.period_days %} <span class="muted small">({{ line.start|date:"j M" }} – {{ line.end|date:"j M" }})</span>{% endif %}</div></td>
                 <td data-label="Share" class="num">{{ line.amount|eur }}</td>
               </tr>
             {% endfor %}
@@ -177,7 +184,7 @@
           <tbody>
             {% for row in share_rows %}
               <tr>
-                <td data-label="Tenant">{{ row.share.member.tenant.full_name }}{% if row.share.member.room %}<div class="small muted">{{ row.share.member.room.name }}</div>{% endif %}</td>
+                <td data-label="Tenant"><div>{{ row.share.member.tenant.full_name }}{% if row.share.member.room %}<div class="small muted">{{ row.share.member.room.name }}</div>{% endif %}</div></td>
                 <td data-label="Share" class="num">{{ row.share.amount|eur }}</td>
                 <td data-label="Paid" class="num">{{ row.paid|eur }}</td>
                 <td data-label="Status">{% if row.status %}{% badge row.status %}{% else %}<span class="muted">Not charged</span>{% endif %}</td>

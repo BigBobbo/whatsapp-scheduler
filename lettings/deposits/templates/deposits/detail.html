@@ -1,6 +1,7 @@
 {% extends "landlord/base.html" %}
 {% block head %}
 <style>
+  .table th.num { text-align: right; }
   .grid > .card + .card, .grid > .card + .callout { margin-top: 0; }
   .card-foot { padding: 14px 20px 18px; border-top: 1px solid var(--line); }
   .timeline { list-style: none; margin: 0; padding: 0; }
@@ -89,10 +90,10 @@
         <tbody>
           {% for deduction in deductions %}
             <tr>
-              <td data-label="Reason">
+              <td data-label="Reason"><div>
                 {{ deduction.reason }}
                 {% if deduction.charge %}<div class="small muted">Covers “{{ deduction.charge.description }}”{% if deduction.payment %} (paid from the deposit){% endif %}</div>{% endif %}
-              </td>
+              </div></td>
               <td data-label="Evidence">{% if deduction.evidence %}<a href="{% url 'deposits:deduction_evidence' deduction.pk %}">View evidence</a>{% else %}<span class="muted">None</span>{% endif %}</td>
               <td data-label="Amount" class="num">{{ deduction.amount|eur }}</td>
               {% if can_edit and not position.is_settled %}

@@ -1,6 +1,7 @@
 {% extends "landlord/base.html" %}
 {% block head %}
 <style>
+  .check input[type="checkbox"] { flex: none; margin-top: 2px; }
   .link-box { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   .link-box input { font-family: var(--mono); font-size: 0.8rem; min-height: 32px; padding: 4px 8px; }
   .party-actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -64,7 +65,7 @@
       <tbody>
         {% for party in parties %}
         <tr>
-          <td data-label="Name">
+          <td data-label="Name"><div>
             <strong>{{ party.name }}</strong>
             <div class="muted small">{{ party.get_role_display }}{% if party.description %} · {{ party.description }}{% endif %}{% if party.email %} · {{ party.email }}{% endif %}</div>
             {% if sig.is_open and party.status == "pending" and can_edit %}
@@ -80,11 +81,11 @@
                 {% if party.role == "landlord" %}<a class="btn small primary" href="{{ party.sign_path }}">Sign now</a>{% endif %}
               </div>
             {% endif %}
-          </td>
+          </div></td>
           <td data-label="Status">{% badge party.status_badge party.get_status_display %}</td>
-          <td data-label="Link emailed">{% if party.last_sent_at %}{{ party.last_sent_at|date:"j M, H:i" }}{% if party.sent_count > 1 %} <span class="muted small">({{ party.sent_count }} times)</span>{% endif %}{% else %}<span class="muted">{% if party.email %}Not yet{% else %}No email{% endif %}</span>{% endif %}</td>
-          <td data-label="Opened">{{ party.viewed_at|date:"j M, H:i"|default:"—" }}</td>
-          <td data-label="Signed">{% if party.signed_at %}{{ party.signed_at|date:"j M Y, H:i" }}<div class="muted small">IP {{ party.ip_address|default:"unknown" }}</div>{% else %}—{% endif %}</td>
+          <td data-label="Link emailed">{% if party.last_sent_at %}<span class="nowrap">{{ party.last_sent_at|date:"j M, H:i" }}</span>{% if party.sent_count > 1 %} <span class="muted small">({{ party.sent_count }} times)</span>{% endif %}{% else %}<span class="muted">{% if party.email %}Not yet{% else %}No email{% endif %}</span>{% endif %}</td>
+          <td data-label="Opened" class="nowrap">{{ party.viewed_at|date:"j M, H:i"|default:"—" }}</td>
+          <td data-label="Signed">{% if party.signed_at %}<div><span class="nowrap">{{ party.signed_at|date:"j M Y, H:i" }}</span><div class="muted small">IP {{ party.ip_address|default:"unknown" }}</div></div>{% else %}—{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

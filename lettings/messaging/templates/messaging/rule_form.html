@@ -1,0 +1,84 @@
+{% extends "landlord/base.html" %}
+{% block title %}{% if rule %}Edit reminder{% else %}New reminder{% endif %} · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'messaging:home' %}">Messages</a> › <a href="{% url 'messaging:rules' %}">Automatic reminders</a></nav>{% endblock %}
+{% block page_title %}{% if rule %}Edit reminder{% else %}New automatic reminder{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="card form" id="rule-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+
+  <fieldset class="mb-2">
+    <legend>{{ form.kind.label }}</legend>
+    <div class="choices">{% for radio in form.kind %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+    {{ form.kind.errors }}
+  </fieldset>
+
+  <div class="form-grid">
+    <div class="field" data-show-kind="rent_due_before rent_overdue">
+      <label for="{{ form.days_offset.id_for_label }}">Days before or after the due date</label>
+      {{ form.days_offset }}
+      <span class="helptext">0 means on the due date itself.</span>
+      {{ form.days_offset.errors }}
+    </div>
+    <div class="field" data-show-kind="weekly">
+      <label for="{{ form.weekday.id_for_label }}">Day of the week</label>
+      {{ form.weekday }}{{ form.weekday.errors }}
+    </div>
+    <div class="field" data-show-kind="one_off">
+      <label for="{{ form.send_on.id_for_label }}">Date</label>
+      {{ form.send_on }}{{ form.send_on.errors }}
+    </div>
+    <div class="field">
+      <label for="{{ form.send_time.id_for_label }}">{{ form.send_time.label }}</label>
+      {{ form.send_time }}
+      <span class="helptext">Between quiet hours ({{ quiet_label }}).</span>
+      {{ form.send_time.errors }}
+    </div>
+    <div class="field">
+      <label for="{{ form.property.id_for_label }}">{{ form.property.label }}</label>
+      {{ form.property }}{{ form.property.errors }}
+    </div>
+    <div class="field">
+      <label for="{{ form.template.id_for_label }}">{{ form.template.label }}</label>
+      {{ form.template }}
+      <span class="helptext">{{ form.template.help_text }}</span>
+      {{ form.template.errors }}
+    </div>
+  </div>
+
+  <fieldset class="mt-2 mb-2">
+    <legend>{{ form.channel.label }}</legend>
+    <div class="choices">{% for radio in form.channel %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
+    <p class="helptext mt-1 mb-0">Nobody gets WhatsApp messages without opting in; they get email instead.</p>
+    {{ form.channel.errors }}
+  </fieldset>
+
+  <label class="check" for="{{ form.is_active.id_for_label }}">{{ form.is_active }} Turn this reminder on</label>
+
+  {% if can_edit %}
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Save reminder</button>
+    <a class="btn" href="{% url 'messaging:rules' %}">Cancel</a>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById("rule-form");
+    if (!form) return;
+    function sync() {
+      var input = form.querySelector('input[name="kind"]:checked');
+      var kind = input ? input.value : "";
+      form.querySelectorAll("[data-show-kind]").forEach(function (el) {
+        el.hidden = el.getAttribute("data-show-kind").split(" ").indexOf(kind) === -1;
+      });
+    }
+    form.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+{% endblock %}

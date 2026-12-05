@@ -1,9 +1,12 @@
 {% extends "landlord/base.html" %}
+{% block head %}<style>
+  .check input[type="checkbox"] { flex: none; margin-top: 2px; }
+</style>{% endblock %}
 {% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › Send for signing</nav>{% endblock %}
 {% block page_title %}Send for signing{% endblock %}
 {% block content %}
 <div class="grid grid-2" style="align-items: start">
-  <div class="card form">
+  <div class="card">
     <p class="muted">{{ tenancy_label }}</p>
     {% if open_requests %}
       <div class="alert warning mb-2">This tenancy already has a document out for signing:
@@ -46,7 +49,7 @@
         {% empty %}
         <li class="muted">This tenancy has no tenants yet. Add them before sending anything for signing.</li>
         {% endfor %}
-        <li><div class="person"><span class="avatar" aria-hidden="true">{{ form.landlord_name.value|initials }}</span><div><strong>You (the landlord)</strong><div class="muted small">Signs last or whenever suits</div></div></div></li>
+        <li><div class="person"><span class="avatar" aria-hidden="true">{{ form.landlord_name.value|initials }}</span><div><strong>{{ form.landlord_name.value|default:"The landlord" }}</strong><div class="muted small">Landlord · signs whenever suits</div></div></div></li>
       </ul>
       {% if missing_email %}
       <p class="small mt-1">No email address for {% for m in missing_email %}{{ m.tenant.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. You can copy their link after sending and share it another way, such as WhatsApp.</p>

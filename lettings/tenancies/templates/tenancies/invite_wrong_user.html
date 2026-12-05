@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Log out to accept · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>This invitation is for someone else</h1>
+    <p>You're logged in as <strong>{{ request.user.email }}</strong>, but this invitation is for <strong>{{ invitation.email }}</strong>.</p>
+    <p class="muted">If you're {{ tenant.first_name }}, log out and open the link again.</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="form-actions"><button class="btn primary block" type="submit">Log out and continue</button></div>
+    </form>
+    <p class="small mt-2"><a href="{% url 'home' %}">Back to my account</a></p>
+  </div>
+</div>
+{% endblock %}

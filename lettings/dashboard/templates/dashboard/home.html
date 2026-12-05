@@ -20,6 +20,7 @@
   .checklist li.done .step-mark { background: var(--ok-bg); color: var(--ok); }
   .checklist li.done h3 { color: var(--muted); }
   .attention-text { display: flex; flex-direction: column; gap: 2px; }
+  .quick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   @media (max-width: 640px) {
     .grid.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid.stats .card { padding: 14px; }
@@ -28,7 +29,7 @@
 {% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block page_actions %}
-  {% for action in quick_actions %}<a class="btn{% if action.primary %} primary{% endif %}" href="{{ action.url }}">{{ action.label }}</a>{% endfor %}
+  {% for action in quick_actions %}{% if action.primary %}<a class="btn primary" href="{{ action.url }}">{{ action.label }}</a>{% endif %}{% endfor %}
 {% endblock %}
 {% block content %}
 {% if not data.has_tenancies %}
@@ -98,6 +99,12 @@
     <div class="sub">{% if data.due_soon_count %}From {{ data.due_soon_count }} tenant{{ data.due_soon_count|pluralize }}{% else %}No rent due this week{% endif %}</div>
   </div>
 </div>
+
+{% if secondary_actions %}
+<nav class="quick-actions mb-2" aria-label="Quick actions">
+  {% for action in secondary_actions %}<a class="btn" href="{{ action.url }}">{{ action.label }}</a>{% endfor %}
+</nav>
+{% endif %}
 
 <div class="grid grid-2 align-start mb-2">
   <section class="card flush" aria-labelledby="arrears-heading">

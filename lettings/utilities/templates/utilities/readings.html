@@ -1,4 +1,9 @@
 {% extends "landlord/base.html" %}
+{% block head %}
+<style>
+  .table th.num { text-align: right; }
+</style>
+{% endblock %}
 {% block breadcrumbs %}
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'utilities:home' %}">Utilities</a> › {{ property.name }}</nav>
 {% endblock %}
@@ -35,13 +40,13 @@
               <td data-label="Date" class="nowrap">{{ row.reading.read_on|date:"j M Y" }}</td>
               <td data-label="Meter">{{ row.reading.get_kind_display }}</td>
               <td data-label="Reading" class="num">{{ row.reading.reading|floatformat:"-2" }} {{ row.reading.unit }}</td>
-              <td data-label="Usage since previous">
+              <td data-label="Usage since previous"><div>
                 {% if row.looks_wrong %}{% badge "failed" "Lower than the previous reading" %}
                 {% elif row.usage is not None %}{{ row.usage|floatformat:"-2" }} {{ row.reading.unit }} in {{ row.days }} day{{ row.days|pluralize }}{% if row.per_day is not None %} <span class="muted small">({{ row.per_day }} a day)</span>{% endif %}
                 {% else %}<span class="muted">First reading</span>{% endif %}
-              </td>
+              </div></td>
               <td data-label="Photo">{% if row.reading.photo %}<a href="{% url 'utilities:reading_photo' row.reading.pk %}">View photo</a>{% else %}<span class="muted">—</span>{% endif %}</td>
-              <td data-label="Notes">{{ row.reading.notes|default:"" }}{% if row.reading.taken_by %}<div class="small muted">By {{ row.reading.taken_by }}</div>{% endif %}</td>
+              <td data-label="Notes"><div>{{ row.reading.notes|default:"" }}{% if row.reading.taken_by %}<div class="small muted">By {{ row.reading.taken_by }}</div>{% endif %}</div></td>
               {% if can_edit %}
                 <td data-label="">
                   <form method="post" action="{% url 'utilities:reading_delete' row.reading.pk %}">

@@ -72,9 +72,7 @@ class Document(models.Model):
     # Scope: a tenant (member), everyone on a tenancy, everyone at a house, or the whole business.
     property = models.ForeignKey(Property, on_delete=models.CASCADE, null=True, blank=True, related_name="documents")
     tenancy = models.ForeignKey(Tenancy, on_delete=models.CASCADE, null=True, blank=True, related_name="documents")
-    member = models.ForeignKey(
-        TenancyMember, on_delete=models.CASCADE, null=True, blank=True, related_name="documents"
-    )
+    member = models.ForeignKey(TenancyMember, on_delete=models.CASCADE, null=True, blank=True, related_name="documents")
     kind = models.CharField(max_length=30, choices=Kind.choices, default=Kind.OTHER)
     title = models.CharField(max_length=200)
     file = models.FileField(upload_to="documents/%Y/%m/", max_length=255)
@@ -200,9 +198,7 @@ class SignatureRequest(models.Model):
     document_sha256 = models.CharField(
         "fingerprint when sent", max_length=64, blank=True, help_text="SHA-256 of the file when it was sent."
     )
-    certificate = models.ForeignKey(
-        Document, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
-    )
+    certificate = models.ForeignKey(Document, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

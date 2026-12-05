@@ -93,7 +93,10 @@ class ColumnMapForm(forms.Form):
         help_text="Only if money in and out share one column (money out shown as negative).",
     )
     balance = forms.TypedChoiceField(label="Balance", coerce=int, required=False, empty_value=None)
-    date_format = forms.ChoiceField(label="Date format", choices=parsers.DATE_FORMAT_CHOICES, initial="auto")
+    date_format = forms.ChoiceField(
+        label="Date format", choices=parsers.DATE_FORMAT_CHOICES, initial="auto",
+        help_text="We understand dd/mm/yyyy, yyyy-mm-dd and 05-Dec-2026 on our own.",
+    )
     remember = forms.BooleanField(label="Remember these columns for this account", required=False, initial=True)
 
     def __init__(self, *args, headers, **kwargs):

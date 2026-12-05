@@ -15,7 +15,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import ProtectedError, Q, Value
 from django.db.models.functions import Replace
 from django.template.loader import render_to_string
@@ -384,7 +384,12 @@ def _release_rent_after(members, last_day) -> int:
 
     charges = Charge.objects.filter(member__in=list(members), kind=Charge.Kind.RENT, period_end__gt=last_day)
     count = charges.count()
-    charges.delete()
+    try:
+        charges.delete()
+    except ProtectedError as exc:  # another module's records point at those charges
+        raise TenancyError(
+            "Some of the rent after that day is linked to other records, so it can't be removed automatically."
+        ) from exc
     return count
 
 
@@ -435,6 +440,17 @@ def _charge_deposit(member):
     return add_charge(
         member, kind=Charge.Kind.DEPOSIT, description="Deposit", amount=member.deposit_share, due_date=member.start_date
     )
+
+
+def _records_deleted_with(instance) -> list[str]:
+    """Names of other records (in any app) that deleting ``instance`` would delete or be blocked by."""
+    names = []
+    for rel in instance._meta.related_objects:
+        if rel.on_delete not in (models.CASCADE, models.PROTECT, models.RESTRICT):
+            continue
+        if rel.related_model._base_manager.filter(**{rel.field.name: instance}).exists():
+            names.append(str(rel.related_model._meta.verbose_name_plural))
+    return names
 
 
 def _check_newcomer(tenancy, tenant, room):
@@ -516,8 +532,13 @@ def remove_member(member):
         raise TenancyError("Tenants can only be removed before the tenancy is activated.")
     if not tenancy.members.exclude(pk=member.pk).exists():
         raise TenancyError("A tenancy needs at least one tenant. Cancel the tenancy instead.")
-    if member.charges.exists() or member.payments.exists():
-        raise TenancyError(f"{member.tenant.full_name} has rent or payments recorded, so they can't be removed.")
+    if member.payments.exists():
+        raise TenancyError(f"{member.tenant.full_name} has payments recorded, so they can't be removed.")
+    linked = _records_deleted_with(member)
+    if linked:
+        raise TenancyError(
+            f"{member.tenant.full_name} has {', '.join(linked)} linked to this tenancy, so they can't be removed."
+        )
     tenancy.rent_amount = money(max(tenancy.rent_amount - member.rent_share, ZERO))
     tenancy.deposit_amount = money(max(tenancy.deposit_amount - member.deposit_share, ZERO))
     try:

@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.html import format_html
 
 from properties.models import Property
 from tenancies.models import Tenancy, TenancyMember
@@ -11,6 +12,14 @@ from .signing import CONSENT_TEXT, names_match
 Kind = Document.Kind
 UPLOAD_KINDS = [choice for choice in Kind.choices if choice[0] != Kind.SIGNATURE_CERTIFICATE]
 ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt,.csv,.xls,.xlsx,.ods,.jpg,.jpeg,.png,.webp,.heic"
+
+
+class Form(forms.Form):
+    """Labels without Django's trailing colon, matching the rest of the app."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
 
 
 def tenancy_label(tenancy) -> str:
@@ -31,7 +40,7 @@ def org_tenancies(organisation):
     )
 
 
-class DocumentFilterForm(forms.Form):
+class DocumentFilterForm(Form):
     SHARED_CHOICES = [("", "Shared or not"), ("tenants", "Shared with tenants"), ("private", "Only you")]
 
     q = forms.CharField(required=False, max_length=100, label="Search")
@@ -44,7 +53,7 @@ class DocumentFilterForm(forms.Form):
         self.fields["property"].queryset = Property.objects.filter(organisation=organisation)
 
 
-class DocumentUploadForm(forms.Form):
+class DocumentUploadForm(Form):
     file = forms.FileField(
         widget=forms.ClearableFileInput(attrs={"accept": ACCEPT}),
         help_text="PDF, Word, spreadsheet or photo, up to 20 MB.",
@@ -54,7 +63,9 @@ class DocumentUploadForm(forms.Form):
     property = forms.ModelChoiceField(
         queryset=Property.objects.none(), required=False, label="House", empty_label="Not about one house"
     )
-    tenancy = forms.ModelChoiceField(queryset=Tenancy.objects.none(), required=False, empty_label="Not about one tenancy")
+    tenancy = forms.ModelChoiceField(
+        queryset=Tenancy.objects.none(), required=False, empty_label="Not about one tenancy"
+    )
     member = forms.ModelChoiceField(
         queryset=TenancyMember.objects.none(), required=False, label="Tenant", empty_label="Not for one tenant"
     )
@@ -77,8 +88,8 @@ class DocumentUploadForm(forms.Form):
             .select_related("tenant", "tenancy", "tenancy__property")
             .order_by("tenant__first_name", "tenant__last_name", "-tenancy__start_date")
         )
-        self.fields["member"].label_from_instance = (
-            lambda m: f"{m.tenant.full_name} · {m.tenancy.property.name} {m.tenancy.academic_year}".strip()
+        self.fields["member"].label_from_instance = lambda m: (
+            f"{m.tenant.full_name} · {m.tenancy.property.name} {m.tenancy.academic_year}".strip()
         )
 
     def clean_file(self):
@@ -109,7 +120,7 @@ class DocumentUploadForm(forms.Form):
         )
 
 
-class DocumentEditForm(forms.Form):
+class DocumentEditForm(Form):
     title = forms.CharField(max_length=200)
     kind = forms.ChoiceField(choices=Kind.choices, label="Type")
     visible_to_tenants = forms.BooleanField(required=False, label="Share with the tenants it applies to")
@@ -117,10 +128,13 @@ class DocumentEditForm(forms.Form):
     @classmethod
     def for_document(cls, document, data=None):
         initial = {"title": document.title, "kind": document.kind, "visible_to_tenants": document.visible_to_tenants}
-        return cls(data, initial=initial)
+        form = cls(data, initial=initial)
+        if document.kind != Kind.SIGNATURE_CERTIFICATE:
+            form.fields["kind"].choices = UPLOAD_KINDS
+        return form
 
 
-class SignatureRequestForm(forms.Form):
+class SignatureRequestForm(Form):
     document = forms.ModelChoiceField(
         queryset=Document.objects.none(),
         required=False,
@@ -179,22 +193,24 @@ class SignatureRequestForm(forms.Form):
         return data
 
 
-class SendForm(forms.Form):
+class SendForm(Form):
     send_email = forms.BooleanField(required=False, initial=True, label="Email everyone their signing link")
 
 
-class SignForm(forms.Form):
+class SignForm(Form):
     full_name = forms.CharField(
         max_length=200,
         label="Type your full name",
         widget=forms.TextInput(attrs={"autocomplete": "name", "autocapitalize": "words", "spellcheck": "false"}),
     )
-    consent = forms.BooleanField(label=CONSENT_TEXT, error_messages={"required": "Tick the box to agree to sign electronically."})
+    consent = forms.BooleanField(
+        label=CONSENT_TEXT, error_messages={"required": "Tick the box to agree to sign electronically."}
+    )
 
     def __init__(self, *args, party, **kwargs):
         super().__init__(*args, **kwargs)
         self.party = party
-        self.fields["full_name"].help_text = f"Exactly as shown: {party.name}"
+        self.fields["full_name"].help_text = format_html("Exactly as shown: {}", party.name)
 
     def clean_full_name(self):
         typed = self.cleaned_data["full_name"]
@@ -203,7 +219,7 @@ class SignForm(forms.Form):
         return typed
 
 
-class DeclineForm(forms.Form):
+class DeclineForm(Form):
     reason = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3}),
         required=False,

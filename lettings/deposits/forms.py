@@ -37,7 +37,9 @@ class DeductionForm(forms.ModelForm):
             "Choose rent arrears or an unpaid bill share and it will be marked as paid from the deposit "
             "when you record the return."
         )
-        field.label_from_instance = lambda c: f"{c.description}, due {c.due_date:%d %b %Y} ({format_eur(uncovered.get(c.pk, c.amount))} unpaid)"
+        field.label_from_instance = lambda c: (
+            f"{c.description}, due {c.due_date:%d %b %Y} ({format_eur(uncovered.get(c.pk, c.amount))} unpaid)"
+        )
         if not charges:
             field.widget = forms.HiddenInput()
 
@@ -69,9 +71,7 @@ class NotesForm(forms.ModelForm):
 
 
 class RegisterFilterForm(forms.Form):
-    STATUS_CHOICES = [("", "Any status")] + [
-        (value, label) for value, label in DepositRecord.Status.choices
-    ]
+    STATUS_CHOICES = [("", "Any status")] + [(value, label) for value, label in DepositRecord.Status.choices]
 
     property = forms.ModelChoiceField(queryset=Property.objects.none(), required=False, empty_label="All houses")
     status = forms.ChoiceField(choices=STATUS_CHOICES, required=False)

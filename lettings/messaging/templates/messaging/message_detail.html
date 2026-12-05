@@ -1,0 +1,86 @@
+{% extends "landlord/base.html" %}
+{% block title %}Message to {{ msg.tenant.full_name }} · Lettings{% endblock %}
+{% block head %}{% include "messaging/_styles.html" %}{% endblock %}
+{% block body_class %}msg{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'messaging:home' %}">Messages</a> › {{ msg.tenant.full_name }}</nav>{% endblock %}
+{% block page_title %}Message to {{ msg.tenant.full_name }}{% endblock %}
+{% block page_actions %}
+  {% if can_edit %}<a class="btn" href="{% url 'messaging:compose' %}?tenant={{ msg.tenant.pk }}">Message {{ msg.tenant.first_name }} again</a>{% endif %}
+  <a class="btn" href="{% url 'messaging:consent' msg.tenant.pk %}">WhatsApp consent</a>
+{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="message-heading">
+    <div class="card-head">
+      <h2 id="message-heading">{{ msg.get_channel_display }} message</h2>
+      {% badge msg.status %}
+    </div>
+    {% if msg.subject and msg.channel == "email" %}<p class="mb-1"><strong>Subject:</strong> {{ msg.subject }}</p>{% endif %}
+    <div class="bubble">{{ msg.body }}</div>
+    <dl class="kv mt-2">
+      <dt>To</dt><dd>{{ msg.tenant.full_name }}{% if msg.recipient %} <span class="muted">({{ msg.recipient }})</span>{% endif %}</dd>
+      {% if msg.member %}<dt>House</dt><dd>{{ msg.member.tenancy.property.name }}</dd>{% endif %}
+      {% if msg.template %}<dt>Template</dt><dd>{{ msg.template.name }}{% if msg.template.has_whatsapp_template %} <span class="muted small">(WhatsApp template {{ msg.template.whatsapp_template_name }})</span>{% endif %}</dd>{% endif %}
+      {% if msg.charge %}<dt>About</dt><dd>{{ msg.charge.description }}, {{ msg.charge.amount|eur }} due {{ msg.charge.due_date|date:"j M Y" }}</dd>{% endif %}
+      {% if msg.campaign %}<dt>Sent to</dt><dd>{{ msg.campaign.audience|default:msg.campaign.name }}</dd>{% endif %}
+      {% if msg.note %}<dt>Note</dt><dd>{{ msg.note }}</dd>{% endif %}
+      {% if msg.fallback_for %}<dt>Instead of</dt><dd><a href="{% url 'messaging:message' msg.fallback_for.pk %}">the WhatsApp message that couldn't be delivered</a></dd>{% endif %}
+      {% if msg.in_reply_to %}<dt>In reply to</dt><dd>“{{ msg.in_reply_to.body|truncatechars:80 }}”</dd>{% endif %}
+      {% if msg.attempts > 1 %}<dt>Attempts</dt><dd>{{ msg.attempts }}</dd>{% endif %}
+    </dl>
+    {% if msg.is_pending and can_edit %}
+    <form method="post" action="{% url 'messaging:message_cancel' msg.pk %}" class="form-actions" data-confirm="Cancel this message? It won't be sent.">
+      {% csrf_token %}
+      <button class="btn danger" type="submit">Cancel this message</button>
+      {% if pending_siblings > 1 %}
+      <button class="btn danger" type="submit" name="scope" value="campaign" data-confirm="Cancel all {{ pending_siblings }} unsent messages in this group?">Cancel all {{ pending_siblings }} unsent</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading">Delivery</h2>
+    <ol class="timeline">
+      {% for event in timeline %}
+      <li class="{{ event.state }}">
+        <strong>{{ event.label }}</strong>
+        <span class="muted small">{{ event.at|date:"D j M Y, H:i" }}</span>
+        {% if event.detail %}<div class="small">{{ event.detail }}</div>{% endif %}
+        {% if event.message %}<div class="small"><a href="{% url 'messaging:message' event.message.pk %}">Open the email</a></div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if msg.channel == "email" and msg.sent_at %}<p class="muted small mb-0">Email doesn't report delivery or reading, so “Sent” is the last step shown.</p>{% endif %}
+    {% if replies %}
+    <h3 class="mt-2">Replies</h3>
+    <ul class="list">
+      {% for reply in replies %}
+      <li><div><div class="bubble">{{ reply.body|default:"(no text)" }}</div><span class="muted small">{{ reply.received_at|date:"D j M, H:i" }}</span></div></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+
+{% if siblings %}
+<section class="card flush mt-2" aria-labelledby="group-heading">
+  <div class="card-head"><h2 id="group-heading">Everyone who got this message</h2><span class="muted small">{{ msg.campaign.audience }}</span></div>
+  <div class="table-wrap">
+    <table class="table responsive">
+      <thead><tr><th scope="col">Tenant</th><th scope="col">By</th><th scope="col">When</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for sibling in siblings %}
+        <tr>
+          <td data-label="Tenant">{% if sibling.pk == msg.pk %}<strong>{{ sibling.tenant.full_name }}</strong> <span class="muted small">(this one)</span>{% else %}<a class="row-link" href="{% url 'messaging:message' sibling.pk %}">{{ sibling.tenant.full_name }}</a>{% endif %}</td>
+          <td data-label="By">{{ sibling.get_channel_display }}</td>
+          <td data-label="When" class="nowrap">{{ sibling.when|date:"D j M, H:i" }}</td>
+          <td data-label="Status">{% badge sibling.status %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,7 @@
 {% extends "landlord/base.html" %}
+{% block head %}<style>
+  .check input[type="checkbox"] { flex: none; margin-top: 2px; }
+</style>{% endblock %}
 {% block breadcrumbs %}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'documents:home' %}">Documents</a> › Upload</nav>{% endblock %}
 {% block page_title %}Upload a document{% endblock %}
 {% block content %}

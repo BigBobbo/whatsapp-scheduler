@@ -6,7 +6,7 @@
 <div class="grid grid-2">
   <section class="card" aria-labelledby="edit-heading">
     <h2 id="edit-heading">Details</h2>
-    <form method="post" class="form" novalidate>
+    <form method="post" novalidate>
       {% csrf_token %}
       {% include "banking/_account_fields.html" %}
       <div class="form-actions">

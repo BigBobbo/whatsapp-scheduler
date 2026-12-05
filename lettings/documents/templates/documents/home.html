@@ -25,7 +25,7 @@
           <td data-label="Document"><a class="row-link" href="{% url 'documents:signature_detail' sig.pk %}">{{ sig.document.title }}</a></td>
           <td data-label="Tenancy">{{ sig.tenancy.property.name }} · {{ sig.tenancy.academic_year }}</td>
           <td data-label="Signed">{{ sig.signed_total }} of {{ sig.party_total }}</td>
-          <td data-label="Sent">{{ sig.sent_at|date:"j M Y" }}</td>
+          <td data-label="Sent" class="nowrap">{{ sig.sent_at|date:"j M Y" }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -74,12 +74,12 @@
       <tbody>
         {% for document in page.object_list %}
         <tr>
-          <td data-label="Document"><a class="row-link" href="{{ document.get_absolute_url }}">{{ document.title }}</a>
-            <div class="muted small">{{ document.file_label }} · {{ document.size|filesizeformat }}</div></td>
+          <td data-label="Document"><div><a class="row-link" href="{{ document.get_absolute_url }}">{{ document.title }}</a>
+            <div class="muted small">{{ document.file_label }} · {{ document.size|filesizeformat }}</div></div></td>
           <td data-label="Type">{{ document.get_kind_display }}</td>
           <td data-label="Applies to">{{ document.applies_to }}</td>
           <td data-label="Shared with">{% if document.visible_to_tenants %}{% badge "active" document.audience %}{% else %}<span class="muted">Only you</span>{% endif %}</td>
-          <td data-label="Added">{{ document.created_at|date:"j M Y" }}</td>
+          <td data-label="Added" class="nowrap">{{ document.created_at|date:"j M Y" }}</td>
           <td data-label=""><a class="btn small" href="{{ document.download_url }}">Download<span class="sr-only"> {{ document.title }}</span></a></td>
         </tr>
         {% endfor %}

@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from django import forms
 from django.db.models import Max, Min, Q
-from django.utils.dateformat import format as date_format
 
 from core.utils import add_months, today
 from properties.models import Property
@@ -103,7 +102,9 @@ class PaymentForm(forms.Form):
         help_text="Joint leases only. Shares this payment across every housemate's unpaid rent for the "
         "month below. Anything extra goes to this tenant's own charges.",
     )
-    house_month = forms.ChoiceField(label="Rent month", required=False, choices=[])
+    # Validated in clean() only when "whole house" is ticked, so a stale month list can't block a
+    # normal payment.
+    house_month = forms.CharField(label="Rent month", required=False, widget=forms.Select)
 
     def __init__(self, *args, organisation, include_member=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -112,7 +113,7 @@ class PaymentForm(forms.Form):
         self.members = {m.pk: m for m in members}
         self.fields["member"].choices = [("", "Choose a tenant…"), *grouped_member_choices(members)]
         self.has_joint = any(m.tenancy.kind == Tenancy.Kind.JOINT for m in members)
-        self.fields["house_month"].choices = house_month_choices(organisation)
+        self.fields["house_month"].widget.choices = house_month_choices(organisation)
         if not self.is_bound:
             self.fields["house_month"].initial = month_value(today())
 
@@ -278,7 +279,3 @@ def suggested_instalments(tenancy: Tenancy, count: int) -> list[dict]:
         value = base if index < count - 1 else Decimal(100) - base * (count - 1)
         rows.append({"due_date": due, "value": value})
     return rows
-
-
-def describe_date(value: date) -> str:
-    return date_format(value, "j M Y")

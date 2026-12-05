@@ -64,7 +64,7 @@ def tenant_list(request):
     return _render(
         request,
         "tenancies/tenant_list.html",
-        {"title": "Tenants", "search": search, "query": query, "page": page, "rows": rows},
+        {"title": "Tenants", "search": search, "query": query, "page": page, "rows": rows, "today": on},
     )
 
 

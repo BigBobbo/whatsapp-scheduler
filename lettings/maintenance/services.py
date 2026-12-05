@@ -177,6 +177,7 @@ def prepare_photo(uploaded) -> ContentFile:
         if hasattr(uploaded, "seek"):
             uploaded.seek(0)
         with Image.open(uploaded) as original:
+            colour_profile = original.info.get("icc_profile")
             image = ImageOps.exif_transpose(original)
             image.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
             if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
@@ -187,7 +188,8 @@ def prepare_photo(uploaded) -> ContentFile:
             elif image.mode != "RGB":
                 image = image.convert("RGB")
             out = BytesIO()
-            image.save(out, format="JPEG", quality=85, optimize=True)
+            extra = {"icc_profile": colour_profile} if colour_profile else {}
+            image.save(out, format="JPEG", quality=85, optimize=True, **extra)
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
         raise ValidationError("That file isn't a photo we can read. Try a JPEG or PNG.") from exc
     return ContentFile(out.getvalue(), name=f"{uuid4().hex}.jpg")
@@ -257,9 +259,9 @@ def create_request(
         # A tenant reporting through the portal: only for themselves, only where they live.
         if reported_by_tenant is None or reported_by_tenant.user_id != reported_by_user.pk:
             raise PermissionDenied("Tenants can only report problems as themselves.")
-        lives_there = TenancyMember.objects.filter(
-            tenant=reported_by_tenant, tenancy__property=property
-        ).exclude(tenancy__status=Tenancy.Status.CANCELLED)
+        lives_there = TenancyMember.objects.filter(tenant=reported_by_tenant, tenancy__property=property).exclude(
+            tenancy__status=Tenancy.Status.CANCELLED
+        )
         if not lives_there.exists():
             raise PermissionDenied("You can only report problems in your own home.")
 
@@ -280,9 +282,10 @@ def create_request(
     if priority not in Priority.values:
         raise ValueError("Unknown priority.")
 
-    prepared = [prepare_photo(f) for f in (photos or []) if f]
-    if len(prepared) > MAX_PHOTOS_PER_UPLOAD:
+    photos = [f for f in (photos or []) if f]
+    if len(photos) > MAX_PHOTOS_PER_UPLOAD:
         raise ValidationError(f"Add up to {MAX_PHOTOS_PER_UPLOAD} photos at a time.")
+    prepared = [prepare_photo(f) for f in photos]  # all checked before anything is saved
 
     with transaction.atomic():
         job = MaintenanceRequest.objects.create(
@@ -373,7 +376,7 @@ def add_update(job, author, body, internal=False, new_status=None, *, notify=Tru
         update = MaintenanceUpdate.objects.create(
             request=job,
             author=author,
-            author_name=_author_name(author, job),
+            author_name=_author_name(author, job, from_tenant=not from_landlord),
             is_from_tenant=not from_landlord,
             body=body,
             is_internal=bool(internal),
@@ -444,7 +447,9 @@ def change_details(
     if assigned_to is not None:
         assigned_to = _clean_line(assigned_to, 200)
         if assigned_to != job.assigned_to:
-            changes.append(f"Assigned to {assigned_to}." if assigned_to else f"No longer assigned to {job.assigned_to}.")
+            changes.append(
+                f"Assigned to {assigned_to}." if assigned_to else f"No longer assigned to {job.assigned_to}."
+            )
             job.assigned_to, fields = assigned_to, fields + ["assigned_to"]
     if access_permission is not None and bool(access_permission) != job.access_permission:
         changes.append(
@@ -463,10 +468,15 @@ def change_details(
         )
 
 
-def _author_name(author, job) -> str:
+def _author_name(author, job, *, from_tenant=False) -> str:
+    """Name shown on the timeline. Never an email address: housemates can see public updates."""
     if author is None:
         return job.organisation.name
-    return (author.get_full_name() or author.email)[:200]
+    name = author.get_full_name()
+    if not name and from_tenant:
+        profile = author.tenant_profiles.filter(organisation_id=job.organisation_id).first()
+        name = profile.full_name if profile else "A tenant"
+    return (name or job.organisation.name)[:200]
 
 
 # --- What tenants can see ---------------------------------------------------------------------

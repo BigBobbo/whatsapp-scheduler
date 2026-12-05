@@ -19,8 +19,8 @@
                 </td>
                 <td data-label="Credits" class="num">{{ account.n_transactions }}</td>
                 <td data-label="Last update">{% if account.is_aggregator and account.last_synced_at %}{{ account.last_synced_at|date:"j M, H:i" }}{% elif account.last_import %}{{ account.last_import|date:"j M, H:i" }}{% else %}<span class="muted">Never</span>{% endif %}</td>
-                <td data-label="Actions" class="right"><a class="btn small" href="{% url 'banking:account_edit' account.pk %}">Edit<span class="sr-only"> {{ account.name }}</span></a>
-                  {% if account.is_active and not account.is_aggregator %}<a class="btn small" href="{% url 'banking:import' %}?account={{ account.pk }}">Upload</a>{% endif %}</td>
+                <td data-label="Actions"><div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:nowrap"><a class="btn small" href="{% url 'banking:account_edit' account.pk %}">Edit<span class="sr-only"> {{ account.name }}</span></a>
+                  {% if account.is_active and not account.is_aggregator %}<a class="btn small" href="{% url 'banking:import' %}?account={{ account.pk }}">Upload<span class="sr-only"> a statement for {{ account.name }}</span></a>{% endif %}</div></td>
               </tr>
             {% endfor %}
           </tbody>
@@ -36,7 +36,7 @@
 
   <section class="card" aria-labelledby="add-heading">
     <h2 id="add-heading">Add an account</h2>
-    <form method="post" class="form" novalidate>
+    <form method="post" novalidate>
       {% csrf_token %}
       {% include "banking/_account_fields.html" %}
       <div class="form-actions"><button class="btn primary" type="submit">Add account</button></div>

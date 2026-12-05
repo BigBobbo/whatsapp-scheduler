@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    {% if reason == "used" or reason == "linked" %}
+      <h1>You're already set up</h1>
+      <p>This invitation has already been used, so your tenant portal login exists. Log in with your email address and password.</p>
+      <div class="form-actions"><a class="btn primary block" href="{% url 'login' %}">Log in</a></div>
+      <p class="small mt-2"><a href="{% url 'password_reset' %}">Forgotten your password?</a></p>
+    {% elif reason == "expired" %}
+      <h1>This link has expired</h1>
+      <p>Invitation links only work for a couple of weeks. Ask {{ invitation.tenant.organisation.name }} to send you a new one.</p>
+      <p class="small muted">Already set up? <a href="{% url 'login' %}">Log in</a>.</p>
+    {% else %}
+      <h1>We couldn't find that invitation</h1>
+      <p>Check you copied the whole link. If it still doesn't work, ask your landlord to send a new one.</p>
+      <p class="small muted">Already set up? <a href="{% url 'login' %}">Log in</a>.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

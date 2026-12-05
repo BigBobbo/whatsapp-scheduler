@@ -26,7 +26,7 @@ from tenancies.services import activate_tenancy, create_tenancy
 
 DEMO_ORG = "Lee & Corrib Student Lets (demo)"
 # Apps whose demo.seed(org) runs after the core demo data, in this order.
-DEMO_MODULES = ["messaging", "banking", "utilities", "deposits", "documents", "maintenance"]
+DEMO_MODULES = ["properties", "tenancies", "messaging", "banking", "utilities", "deposits", "documents", "maintenance"]
 DEMO_PASSWORD = "lettings-demo-2026"
 
 

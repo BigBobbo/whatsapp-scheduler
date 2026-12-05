@@ -15,12 +15,12 @@
   {% endif %}
   body { font-family: {% if pdf_font_regular %}CertSans{% else %}Helvetica{% endif %}; font-size: 9pt; color: #15171b; line-height: 1.35; }
   h1 { font-size: 18pt; color: #0b6e4f; margin: 0 0 2pt 0; }
-  h2 { font-size: 11.5pt; margin: 14pt 0 5pt 0; padding-bottom: 2pt; border-bottom: 0.6pt solid #e2e5ea; }
+  h2 { font-size: 11.5pt; margin: 14pt 0 5pt 0; padding-bottom: 2pt; border-bottom: 0.6pt solid #e2e5ea; page-break-after: avoid; }
   p { margin: 0 0 5pt 0; }
   table { width: 100%; }
   td { padding: 2pt 4pt 2pt 0; vertical-align: top; text-align: left; }
   td.k { width: 30%; color: #5c6370; }
-  .party { margin: 0 0 8pt 0; padding: 5pt 6pt; border: 0.6pt solid #e2e5ea; }
+  .party { margin: 0 0 8pt 0; padding: 5pt 6pt; border: 0.6pt solid #e2e5ea; page-break-inside: avoid; }
   .name { font-size: 10.5pt; font-weight: bold; }
   .mono { font-family: Courier; font-size: 8pt; }
   .muted { color: #5c6370; }
@@ -40,7 +40,7 @@
   <tr><td class="k">Title</td><td>{{ document.title }}</td></tr>
   <tr><td class="k">File</td><td>{{ document.original_filename|default:document.download_filename }} ({{ document.size|filesizeformat }})</td></tr>
   <tr><td class="k">SHA-256 fingerprint</td><td class="mono">{{ sig.document_sha256 }}</td></tr>
-  <tr><td class="k">Property</td><td>{{ property.name }}, {{ property.full_address }}</td></tr>
+  <tr><td class="k">Property</td><td>{% if property.name != property.address_line1 %}{{ property.name }}, {% endif %}{{ property.full_address }}</td></tr>
   <tr><td class="k">Tenancy</td><td>{{ tenancy.get_kind_display }}, {{ tenancy.start_date|date:"j F Y" }} to {{ tenancy.end_date|date:"j F Y" }}</td></tr>
   <tr><td class="k">Landlord</td><td>{{ organisation.name }}</td></tr>
   <tr><td class="k">Sent for signing</td><td>{{ sig.sent_at|date:"j F Y, H:i:s T" }}</td></tr>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}You're all set · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>You're all set</h1>
+    <p>Your login is ready. Your landlord hasn't added your tenancy yet, so there's nothing to show in your portal for now.</p>
+    <p class="muted">Once they do, log in to see your rent, payment reference, bills and documents.</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <div class="form-actions"><button class="btn block" type="submit">Log out</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

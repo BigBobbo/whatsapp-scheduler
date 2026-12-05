@@ -1,0 +1,15 @@
+<fieldset class="guarantor" data-formset-row>
+  <legend>{% if number %}Guarantor {{ number }}{% else %}Another guarantor{% endif %}</legend>
+  {% for hidden in g.hidden_fields %}{{ hidden }}{% endfor %}
+  {{ g.non_field_errors }}
+  <div class="form-grid">
+    <div class="field">{{ g.name.as_field_group }}</div>
+    <div class="field">{{ g.relationship.as_field_group }}</div>
+    <div class="field">{{ g.email.as_field_group }}</div>
+    <div class="field">{{ g.phone.as_field_group }}</div>
+    <div class="field full">{{ g.address.as_field_group }}</div>
+    {% if g.instance.pk %}
+      <div class="field full"><label class="check" for="{{ g.DELETE.id_for_label }}">{{ g.DELETE }} Remove this guarantor</label></div>
+    {% endif %}
+  </div>
+</fieldset>

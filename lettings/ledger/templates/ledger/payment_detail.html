@@ -67,7 +67,7 @@
 {% if can_allocate %}
 <section class="card" aria-labelledby="allocate-heading">
   <h2 id="allocate-heading">Allocate {{ unallocated|eur }}</h2>
-  {% if candidates %}
+  {% if candidates or later_candidates %}
   <div class="grid grid-2 mb-2">
     {% if payment.member %}
     <form method="post" action="{% url 'ledger:payment_allocate' payment.pk %}" class="stack">
@@ -91,6 +91,7 @@
     {% endif %}
   </div>
 
+  {% if candidates %}
   <form method="post" action="{% url 'ledger:payment_allocate' payment.pk %}">
     {% csrf_token %}
     <input type="hidden" name="action" value="manual">
@@ -115,8 +116,10 @@
         </tbody>
       </table>
     </div>
+    {% if later_candidates %}<p class="helptext">Showing charges due by {{ horizon|date:"j F Y" }}. {{ later_candidates }} later charge{{ later_candidates|pluralize }} {{ later_candidates|pluralize:"isn't,aren't" }} shown.</p>{% endif %}
     <div class="form-actions"><button class="btn" type="submit">Allocate these amounts</button></div>
   </form>
+  {% endif %}
   {% else %}
   <p class="mb-0">There are no unpaid charges this payment can go towards, so it stays as credit and is used automatically when new charges are added.</p>
   {% endif %}

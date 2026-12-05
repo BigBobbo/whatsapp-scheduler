@@ -22,6 +22,7 @@ dropped here and never leave this module.
 
 import csv
 import hashlib
+import io
 import re
 from collections import Counter, namedtuple
 from dataclasses import asdict, dataclass, field
@@ -63,7 +64,7 @@ DATE_FORMATS = {
 AUTO_DATE_FORMATS = DATE_FORMATS["dd/mm/yyyy"] + DATE_FORMATS["yyyy-mm-dd"] + DATE_FORMATS["dd-Mon-yyyy"]
 
 DATE_FORMAT_CHOICES = [
-    ("auto", "Work it out (dd/mm/yyyy, yyyy-mm-dd or 05-Dec-2026)"),
+    ("auto", "Work it out for me"),
     ("dd/mm/yyyy", "dd/mm/yyyy"),
     ("yyyy-mm-dd", "yyyy-mm-dd"),
     ("dd-Mon-yyyy", "dd-Mon-yyyy, e.g. 05-Dec-2026"),
@@ -238,7 +239,7 @@ def _sniff_delimiter(text: str) -> str:
 
 def read_rows(text: str) -> list[Row]:
     """All non-blank rows with their line numbers, cells stripped."""
-    reader = csv.reader(text.split("\n"), delimiter=_sniff_delimiter(text))
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=_sniff_delimiter(text))
     rows = []
     for cells in reader:
         cells = [c.strip() for c in cells]
@@ -425,8 +426,8 @@ def _boi_365_map(norm) -> ColumnMap:
 
 def _looks_like_header(cells) -> bool:
     norm = [n for n in (normalise_header(c) for c in cells) if n]
-    if len(norm) < 2:
-        return False
+    if len(norm) < 3 or any(parse_date(c) for c in cells):
+        return False  # headings never hold dates ("Statement date,05/12/2026,..." is preamble)
     has_date = any(n in BOOKING_DATE_HEADERS or n in VALUE_DATE_HEADERS or "date" in n.split() for n in norm)
     has_money = any(
         n in CREDIT_HEADERS or n in DEBIT_HEADERS or n in AMOUNT_HEADERS or {"credit", "debit", "amount"} & set(n.split())
@@ -570,11 +571,13 @@ def parse_statement(content, *, fmt="auto", column_map: ColumnMap | None = None,
     remembered = remembered or {}
     header_index = find_header(rows)
     if header_index is None:
+        # Headings we don't recognise (or none at all): use the account's saved mapping if this
+        # file has the same layout, otherwise ask.
         guessed = _guess_layout(rows)
         names = [normalise_header(h) for h in _column_names(rows, guessed)]
-        if guessed == -1 and fmt != "generic" and remembered.get("map") and remembered.get("headers") == names:
-            return _parse_or_ask(rows, ColumnMap.from_dict(remembered["map"], -1), "saved_map")
-        raise needs_map(rows, guessed, "We couldn't find the column headings in this file. Tell us which column is which.")
+        if fmt != "generic" and remembered.get("map") and remembered.get("headers") == names:
+            return _parse_or_ask(rows, ColumnMap.from_dict(remembered["map"], guessed), "saved_map")
+        raise needs_map(rows, guessed, _unknown_columns_message(fmt))
     headers = rows[header_index].cells
     norm = [normalise_header(h) for h in headers]
     preamble = " ".join(" ".join(r.cells) for r in rows[:header_index]).lower()
@@ -595,17 +598,20 @@ def parse_statement(content, *, fmt="auto", column_map: ColumnMap | None = None,
     else:
         column_map = auto_map(headers)
         if column_map is None:
-            message = "We didn't recognise the columns in this file. Tell us which column is which; we'll remember it."
-            if fmt == "boi_bol":
-                message = (
-                    "We didn't recognise the columns in this Business On Line file. Tell us which column is which; "
-                    "we'll remember it for this account."
-                )
-            raise needs_map(rows, header_index, message)
+            raise needs_map(rows, header_index, _unknown_columns_message(fmt))
         is_bol = column_map.value_date is not None or "business on line" in preamble or "business online" in preamble
         detected = "boi_bol" if fmt == "boi_bol" or (bank == "boi" and is_bol) else "csv"
     column_map.header_index = header_index
     return _parse_or_ask(rows, column_map, detected)
+
+
+def _unknown_columns_message(fmt) -> str:
+    if fmt == "boi_bol":
+        return (
+            "We didn't recognise the columns in this Business On Line file. Tell us which column is which; "
+            "we'll remember it for this account."
+        )
+    return "We didn't recognise the columns in this file. Tell us which column is which; we'll remember it."
 
 
 def _parse_or_ask(rows, column_map, detected) -> ParseResult:

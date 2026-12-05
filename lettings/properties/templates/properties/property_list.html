@@ -88,6 +88,12 @@
   <h3>No archived properties</h3>
   <p>When you stop letting a house, archive it to keep its history without it cluttering your lists.</p>
 </div>
+{% elif counts.archived %}
+<div class="card empty">
+  <h3>No active properties</h3>
+  <p>Restore one from the archived list, or add a new property.</p>
+  {% if can_edit %}<a class="btn primary" href="{% url 'properties:create' %}">Add a property</a>{% endif %}
+</div>
 {% else %}
 <div class="card empty">
   <h3>No properties yet</h3>
