@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'portal:maintenance' %}">Back to help</a></p>
+<h1>Report a problem</h1>
+<p class="page-intro">Tell {{ organisation.name }} what's wrong at {{ tenancy.property.name }}. They're told straight away.</p>
+
+<div class="callout danger mb-2" role="note">
+  <p><strong>Fire, or someone in danger?</strong> Call <a href="tel:112">112</a> or <a href="tel:999">999</a> first. <strong>Smell gas?</strong> Leave the house and call Gas Networks Ireland on <a href="tel:1800205050">1800 20 50 50</a>.</p>
+</div>
+
+<form class="card" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert error mb-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="stack-form">
+    {% include "portal/_field.html" with field=form.title %}
+    {% include "portal/_field.html" with field=form.category %}
+    {% include "portal/_field.html" with field=form.urgency %}
+    {% if form.where %}{% include "portal/_radios.html" with field=form.where %}{% endif %}
+    {% include "portal/_field.html" with field=form.description %}
+    {% include "portal/_field.html" with field=form.photos %}
+    {% include "portal/_checkbox.html" with field=form.access_permission %}
+    {% include "portal/_checkbox.html" with field=form.shared_with_house %}
+  </div>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">Send report</button>
+    <a class="btn" href="{% url 'portal:maintenance' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

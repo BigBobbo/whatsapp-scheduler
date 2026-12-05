@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block extra_head %}{% include "ledger/documents/styles.html" %}{% endblock %}
+{% block content %}
+<div class="no-print">
+  <p class="small mb-1"><a href="{% url 'portal:payments' %}#tax-credit">Back to rent</a></p>
+  <h1>Rent paid in {{ year }}</h1>
+  <p class="page-intro">A statement of the rent paid for your tenancy in {{ year }}, for claiming the Rent Tax Credit through Revenue myAccount.</p>
+  {% if years|length > 1 %}
+  <nav class="tabs" aria-label="Year">
+    {% for option in years %}<a href="{% url 'portal:rent_certificate' member.pk option %}"{% if option == year %} class="active" aria-current="page"{% endif %}>{{ option }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if not tenancy.rtb_registration_number %}
+  <div class="alert warning mb-2" role="note">Revenue asks for the tenancy's RTB registration number, and {{ organisation.name }} hasn't added it yet. Ask them for it.</div>
+  {% endif %}
+  {% if not summary.has_payments %}
+  <div class="alert info mb-2" role="note">No rent was paid for you in {{ year }}.</div>
+  {% endif %}
+  <div class="actions mb-2">
+    <a class="btn primary" href="{% url 'portal:rent_certificate_pdf' member.pk year %}">Download PDF</a>
+    {% include "ledger/documents/print_button.html" %}
+  </div>
+</div>
+{% include "ledger/documents/rent_certificate.html" %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% comment %}
+How to pay rent: the landlord's bank details and this tenant's payment reference, with copy buttons.
+Context: pay (portal.services.PayDetails), organisation.
+{% endcomment %}
+{% if pay.ready %}
+<dl class="pay-details">
+  <div>
+    <dt>Account name</dt>
+    <dd><span>{{ pay.account_name }}</span> <button class="btn small" type="button" data-copy="{{ pay.account_name }}" data-copy-name="Account name" aria-label="Copy account name" hidden>Copy</button></dd>
+  </div>
+  <div>
+    <dt>IBAN</dt>
+    <dd><span class="mono">{{ pay.iban_display }}</span> <button class="btn small" type="button" data-copy="{{ pay.iban }}" data-copy-name="IBAN" aria-label="Copy IBAN" hidden>Copy</button></dd>
+  </div>
+  {% if pay.bic %}
+  <div>
+    <dt>BIC</dt>
+    <dd><span class="mono">{{ pay.bic }}</span> <button class="btn small" type="button" data-copy="{{ pay.bic }}" data-copy-name="BIC" aria-label="Copy BIC" hidden>Copy</button></dd>
+  </div>
+  {% endif %}
+  <div>
+    <dt>Your payment reference</dt>
+    <dd><span class="code-box">{{ pay.reference }}</span> <button class="btn small" type="button" data-copy="{{ pay.reference }}" data-copy-name="Payment reference" aria-label="Copy payment reference" hidden>Copy</button></dd>
+  </div>
+</dl>
+<div class="callout mt-2">
+  <p><strong>Use this exact reference</strong> every time you pay, so your payment is matched to you automatically. It's yours alone: housemates have their own.</p>
+  <p class="small">Banks limit payments to a new payee at first. Bank of Ireland allows up to €1,000 a day for the first 48 hours, so add {{ pay.account_name }} as a payee a few days before your rent is due.</p>
+</div>
+{% else %}
+<p>{{ organisation.name }} hasn't added their bank details yet. Ask them how to pay, and quote your payment reference so it's matched to you:</p>
+<p class="mb-0"><span class="code-box">{{ pay.reference }}</span> <button class="btn small" type="button" data-copy="{{ pay.reference }}" data-copy-name="Payment reference" aria-label="Copy payment reference" hidden>Copy</button></p>
+{% endif %}

@@ -1,0 +1,12 @@
+{% comment %}Documents waiting for the tenant's signature. Context: signatures (portal.services.pending_signatures).{% endcomment %}
+<ul class="list">
+  {% for party in signatures %}
+  <li>
+    <div class="item-main">
+      <strong>{{ party.request.document.title }}</strong>
+      <div class="muted small">{{ party.request.tenancy.property.name }}{% if party.request.tenancy.academic_year %}, {{ party.request.tenancy.academic_year }}{% endif %}{% if party.request.sent_at %} · sent {{ party.request.sent_at|date:"j M Y" }}{% endif %}</div>
+    </div>
+    <a class="btn primary small" href="{{ party.sign_url }}">Review and sign<span class="sr-only">: {{ party.request.document.title }}</span></a>
+  </li>
+  {% endfor %}
+</ul>

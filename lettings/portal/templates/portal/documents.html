@@ -1,0 +1,38 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h1>Documents</h1>
+<p class="page-intro">Your tenancy agreement, house rules and anything else {{ organisation.name }} has shared with you.</p>
+
+{% if signatures %}
+<section class="card" aria-labelledby="sign-head">
+  <div class="card-head"><h2 id="sign-head">Waiting for your signature</h2>{% badge "pending" signatures|length %}</div>
+  <p class="muted small">Read the document, then sign it online by typing your name. It takes a minute.</p>
+  {% include "portal/_signatures.html" %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="docs-head">
+  <h2 id="docs-head">Your documents</h2>
+  {% if documents %}
+  <ul class="list">
+    {% for document in documents %}
+    <li>
+      <div class="item-main">
+        <strong>{{ document.title }}</strong>
+        <div class="muted small">{{ document.get_kind_display }} · {{ document.file_label }} · added {{ document.created_at|date:"j M Y" }}</div>
+      </div>
+      <div class="actions">
+        {% if document.can_preview %}<a class="btn small" href="{% url 'portal:document_download' document.pk %}?inline=1">View<span class="sr-only"> {{ document.title }}</span></a>{% endif %}
+        <a class="btn small" href="{% url 'portal:document_download' document.pk %}">Download<span class="sr-only"> {{ document.title }}</span></a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <h3>No documents yet</h3>
+    <p>When {{ organisation.name }} shares your tenancy agreement, house rules or certificates, they appear here.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% comment %}Radio buttons in a fieldset. Usage: {% include "portal/_radios.html" with field=form.where %}{% endcomment %}
+<fieldset class="field"{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}>
+  <legend>{{ field.label }}</legend>
+  {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+  <div class="choices">
+    {% for radio in field %}<label class="check" for="{{ radio.id_for_label }}">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+  </div>
+  {{ field.errors }}
+</fieldset>

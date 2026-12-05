@@ -1,0 +1,47 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h1>Help</h1>
+<p class="page-intro">Something broken or not working? Report it here and {{ organisation.name }} is told straight away. You'll see every update.</p>
+
+{% if can_report %}
+<p class="actions mb-2"><a class="btn primary" href="{% url 'portal:maintenance_new' %}">Report a problem</a></p>
+{% else %}
+<div class="callout mb-2" role="note">This tenancy has ended, so you can't report new problems for it. If you live somewhere else now, switch to that tenancy above.</div>
+{% endif %}
+
+<section class="callout danger" aria-labelledby="emergency-head">
+  <h2 id="emergency-head">In an emergency</h2>
+  <p>If there's a fire or someone is in danger, call <a href="tel:112">112</a> or <a href="tel:999">999</a>.</p>
+  <p>If you smell gas, don't use switches or flames, open the windows, leave the house and call Gas Networks Ireland on <a href="tel:1800205050">1800 20 50 50</a>.</p>
+  <p>Then report it here so {{ organisation.name }} knows.</p>
+</section>
+
+<section class="card" aria-labelledby="open-head">
+  <h2 id="open-head">Open requests</h2>
+  {% if open_jobs %}
+    <ul class="list">{% for job in open_jobs %}{% include "portal/_request_item.html" %}{% endfor %}</ul>
+  {% else %}
+    <div class="empty">
+      <h3>Nothing open</h3>
+      <p>Problems you report, and ones {{ organisation.name }} shares with the house, appear here.</p>
+    </div>
+  {% endif %}
+</section>
+
+{% if done_jobs %}
+<section class="card" aria-labelledby="done-head">
+  <h2 id="done-head">Fixed and closed</h2>
+  <ul class="list">{% for job in done_jobs %}{% include "portal/_request_item.html" %}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if organisation.contact_phone or organisation.contact_email %}
+<section class="card" aria-labelledby="contact-head">
+  <h2 id="contact-head">Contact {{ organisation.name }}</h2>
+  <dl class="kv">
+    {% if organisation.contact_phone %}<dt>Phone</dt><dd><a href="tel:{{ organisation.contact_phone|cut:' ' }}">{{ organisation.contact_phone }}</a></dd>{% endif %}
+    {% if organisation.contact_email %}<dt>Email</dt><dd><a href="mailto:{{ organisation.contact_email }}">{{ organisation.contact_email }}</a></dd>{% endif %}
+  </dl>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "portal/base.html" %}
+{% block extra_head %}
+<style>
+  .stats .card { padding: 14px 16px; }
+  .statement td.num { white-space: nowrap; }
+  .statement .credit-note { color: var(--ok); }
+  .jump { margin-bottom: 16px; }
+  .jump a { flex: none; }
+  @media (max-width: 640px) { .grid.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .grid.stats .card:first-child { grid-column: 1 / -1; } }
+  .flush-intro { padding: 0 20px; margin: 4px 0 8px; }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Rent</h1>
+<p class="page-intro">Your rent is {{ rent_label }}{% if tenancy.kind == "joint" %} (your share of the house){% endif %}. Pay by bank transfer to {{ organisation.name }} with your own reference.</p>
+
+<div class="grid grid-3 stats">
+  <div class="card stat{% if balance.outstanding > 0 %} bad{% else %} ok{% endif %}">
+    <div class="label">Owed now</div>
+    <div class="value">{{ balance.outstanding|eur }}</div>
+    <div class="sub">{% if balance.days_overdue %}{{ balance.days_overdue }} day{{ balance.days_overdue|pluralize }} overdue{% elif balance.outstanding > 0 %}Due today{% else %}All paid up{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Next payment</div>
+    {% if next_payment %}
+      <div class="value">{{ next_payment.amount|eur }}</div>
+      <div class="sub">Due {{ next_payment.due_date|date:"j M Y" }}</div>
+    {% else %}
+      <div class="value">—</div>
+      <div class="sub">Nothing else to pay</div>
+    {% endif %}
+  </div>
+  <div class="card stat">
+    <div class="label">Paid so far</div>
+    <div class="value">{{ balance.paid|eur }}</div>
+    <div class="sub">{% if balance.credit > 0 %}Plus {{ balance.credit|eur }} in credit{% elif balance.paid_ahead > 0 %}Plus {{ balance.paid_ahead|eur }} paid ahead{% else %}of {{ balance.charged|eur }} due so far{% endif %}</div>
+  </div>
+</div>
+
+<nav class="tabs jump mt-2" aria-label="On this page">
+  <a href="#schedule">Schedule</a>
+  <a href="#payments">Payments</a>
+  <a href="#statement">Statement</a>
+  <a href="#tax-credit">Rent Tax Credit</a>
+  <a href="#how-to-pay">How to pay</a>
+</nav>
+
+<section class="card" id="schedule" aria-labelledby="schedule-head">
+  <div class="card-head"><h2 id="schedule-head">What you pay and when</h2></div>
+  {% if charges %}
+  <ul class="list">
+    {% for charge in charges %}
+    <li>
+      <div class="item-main">
+        <strong>{{ charge.description }}</strong>
+        <div class="muted small">
+          {% if charge.get_kind_display != charge.description %}{{ charge.get_kind_display }} · {% endif %}due {{ charge.due_date|date:"j M Y" }}
+          {% if charge.status == "part_paid" or charge.status == "overdue" and charge.amount_paid > 0 %} · {{ charge.amount_outstanding|eur }} left to pay{% endif %}
+        </div>
+      </div>
+      <div class="item-side">
+        <span class="num">{{ charge.amount|eur }}</span>
+        {% if charge.status == "due" and charge.due_date > today %}{% badge "draft" "Upcoming" %}{% else %}{% badge charge.status %}{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <h3>No charges yet</h3>
+    <p>Your rent schedule appears here once {{ organisation.name }} has set up your tenancy.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" id="payments" aria-labelledby="payments-head">
+  <div class="card-head"><h2 id="payments-head">Your payments</h2></div>
+  {% if payments %}
+  <ul class="list">
+    {% for payment in payments %}
+    <li>
+      <div class="item-main">
+        <strong>{{ payment.amount|eur }}</strong> received {{ payment.received_on|date:"j M Y" }}
+        <div class="muted small">{{ payment.get_method_display }}{% if payment.reference %} · ref {{ payment.reference }}{% endif %}{% if payment.unallocated_total > 0 %} · {{ payment.unallocated_total|eur }} kept as credit{% endif %}</div>
+        {% if payment.from_bank %}<div class="small">{% badge "matched" "Landed in the bank" %}</div>{% endif %}
+      </div>
+      <div class="actions">
+        <a class="btn small" href="{% url 'portal:receipt' payment.pk %}">Receipt<span class="sr-only"> for {{ payment.amount|eur }} on {{ payment.received_on|date:"j M Y" }}</span></a>
+        <a class="btn small" href="{% url 'portal:receipt_pdf' payment.pk %}">PDF<span class="sr-only"> receipt for {{ payment.amount|eur }} on {{ payment.received_on|date:"j M Y" }}</span></a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty">
+    <h3>No payments yet</h3>
+    <p>When your payment reaches {{ organisation.name }}'s bank account it shows here, with a receipt.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card flush" id="statement" aria-labelledby="statement-head">
+  <div class="card-head"><h2 id="statement-head">Statement</h2></div>
+  <p class="muted small flush-intro">Everything charged and paid so far, with what you owed after each line.</p>
+  {% if lines %}
+  <div class="table-wrap">
+    <table class="table responsive statement">
+      <caption class="sr-only">Statement with running balance</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Details</th>
+          <th scope="col" class="num">Charged</th>
+          <th scope="col" class="num">Paid</th>
+          <th scope="col" class="num">Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          <td data-label="Date" class="nowrap">{{ line.date|date:"j M Y" }}</td>
+          <td data-label="Details">{{ line.description }}</td>
+          <td data-label="Charged" class="num">{% if line.debit %}{{ line.debit|eur }}{% endif %}</td>
+          <td data-label="Paid" class="num">{% if line.credit %}{{ line.credit|eur }}{% endif %}</td>
+          <td data-label="Balance" class="num">{{ line.abs_balance|eur }}{% if line.in_credit %} <span class="small credit-note">in credit</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><p>Nothing has been charged or paid yet.</p></div>
+  {% endif %}
+</section>
+
+<section class="card" id="tax-credit" aria-labelledby="tax-head">
+  <h2 id="tax-head">Rent Tax Credit</h2>
+  <p>You may be able to claim the Rent Tax Credit through Revenue myAccount. If a parent pays your rent while you're a student, they may be able to claim it instead. You'll need these details:</p>
+  <dl class="kv mb-2">
+    <dt>Landlord</dt>
+    <dd>{{ organisation.name }}{% if organisation.address %}<div class="muted small">{{ organisation.address|linebreaksbr }}</div>{% endif %}</dd>
+    <dt>RTB registration number</dt>
+    <dd>{% if tenancy.rtb_registration_number %}<span class="code-box">{{ tenancy.rtb_registration_number }}</span> <button class="btn small" type="button" data-copy="{{ tenancy.rtb_registration_number }}" data-copy-name="RTB registration number" aria-label="Copy RTB registration number" hidden>Copy</button>{% else %}<span class="muted">Not added yet. Ask {{ organisation.name }} for it.</span>{% endif %}</dd>
+    <dt>Rented home</dt>
+    <dd>{{ tenancy.property.full_address }}</dd>
+  </dl>
+  <h3>Rent paid each year</h3>
+  {% if tax_years %}
+  <ul class="list">
+    {% for year in tax_years %}
+    <li>
+      <span>Rent paid in {{ year }}</span>
+      <span class="actions">
+        <a class="btn small" href="{% url 'portal:rent_certificate' member.pk year %}">View<span class="sr-only"> statement of rent paid in {{ year }}</span></a>
+        <a class="btn small" href="{% url 'portal:rent_certificate_pdf' member.pk year %}">PDF<span class="sr-only"> statement of rent paid in {{ year }}</span></a>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Once you've paid rent, a statement for each calendar year appears here.</p>
+  {% endif %}
+  <p class="small muted mt-2 mb-0">Revenue decides who can claim and how much: see <a href="https://www.revenue.ie/" rel="noopener">revenue.ie</a>.</p>
+</section>
+
+<section class="card" id="how-to-pay" aria-labelledby="pay-head">
+  <h2 id="pay-head">How to pay</h2>
+  {% include "portal/_how_to_pay.html" %}
+</section>
+{% endblock %}

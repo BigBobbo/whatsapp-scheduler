@@ -1,0 +1,14 @@
+{% comment %}One maintenance request in a list. Context: job, member, organisation.{% endcomment %}
+<li>
+  <div class="item-main">
+    <a class="row-link" href="{% url 'portal:maintenance_detail' job.pk %}">{{ job.title }}</a>
+    <div class="muted small">
+      {% if job.room %}{{ job.room.name }}{% else %}Shared area{% endif %} · reported {{ job.created_at|date:"j M Y" }}
+      {% if job.reported_by_tenant_id == member.tenant_id %}by you{% elif job.reported_by_tenant %}by {{ job.reported_by_tenant.first_name }}{% else %}by {{ organisation.name }}{% endif %}
+    </div>
+  </div>
+  <div class="item-side">
+    {% badge job.status_badge job.get_status_display %}
+    {% if job.is_urgent and job.is_active %}<span class="badge badge-bad">{{ job.flag_label }}</span>{% endif %}
+  </div>
+</li>

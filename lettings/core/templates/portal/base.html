@@ -1,25 +1,130 @@
 {% extends "base.html" %}
+{% load portal_extras %}
 {% comment %}
 Tenant portal layout: mobile-first, single column, bottom tab bar on phones.
-Context set by TenantRequiredMixin/tenant_required: request.tenant_member (current tenancy membership).
+Blocks: content (the page, starting with its <h1>) and extra_head (page-specific <style>).
+Context set by TenantRequiredMixin/tenant_required: request.tenant_member (the tenancy shown) and
+request.tenant_members (all of the tenant's tenancies; the switcher appears when there's more than one).
+Tabs come from core.context_processors (portal_nav); Settings sits in the header.
+Copy buttons: <button type="button" data-copy="TEXT" aria-label="Copy …" hidden>Copy</button>
+(revealed only when the browser can copy to the clipboard).
 {% endcomment %}
+{% block head %}
+<style>
+  .skip-link { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--surface); color: var(--brand); padding: 10px 14px; border-radius: var(--radius-sm); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); font-weight: 600; }
+  .skip-link:focus { top: 8px; }
+  .portal-top .home-id { min-width: 0; }
+  .portal-top .home-name { overflow-wrap: anywhere; }
+  .portal-actions { display: flex; gap: 2px; align-items: center; flex: none; }
+  .portal-actions form { margin: 0; }
+  .portal-actions a[aria-current="page"] { background: var(--brand-soft); color: var(--brand); }
+  .switcher { max-width: 760px; margin: 0 auto; padding: 0 16px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .switcher label { font-size: 0.86rem; }
+  .switcher select { flex: 1 1 15em; width: auto; min-height: 38px; padding: 6px 10px; }
+  .portal-main:focus { outline: none; }
+  .portal-main > h1 { margin-bottom: 4px; }
+  .page-intro { color: var(--muted); margin: 0 0 18px; }
+  .portal-main section.card + section.card, .portal-main .card + section, .portal-main section + .card { margin-top: 16px; }
+  .portal-main .grid > .card + .card { margin-top: 0; }
+  .portal-main .list > li { flex-wrap: wrap; }
+  .item-main { flex: 1 1 9em; min-width: 0; overflow-wrap: anywhere; }
+  .item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; flex: none; }
+  .item-side .num { font-weight: 650; }
+  a.row-link { color: var(--ink); text-decoration: none; font-weight: 650; }
+  a.row-link:hover { color: var(--brand); text-decoration: underline; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .callout.danger { background: var(--bad-bg); }
+  .callout.danger h2, .callout.danger h3 { color: var(--bad); }
+  .callout.warn { background: var(--warn-bg); }
+  .callout > :last-child { margin-bottom: 0; }
+  .hero .label { color: var(--muted); font-size: 0.92rem; font-weight: 600; margin: 0; }
+  .hero .amount { font-size: clamp(2rem, 9vw, 2.6rem); font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; margin: 2px 0 6px; }
+  .hero.owing .amount { color: var(--bad); }
+  .hero.clear .amount { color: var(--ok); }
+  .pay-details { display: grid; gap: 12px; margin: 0; }
+  .pay-details dt { color: var(--muted); font-size: 0.86rem; }
+  .pay-details dd { margin: 2px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 600; overflow-wrap: anywhere; }
+  .pay-details .mono { font-size: 1.02rem; }
+  .code-box { overflow-wrap: anywhere; }
+  .portal-main fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .portal-main legend { font-weight: 600; font-size: 0.92rem; padding: 0; margin-bottom: 6px; }
+  .portal-main .check { font-weight: 500; }
+  .label-like { font-weight: 600; font-size: 0.92rem; }
+  .portal-main .check input { flex: none; margin-top: 3px; }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .stack-form > * + * { margin-top: 16px; }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline > li { border-left: 3px solid var(--line); padding: 2px 0 14px 14px; }
+  .timeline > li.tenant { border-left-color: var(--info); }
+  .timeline > li.landlord { border-left-color: var(--brand); }
+  .timeline .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .timeline .body, .prose { overflow-wrap: anywhere; }
+  .timeline .body { margin-top: 4px; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .photos img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--surface-2); }
+  .message-item .body { margin-top: 4px; overflow-wrap: anywhere; }
+  .upcoming-note { color: var(--muted); }
+  @media print {
+    .skip-link, .portal-top, .portal-nav, .switcher, .messages, .no-print { display: none !important; }
+    .portal-main { padding: 0; max-width: none; }
+  }
+</style>
+{% block extra_head %}{% endblock %}
+{% endblock %}
 {% block body %}
+<a class="skip-link" href="#content">Skip to main content</a>
 <header class="portal-top">
   <div class="inner">
-    <div>
+    <div class="home-id">
       <div class="home-name">{% if request.tenant_member %}{{ request.tenant_member.tenancy.property.name }}{% else %}My home{% endif %}</div>
       {% if request.tenant_member %}<div class="muted small">{{ request.tenant_member.tenancy.organisation.name }}{% if request.tenant_member.room %} · {{ request.tenant_member.room.name }}{% endif %}</div>{% endif %}
     </div>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost" type="submit">Log out</button></form>
+    <div class="portal-actions">
+      {% url 'portal:settings' as settings_url %}
+      <a class="btn small ghost" href="{{ settings_url }}"{% if request.path == settings_url %} aria-current="page"{% endif %}>Settings</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small ghost" type="submit">Log out</button></form>
+    </div>
   </div>
-  <nav class="portal-nav" aria-label="Tenant navigation">
+  {% with options=request.tenant_members|switch_options:request.tenant_member %}
+  {% if options|length > 1 %}
+  <form class="switcher" method="post" action="{% url 'portal:switch' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <label for="tenancy-switcher">Tenancy</label>
+    <select id="tenancy-switcher" name="member">
+      {% for pk, label, selected in options %}<option value="{{ pk }}"{% if selected %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn small" type="submit">Show</button>
+  </form>
+  {% endif %}
+  {% endwith %}
+  <nav class="portal-nav" aria-label="Tenant portal">
     {% for item in portal_nav %}
       <a href="{{ item.url }}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.label }}</a>
     {% endfor %}
   </nav>
 </header>
-<main class="portal-main" id="content">
+<main class="portal-main" id="content" tabindex="-1">
   {% include "core/_messages.html" %}
   {% block content %}{% endblock %}
 </main>
+<div class="sr-only" aria-live="polite" id="portal-live"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    "use strict";
+    // Copy buttons only appear when the browser can copy (app.js does the copying).
+    if (navigator.clipboard) {
+      document.querySelectorAll("[data-copy][hidden]").forEach(function (button) { button.hidden = false; });
+    }
+    document.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-copy]");
+      var live = document.getElementById("portal-live");
+      if (!button || !live || !navigator.clipboard) return;
+      live.textContent = "";
+      setTimeout(function () { live.textContent = (button.getAttribute("data-copy-name") || "Text") + " copied"; }, 100);
+    });
+  })();
+</script>
 {% endblock %}

@@ -1,0 +1,8 @@
+{% comment %}One form field: label, help text, input and errors. Help text is escaped (it can name the landlord).
+Usage: {% include "portal/_field.html" with field=form.title %}{% endcomment %}
+<div class="field">
+  {{ field.label_tag }}
+  {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+  {{ field }}
+  {{ field.errors }}
+</div>

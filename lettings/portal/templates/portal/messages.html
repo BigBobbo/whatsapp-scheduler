@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'portal:home' %}">Back to home</a></p>
+<h1>Messages</h1>
+<p class="page-intro">Everything {{ organisation.name }} has sent you by WhatsApp, email or text, newest first.</p>
+
+<section class="card" aria-labelledby="messages-head">
+  <h2 class="sr-only" id="messages-head">Messages from {{ organisation.name }}</h2>
+  {% if landlord_messages %}
+    <ul class="list">{% for message in landlord_messages %}{% include "portal/_message_item.html" with preview=False %}{% endfor %}</ul>
+  {% else %}
+    <div class="empty">
+      <h3>No messages yet</h3>
+      <p>Rent reminders and house notices from {{ organisation.name }} will show here as well. Choose how you'd like to get them in <a href="{% url 'portal:settings' %}">Settings</a>.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h1>Hi {{ member.tenant.first_name }}</h1>
+<p class="page-intro">
+  {% if timing == "current" %}Here's where things stand at {{ tenancy.property.name }}.
+  {% elif timing == "upcoming" %}Your tenancy at {{ tenancy.property.name }} starts on {{ member.start_date|date:"l j F Y" }}.
+  {% elif timing == "setting_up" %}{{ organisation.name }} is getting your tenancy at {{ tenancy.property.name }} ready.
+  {% else %}This tenancy at {{ tenancy.property.name }} ended on {{ member.end_date|date:"j F Y" }}.{% endif %}
+</p>
+
+{% if current_elsewhere %}
+<div class="callout warn mb-2" role="note">
+  <p>You're looking at an old tenancy.</p>
+  <form method="post" action="{% url 'portal:switch' %}">
+    {% csrf_token %}
+    <input type="hidden" name="member" value="{{ current_elsewhere.pk }}">
+    <button class="btn small" type="submit">Show {{ current_elsewhere.tenancy.property.name }} instead</button>
+  </form>
+</div>
+{% endif %}
+
+<section class="card hero {% if balance.outstanding > 0 %}owing{% else %}clear{% endif %}" aria-labelledby="balance-head">
+  {% if balance.outstanding > 0 %}
+    <h2 class="label" id="balance-head">You owe</h2>
+    <p class="amount">{{ balance.outstanding|eur }}</p>
+    <p>{% if balance.days_overdue %}{% badge "overdue" "Overdue" %} The oldest unpaid charge was due {{ balance.days_overdue }} day{{ balance.days_overdue|pluralize }} ago.{% else %}{% badge "due" "Due today" %}{% endif %}</p>
+  {% elif not has_charges %}
+    <h2 class="label" id="balance-head">Rent</h2>
+    <p class="amount">Nothing to pay yet</p>
+    <p>Your rent schedule appears here once {{ organisation.name }} has set up your tenancy.</p>
+  {% else %}
+    <h2 class="label" id="balance-head">Rent</h2>
+    <p class="amount">All paid up</p>
+  {% endif %}
+  {% if next_payment %}
+    <p>Next payment: <strong>{{ next_payment.amount|eur }}</strong> due {{ next_payment.due_date|date:"l j F Y" }}{% if next_payment.charges|length == 1 %} ({{ next_payment.charges.0.description }}){% endif %}.</p>
+  {% elif has_charges %}
+    <p>There's nothing else to pay on this tenancy.</p>
+  {% endif %}
+  {% if balance.credit > 0 %}<p class="small">You have {{ balance.credit|eur }} in credit, which goes towards your next payment.</p>{% endif %}
+  <div class="actions mt-2">
+    {% if timing != "past" or balance.outstanding > 0 %}<a class="btn primary" href="#how-to-pay">How to pay</a>{% endif %}
+    <a class="btn" href="{% url 'portal:payments' %}">Rent and payments</a>
+  </div>
+</section>
+
+{% if signatures %}
+<section class="card" aria-labelledby="sign-head">
+  <div class="card-head"><h2 id="sign-head">Waiting for your signature</h2>{% badge "pending" signatures|length %}</div>
+  {% include "portal/_signatures.html" %}
+</section>
+{% endif %}
+
+{% if timing != "past" or balance.outstanding > 0 %}
+<section class="card" id="how-to-pay" aria-labelledby="pay-head">
+  <h2 id="pay-head">How to pay</h2>
+  <p class="muted">Pay by bank transfer to {{ organisation.name }}.</p>
+  {% include "portal/_how_to_pay.html" %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="help-head">
+  <div class="card-head">
+    <h2 id="help-head">Repairs and problems</h2>
+    {% if timing != "past" %}<a class="btn small" href="{% url 'portal:maintenance_new' %}">Report a problem</a>{% endif %}
+  </div>
+  {% if open_requests %}
+    <ul class="list">{% for job in open_requests %}{% include "portal/_request_item.html" %}{% endfor %}</ul>
+    {% if open_request_count > open_requests|length %}<p class="mt-1 mb-0"><a href="{% url 'portal:maintenance' %}">See all {{ open_request_count }} open requests</a></p>{% endif %}
+  {% else %}
+    <p class="muted mb-0">Nothing open right now. If something's broken or not working, report it and {{ organisation.name }} will be told straight away.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="messages-head">
+  <div class="card-head">
+    <h2 id="messages-head">Messages from {{ organisation.name }}</h2>
+    {% if landlord_messages %}<a class="small" href="{% url 'portal:messages' %}">See all</a>{% endif %}
+  </div>
+  {% if landlord_messages %}
+    <ul class="list">{% for message in landlord_messages %}{% include "portal/_message_item.html" with preview=True %}{% endfor %}</ul>
+  {% else %}
+    <p class="muted mb-0">No messages yet. Rent reminders and house notices from {{ organisation.name }} will show here too.</p>
+  {% endif %}
+</section>
+
+<div class="grid grid-2 mt-2">
+  <section class="card" aria-labelledby="tenancy-head">
+    <h2 id="tenancy-head">Your tenancy</h2>
+    <dl class="kv">
+      <dt>Home</dt>
+      <dd>{{ tenancy.property.name }}<div class="muted small">{{ tenancy.property.full_address }}</div></dd>
+      {% if member.room %}<dt>Room</dt><dd>{{ member.room.name }}</dd>{% endif %}
+      <dt>Dates</dt>
+      <dd>{{ member.start_date|date:"j M Y" }} to {{ member.end_date|date:"j M Y" }}</dd>
+      <dt>Lease</dt>
+      <dd>{% if tenancy.kind == "joint" %}Joint lease for the whole house{% else %}Room lease, just for you{% endif %}</dd>
+      <dt>Your rent</dt>
+      <dd>{{ rent_label }}</dd>
+      {% if housemates %}<dt>Housemates</dt><dd>{{ housemates|join:", " }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="contact-head">
+    <h2 id="contact-head">Contact {{ organisation.name }}</h2>
+    {% if organisation.contact_phone or organisation.contact_email %}
+    <dl class="kv">
+      {% if organisation.contact_phone %}<dt>Phone</dt><dd><a href="tel:{{ organisation.contact_phone|cut:' ' }}">{{ organisation.contact_phone }}</a></dd>{% endif %}
+      {% if organisation.contact_email %}<dt>Email</dt><dd><a href="mailto:{{ organisation.contact_email }}">{{ organisation.contact_email }}</a></dd>{% endif %}
+    </dl>
+    {% else %}
+    <p class="muted">Use the contact details on your tenancy agreement.</p>
+    {% endif %}
+    <p class="small muted mt-2 mb-0">For repairs, <a href="{% url 'portal:maintenance' %}">report the problem here</a> so everything is in one place.</p>
+  </section>
+</div>
+{% endblock %}

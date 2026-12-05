@@ -1,0 +1,13 @@
+{% extends "portal/base.html" %}
+{% block extra_head %}{% include "ledger/documents/styles.html" %}{% endblock %}
+{% block content %}
+<div class="no-print">
+  <p class="small mb-1"><a href="{% url 'portal:payments' %}#payments">Back to rent</a></p>
+  <h1>Receipt {{ receipt_number }}</h1>
+  <div class="actions mb-2">
+    <a class="btn primary" href="{% url 'portal:receipt_pdf' payment.pk %}">Download PDF</a>
+    {% include "ledger/documents/print_button.html" %}
+  </div>
+</div>
+{% include "ledger/documents/receipt.html" %}
+{% endblock %}

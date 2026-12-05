@@ -1,0 +1,74 @@
+{% extends "portal/base.html" %}
+{% load portal_extras %}
+{% block content %}
+<p class="small mb-1"><a href="{% url 'portal:maintenance' %}">Back to help</a></p>
+<h1>{{ job.title }}</h1>
+<div class="row mb-2">
+  {% badge job.status_badge job.get_status_display %}
+  {% if job.is_urgent and job.is_active %}<span class="badge badge-bad">{{ job.flag_label }}</span>{% endif %}
+  <span class="muted small">{% if job.room %}{{ job.room.name }}{% else %}Shared area{% endif %} · {{ job.get_category_display }}</span>
+</div>
+
+{% if advice %}
+<section class="callout danger mb-2" aria-labelledby="advice-head">
+  <h2 id="advice-head">What to do now</h2>
+  <p>{{ advice }}</p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="problem-head">
+  <h2 id="problem-head">The problem</h2>
+  <div class="prose">{% if job.description %}{{ job.description|linebreaks }}{% else %}<p class="muted">No details given.</p>{% endif %}</div>
+  <dl class="kv mt-2">
+    <dt>Reported</dt>
+    <dd>{{ job.created_at|date:"j M Y, H:i" }} by {% if job.reported_by_tenant_id == member.tenant_id %}you{% elif job.reported_by_tenant %}{{ job.reported_by_tenant.first_name }}{% else %}{{ organisation.name }}{% endif %}</dd>
+    <dt>Access</dt>
+    <dd>{% if job.access_permission %}A contractor can let themselves in if nobody is home{% else %}{{ organisation.name }} will arrange a time first{% endif %}</dd>
+    {% if job.resolved_at %}<dt>Fixed</dt><dd>{{ job.resolved_at|date:"j M Y" }}</dd>{% endif %}
+  </dl>
+  {% if photos %}
+  <h3 class="mt-2">Photos</h3>
+  <div class="photos">
+    {% for photo in photos %}
+      <a href="{% url 'maintenance:photo' photo.pk %}"><img src="{% url 'maintenance:photo' photo.pk %}" alt="Photo {{ forloop.counter }} of {{ photos|length }}, added {{ photo.created_at|date:'j M Y' }}" loading="lazy" width="{{ photo.width|default:110 }}" height="{{ photo.height|default:110 }}"></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="timeline-head">
+  <h2 id="timeline-head">Updates</h2>
+  <ol class="timeline">
+    <li class="{% if job.reported_by_tenant_id %}tenant{% else %}landlord{% endif %}">
+      <div class="meta">
+        <strong>{% if job.reported_by_tenant_id == member.tenant_id %}You{% elif job.reported_by_tenant %}{{ job.reported_by_tenant.first_name }}{% else %}{{ organisation.name }}{% endif %}</strong>
+        <time class="muted small" datetime="{{ job.created_at|date:'c' }}">{{ job.created_at|date:"j M Y, H:i" }}</time>
+      </div>
+      <div class="body">Reported the problem.</div>
+    </li>
+    {% for update in updates %}
+    <li class="{% if update.is_from_tenant %}tenant{% else %}landlord{% endif %}">
+      <div class="meta">
+        <strong>{% if update.author_id and update.author_id == request.user.pk %}You{% elif update.is_from_tenant %}{{ update.author_name|first_name|default:"A housemate" }}{% else %}{{ update.author_name|default:organisation.name }}{% endif %}</strong>
+        {% if not update.is_from_tenant %}<span class="badge badge-ok">{{ organisation.name }}</span>{% endif %}
+        <time class="muted small" datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:"j M Y, H:i" }}</time>
+      </div>
+      {% if update.status_change %}<div class="small">Status changed to <strong>{{ update.get_status_change_display }}</strong>.</div>{% endif %}
+      {% if update.body %}<div class="body">{{ update.body|linebreaksbr }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+
+  <form class="mt-2" method="post" enctype="multipart/form-data" novalidate aria-labelledby="comment-head">
+    {% csrf_token %}
+    <h3 id="comment-head">Add an update</h3>
+    {% if form.non_field_errors %}<div class="alert error mb-1" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="stack-form">
+      {% include "portal/_field.html" with field=form.body %}
+      {% include "portal/_field.html" with field=form.photos %}
+    </div>
+    <p class="helptext mt-1">{{ organisation.name }} gets your update by email.{% if job.shared_with_house %} Your housemates can see it here too.{% endif %}</p>
+    <div class="form-actions"><button class="btn primary" type="submit">Send update</button></div>
+  </form>
+</section>
+{% endblock %}

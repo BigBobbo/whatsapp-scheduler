@@ -1,0 +1,73 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h1>Bills</h1>
+<p class="page-intro">Your share of the household bills {{ organisation.name }} has passed on, and your deposit.</p>
+
+<section class="card" aria-labelledby="bills-head">
+  <div class="card-head">
+    <h2 id="bills-head">Your share of bills</h2>
+    {% if bills_owed > 0 %}<span class="badge badge-warn">{{ bills_owed|eur }} to pay</span>{% elif bills %}{% badge "paid" "All paid" %}{% endif %}
+  </div>
+  {% if bills %}
+  <ul class="list">
+    {% for bill in bills %}
+    <li>
+      <div class="item-main">
+        <strong>{{ bill.kind_label }}{% if bill.supplier %} · {{ bill.supplier }}{% endif %}</strong>
+        <div class="muted small">{{ bill.period_label }} · bill total {{ bill.total|eur }}, shared {{ bill.sharers }} way{{ bill.sharers|pluralize }} ({{ bill.split_method_label|lower }})</div>
+        <div class="small">
+          Due {{ bill.due_date|date:"j M Y" }}{% if bill.your_paid > 0 and bill.your_status != "paid" %} · you've paid {{ bill.your_paid|eur }}{% endif %}
+          {% if bill.document_url %} · <a href="{{ bill.document_url }}">See the bill<span class="sr-only"> for {{ bill.kind_label|lower }}, {{ bill.period_label }}</span></a>{% endif %}
+        </div>
+      </div>
+      <div class="item-side">
+        <span class="num">{{ bill.your_share|eur }}</span>
+        {% badge bill.your_status %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="small muted mt-2 mb-0">Bills are passed on at cost: together, everyone's shares never add up to more than the bill. Pay them with your rent, using your usual payment reference.</p>
+  {% else %}
+  <div class="empty">
+    <h3>No bills yet</h3>
+    <p>When {{ organisation.name }} shares an electricity, gas or broadband bill with the house, your share and a copy of the bill appear here.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="deposit-head">
+  <div class="card-head">
+    <h2 id="deposit-head">Your deposit</h2>
+    {% if deposit.has_deposit %}{% badge deposit.badge_key deposit.status_label %}{% endif %}
+  </div>
+  <p>{{ deposit.message }}</p>
+  {% if deposit.has_deposit %}
+  <dl class="kv">
+    <dt>Deposit</dt>
+    <dd>{{ deposit.due|eur }}</dd>
+    <dt>Paid</dt>
+    <dd>{{ deposit.paid|eur }}{% if deposit.outstanding > 0 %} <span class="muted">({{ deposit.outstanding|eur }} still to pay)</span>{% endif %}</dd>
+    {% if deposit.deductions_shared and deposit.deductions %}
+    <dt>Deductions</dt>
+    <dd>
+      <ul class="list">
+        {% for deduction in deposit.deductions %}
+        <li>
+          <span class="item-main">{{ deduction.reason }}{% if deduction.evidence_url %} · <a class="small" href="{{ deduction.evidence_url }}">evidence<span class="sr-only"> for {{ deduction.reason }}</span></a>{% endif %}</span>
+          <span class="num">{{ deduction.amount|eur }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </dd>
+    {% endif %}
+    {% if deposit.to_return is not None %}<dt>To be returned</dt><dd>{{ deposit.to_return|eur }}</dd>{% endif %}
+    {% if deposit.returned_amount is not None %}
+    <dt>Returned</dt>
+    <dd>{{ deposit.returned_amount|eur }}{% if deposit.returned_on %} on {{ deposit.returned_on|date:"j M Y" }}{% endif %}{% if deposit.return_method %} by {{ deposit.return_method|lower }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  <p class="mt-2 mb-0"><a href="{{ deposit.statement_url }}">See your deposit statement</a></p>
+  {% endif %}
+</section>
+{% endblock %}

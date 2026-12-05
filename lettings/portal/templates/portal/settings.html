@@ -1,0 +1,49 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h1>Settings</h1>
+<p class="page-intro">How {{ organisation.name }} can reach you. Only they can see these details.</p>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}<div class="alert error mb-2" role="alert">Please check the highlighted details below.</div>{% endif %}
+
+  <section class="card" aria-labelledby="contact-head">
+    <h2 id="contact-head">Your contact details</h2>
+    <div class="stack-form">
+      <div class="field">
+        <span class="label-like">Email address</span>
+        <span>{{ tenant.email|default:"None on file" }}</span>
+        <span class="helptext">To change it, ask {{ organisation.name }}.</span>
+      </div>
+      {% include "portal/_field.html" with field=form.phone %}
+      {% include "portal/_radios.html" with field=form.preferred_channel %}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="whatsapp-head">
+    <div class="card-head">
+      <h2 id="whatsapp-head">WhatsApp messages</h2>
+      {% if tenant.whatsapp_opt_in %}{% badge "active" "On" %}{% else %}{% badge "draft" "Off" %}{% endif %}
+    </div>
+    <p class="small muted">Rent reminders, receipts and house notices on WhatsApp. You can turn this off at any time here, or by replying STOP on WhatsApp.</p>
+    {% include "portal/_checkbox.html" with field=form.whatsapp_opt_in %}
+    {% if tenant.whatsapp_opt_in_at %}<p class="small muted mt-1 mb-0">{% if tenant.whatsapp_opt_in %}Turned on{% else %}Turned off{% endif %} {{ tenant.whatsapp_opt_in_at|date:"j M Y" }}.</p>{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="emergency-head">
+    <h2 id="emergency-head">Emergency contact</h2>
+    <div class="form-grid">
+      {% include "portal/_field.html" with field=form.emergency_contact_name %}
+      {% include "portal/_field.html" with field=form.emergency_contact_phone %}
+    </div>
+  </section>
+
+  <div class="form-actions"><button class="btn primary" type="submit">Save settings</button></div>
+</form>
+
+<section class="card mt-3" aria-labelledby="password-head">
+  <h2 id="password-head">Password</h2>
+  <p class="muted">You log in with {{ request.user.email }}.</p>
+  <a class="btn" href="{% url 'portal:password' %}">Change your password</a>
+</section>
+{% endblock %}

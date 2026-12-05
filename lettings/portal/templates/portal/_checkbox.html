@@ -1,0 +1,6 @@
+{% comment %}A checkbox with its label beside it. Usage: {% include "portal/_checkbox.html" with field=form.access_permission %}{% endcomment %}
+<div class="field">
+  <label class="check" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+  {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+  {{ field.errors }}
+</div>

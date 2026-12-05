@@ -1,0 +1,8 @@
+{% comment %}One message from the landlord. Context: message, preview (truncate the text).{% endcomment %}
+<li class="message-item">
+  <div class="item-main">
+    <div class="muted small"><time datetime="{{ message.when|date:'c' }}">{{ message.when|date:"D j M Y, H:i" }}</time> · {{ message.get_channel_display }}</div>
+    {% if message.subject %}<strong>{{ message.subject }}</strong>{% endif %}
+    <div class="body">{% if preview %}{{ message.body|truncatechars:180|linebreaksbr }}{% else %}{{ message.body|linebreaksbr }}{% endif %}</div>
+  </div>
+</li>
