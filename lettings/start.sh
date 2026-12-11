@@ -1,6 +1,6 @@
 #!/bin/sh
 # Container entrypoint: migrate, optionally load demo data, run the message scheduler in the
-# background (one container keeps hosting costs down), then serve the site with gunicorn.
+# background, plus the bank feed check every 6 hours (one container keeps hosting costs down), then serve the site with gunicorn.
 set -e
 python manage.py migrate --noinput
 if [ "${SEED_DEMO:-0}" = "1" ]; then
@@ -8,5 +8,9 @@ if [ "${SEED_DEMO:-0}" = "1" ]; then
 fi
 if [ "${RUN_MESSAGING_WORKER:-1}" = "1" ]; then
   python manage.py messaging_worker &
+fi
+if [ "${RUN_BANK_SYNC:-1}" = "1" ]; then
+  # Bank of Ireland allows 4 unattended refreshes a day: check every 6 hours.
+  (while true; do python manage.py banking_sync || true; sleep "${BANK_SYNC_INTERVAL:-21600}"; done) &
 fi
 exec gunicorn config.wsgi --bind "0.0.0.0:${PORT:-8000}" --workers "${WEB_CONCURRENCY:-2}" --access-logfile - --timeout 60
