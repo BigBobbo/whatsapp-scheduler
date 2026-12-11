@@ -1,3 +1,5 @@
+from django.db import connection
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
 
@@ -10,3 +12,10 @@ def home(request):
     if request.user.tenant_profiles.exists():
         return redirect("portal:home")
     return redirect("accounts:onboarding")
+
+
+def healthz(request):
+    """Liveness check for the hosting platform: the app is up and the database answers."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+    return HttpResponse("ok", content_type="text/plain")
