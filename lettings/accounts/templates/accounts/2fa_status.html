@@ -1,0 +1,23 @@
+{% extends "landlord/base.html" %}
+{% block page_title %}Security{% endblock %}
+{% block content %}
+<div class="card form">
+  <h2>Two-factor login is on</h2>
+  <p class="muted">Turned on {{ device.confirmed_at|date:"j F Y" }}. You'll enter a code from your authenticator app each time you log in.</p>
+  {% if codes %}
+    <div class="callout mt-2">
+      <h3>Your recovery codes</h3>
+      <p>Each code works once if you lose your phone. Save them somewhere safe (a password manager or printed copy). They won't be shown again.</p>
+      <ul class="list">{% for c in codes %}<li><span class="mono">{{ c }}</span></li>{% endfor %}</ul>
+    </div>
+  {% else %}
+    <p>{{ device.recovery_codes|length }} unused recovery code{{ device.recovery_codes|length|pluralize }} left.</p>
+  {% endif %}
+  <form method="post" class="mt-2" data-confirm="This replaces your existing recovery codes. Continue?">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="new_codes">
+    <button class="btn" type="submit">Make new recovery codes</button>
+  </form>
+  {% if just_enabled %}<p class="mt-2"><a class="btn primary" href="{% url 'home' %}">Continue</a></p>{% endif %}
+</div>
+{% endblock %}

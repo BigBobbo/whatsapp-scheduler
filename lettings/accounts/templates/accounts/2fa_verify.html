@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Enter your code · Lettings{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="card">
+    <div class="brand-title">Lettings</div>
+    <h1>Enter your code</h1>
+    <p class="muted">Open your authenticator app and enter the 6-digit code for Lettings. Lost your phone? Enter one of your recovery codes instead.</p>
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" class="form">
+      {% csrf_token %}
+      <div class="field"><label for="code">Code</label><input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="20"></div>
+      <div class="form-actions"><button class="btn primary block" type="submit">Continue</button></div>
+    </form>
+    <p class="small mt-2"><a href="{% url 'login' %}">Start again</a></p>
+  </div>
+</div>
+{% endblock %}

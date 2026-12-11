@@ -85,3 +85,22 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} @ {self.organisation} ({self.get_role_display()})"
+
+
+class TwoFactorDevice(models.Model):
+    """An authenticator app (TOTP) registered to a user, plus hashed one-time recovery codes."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="twofactor")
+    secret = models.CharField(max_length=64)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Last accepted 30-second time step, so a code can't be replayed.
+    last_used_step = models.BigIntegerField(default=0)
+    recovery_codes = models.JSONField(default=list, blank=True)  # SHA-256 hashes of unused codes
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Two-factor for {self.user}"
+
+    @property
+    def is_confirmed(self):
+        return self.confirmed_at is not None

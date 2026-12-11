@@ -1,0 +1,25 @@
+{% extends "landlord/base.html" %}
+{% block page_title %}Set up two-factor login{% endblock %}
+{% block content %}
+<div class="card form">
+  <p>Your account holds tenants' personal details and payment records, so it's protected with a code from an authenticator app as well as your password.</p>
+  <ol>
+    <li>Install an authenticator app on your phone, e.g. Google Authenticator, Microsoft Authenticator or 1Password.</li>
+    <li>In the app, add an account and scan this code.</li>
+    <li>Enter the 6-digit code the app shows.</li>
+  </ol>
+  <div class="row mt-2" style="align-items:flex-start">
+    <div style="width:200px;background:#fff;padding:8px;border-radius:8px" aria-label="QR code to add Lettings to your authenticator app">{{ qr_svg|safe }}</div>
+    <div>
+      <p class="small muted mb-1">Can't scan it? Enter this key instead:</p>
+      <span class="code-box">{{ secret }}</span>
+    </div>
+  </div>
+  {% if error %}<div class="alert error mt-2" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" class="mt-2">
+    {% csrf_token %}
+    <div class="field" style="max-width:240px"><label for="code">6-digit code</label><input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6"></div>
+    <div class="form-actions"><button class="btn primary" type="submit">Turn on two-factor login</button></div>
+  </form>
+</div>
+{% endblock %}

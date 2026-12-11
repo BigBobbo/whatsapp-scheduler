@@ -39,7 +39,10 @@ def _items(spec, path):
 
 def navigation(request):
     path = getattr(request, "path", "")
+    from django.conf import settings
+
     return {
+        "signup_open": getattr(settings, "SIGNUP_MODE", "open") == "open",
         "landlord_nav": _items(LANDLORD_NAV, path),
         "portal_nav": _items(PORTAL_NAV, path),
     }

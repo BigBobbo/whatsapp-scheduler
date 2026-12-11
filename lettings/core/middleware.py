@@ -33,3 +33,34 @@ class CurrentOrganisationMiddleware:
         request.membership = resolve_membership(request)
         request.organisation = request.membership.organisation if request.membership else None
         return self.get_response(request)
+
+
+class RequireTwoFactorMiddleware:
+    """Send landlord users (and staff) to set up two-factor login before anything else.
+
+    On when settings.REQUIRE_2FA_FOR_LANDLORDS is true. Tenants aren't forced. Must come after
+    CurrentOrganisationMiddleware.
+    """
+
+    ALLOWED_PREFIXES = ("/accounts/security/", "/accounts/logout/", "/accounts/login/", "/static/", "/healthz/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.conf import settings
+        from django.shortcuts import redirect
+
+        from accounts.twofactor import has_confirmed_device
+
+        user = getattr(request, "user", None)
+        if (
+            getattr(settings, "REQUIRE_2FA_FOR_LANDLORDS", False)
+            and user is not None
+            and user.is_authenticated
+            and (request.organisation is not None or user.is_staff)
+            and not request.path.startswith(self.ALLOWED_PREFIXES)
+            and not has_confirmed_device(user)
+        ):
+            return redirect("accounts:2fa_setup")
+        return self.get_response(request)

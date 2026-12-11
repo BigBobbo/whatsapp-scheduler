@@ -1,0 +1,18 @@
+{% extends "landlord/base.html" %}
+{% block page_title %}Backups{% endblock %}
+{% block content %}
+<div class="card">
+  <p>A copy of all app data is made every night and kept for 14 days. Download one now and then and keep it somewhere other than Railway (e.g. your computer or cloud drive).</p>
+  <p class="small muted">Uploaded files (leases, bills, photos) aren't in these files; they're stored on the app's volume.</p>
+  {% if files %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Backup</th><th>Made</th><th class="num">Size</th><th></th></tr></thead>
+    <tbody>{% for name, size, mtime in files %}
+      <tr><td class="mono">{{ name }}</td><td>{{ mtime|date:"j M Y, H:i" }}</td><td class="num">{{ size|filesizeformat }}</td><td><a class="btn small" href="{% url 'accounts:backup_download' name %}">Download</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><h3>No backups yet</h3><p>The first one is made within a day of the app starting.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

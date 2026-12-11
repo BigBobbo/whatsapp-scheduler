@@ -104,22 +104,34 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete the demo organisation first.")
+        parser.add_argument("--remove", action="store_true", help="Delete the demo organisation and logins, then stop.")
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if options["remove"]:
+            existed = Organisation.objects.filter(name=DEMO_ORG).exists()
+            self._delete_demo()
+            self.stdout.write("Demo data removed." if existed else "No demo data to remove.")
+            return
         if options["reset"]:
-            for org in Organisation.objects.filter(name=DEMO_ORG):
-                Charge.objects.filter(organisation=org).delete()
-                Payment.objects.filter(organisation=org).delete()
-                Tenancy.objects.filter(organisation=org).delete()
-                Tenant.objects.filter(organisation=org).delete()
-                Property.objects.filter(organisation=org).delete()
-                org.delete()
-            User.objects.filter(email__in=["landlord@example.com", "aoife@example.com"]).delete()
+            self._delete_demo()
 
         if Organisation.objects.filter(name=DEMO_ORG).exists():
             self.stdout.write("Demo data already exists (use --reset to recreate).")
             return
+        self._create(options)
+
+    def _delete_demo(self):
+        for org in Organisation.objects.filter(name=DEMO_ORG):
+            Charge.objects.filter(organisation=org).delete()
+            Payment.objects.filter(organisation=org).delete()
+            Tenancy.objects.filter(organisation=org).delete()
+            Tenant.objects.filter(organisation=org).delete()
+            Property.objects.filter(organisation=org).delete()
+            org.delete()
+        User.objects.filter(email__in=["landlord@example.com", "aoife@example.com"]).delete()
+
+    def _create(self, options):
 
         landlord, _ = User.objects.get_or_create(
             email="landlord@example.com", defaults={"first_name": "Máire", "last_name": "Landlord"}

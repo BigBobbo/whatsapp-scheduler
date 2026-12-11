@@ -17,7 +17,7 @@ Every landlord page extends this.
     </nav>
     <div class="sidebar-foot">
       <div>{{ request.user.get_full_name|default:request.user.email }}</div>
-      <div class="mt-1"><a href="{% url 'accounts:organisation' %}">Business details</a> ·
+      <div class="mt-1"><a href="{% url 'accounts:organisation' %}">Business details</a> · <a href="{% url 'accounts:2fa_setup' %}">Security</a>{% if request.user.is_superuser %} · <a href="{% url 'accounts:backups' %}">Backups</a>{% endif %} ·
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link" type="submit">Log out</button></form>
       </div>
     </div>

@@ -73,6 +73,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "core.middleware.CurrentOrganisationMiddleware",
+    "core.middleware.RequireTwoFactorMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -115,6 +116,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "login"
+# Who may create a landlord account: "open", "token" (only via /accounts/signup/?token=SIGNUP_TOKEN)
+# or "closed". The first account created with the token becomes the site admin.
+SIGNUP_MODE = os.environ.get("SIGNUP_MODE", "open")
+SIGNUP_TOKEN = os.environ.get("SIGNUP_TOKEN", "")
+# Landlords and staff must set up an authenticator app before using the app.
+REQUIRE_2FA_FOR_LANDLORDS = env_bool("REQUIRE_2FA_FOR_LANDLORDS", default=not DEBUG)
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
@@ -128,6 +135,9 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# Nightly data backups (manage.py backup_data), kept for BACKUP_KEEP days.
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", MEDIA_ROOT.parent / "backups"))
+BACKUP_KEEP = int(os.environ.get("BACKUP_KEEP", "14"))
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
@@ -192,3 +202,15 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
     "loggers": {"django.db.backends": {"level": "WARNING"}},
 }
+
+# --- Error alerts (Sentry) ---------------------------------------------------------------------
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=os.environ.get("SENTRY_ENVIRONMENT", "production" if not DEBUG else "development"),
+        send_default_pii=False,  # no tenant names, emails or IP addresses in error reports
+        traces_sample_rate=0.0,
+    )
