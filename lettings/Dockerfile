@@ -1,4 +1,4 @@
-# Production image for Railway (or any container host).
+# Production image for Railway (or any container host). Health check path: /healthz/
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
